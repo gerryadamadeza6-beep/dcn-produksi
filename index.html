@@ -1400,7 +1400,9 @@ function doPost(e) {
     const headers = ['Role', 'Name', 'Username', 'Password', 'Access', 'AllowedTypes', 'UpdatedAt'];
     accountSheet.clear();
     accountSheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-    const rows = Array.isArray(payload.accounts) ? payload.accounts : [];
+    const rows = Array.isArray(payload.accounts)
+      ? payload.accounts
+      : (Array.isArray(payload.akun_pengguna) ? payload.akun_pengguna : []);
     if (rows.length) {
       accountSheet.getRange(2, 1, rows.length, headers.length).setValues(rows.map(row => [
         row.Role || '',
@@ -1652,32 +1654,34 @@ function doPost(e) {
           Password: String(adminRow.Password || '8080')
         };
         localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+      } else {
+        adminAccount = null;
+        localStorage.removeItem(STORAGE_KEY_ADMIN_ACCOUNT);
       }
 
       const picRows = rows.filter(row => String(row.Role || '').toLowerCase() === 'pic');
-      if (picRows.length) {
-        picAccounts = picRows.map(row => {
-          let allowedTypes = [];
-          try {
-            allowedTypes = typeof row.AllowedTypes === 'string'
-              ? JSON.parse(row.AllowedTypes || '[]')
-              : (row.AllowedTypes || []);
-          } catch (err) {
-            allowedTypes = [];
-          }
-          return {
-            Name: String(row.Name || ''),
-            Username: String(row.Username || ''),
-            Password: String(row.Password || ''),
-            Role: String(row.Access || '').toLowerCase() === 'view' ? 'view' : 'upload',
-            AllowedTypes: allowedTypes
-          };
-        }).filter(account => account.Name && account.Username);
-        pics = picAccounts.map(account => account.Name);
-        localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
-        localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
-        renderPicOptions();
-      }
+      picAccounts = picRows.map(row => {
+        let allowedTypes = [];
+        try {
+          allowedTypes = typeof row.AllowedTypes === 'string'
+            ? JSON.parse(row.AllowedTypes || '[]')
+            : (row.AllowedTypes || []);
+        } catch (err) {
+          allowedTypes = [];
+        }
+        return {
+          Name: String(row.Name || ''),
+          Username: String(row.Username || ''),
+          Password: String(row.Password || ''),
+          Role: String(row.Access || '').toLowerCase() === 'view' ? 'view' : 'upload',
+          AllowedTypes: allowedTypes
+        };
+      }).filter(account => account.Name && account.Username);
+      pics = picAccounts.map(account => account.Name);
+      localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
+      localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
+      renderPicOptions();
+      validateActiveSession();
     }
 
     const TEMPLATE_DEFINITIONS = {
@@ -2293,6 +2297,24 @@ function doPost(e) {
       activeTab === 'keuangan' ? renderFinanceList() : renderOrderList();
     }
 
+    function validateActiveSession() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_SESSION) !== 'active') return;
+      const role = localStorage.getItem(STORAGE_KEY_PIN_ROLE);
+      const activeUsername = localStorage.getItem('dcn_produksi_current_username_v1');
+      const activePassword = localStorage.getItem('dcn_produksi_current_password_v1');
+      let valid = false;
+      if (role === 'admin' && adminAccount) {
+        valid = String(activeUsername || '').toLowerCase() === String(adminAccount.Username || '').toLowerCase()
+          && String(activePassword || '') === String(adminAccount.Password || '');
+      } else if (role === 'pic') {
+        valid = picAccounts.some(account =>
+          String(account.Username || '').toLowerCase() === String(activeUsername || '').toLowerCase()
+          && String(account.Password || '') === String(activePassword || '')
+        );
+      }
+      if (!valid) logoutApp();
+    }
+
     function applyRoleAccess() {
       const role = localStorage.getItem(STORAGE_KEY_PIN_ROLE);
       const isAdmin = role === 'admin';
@@ -2344,6 +2366,8 @@ function doPost(e) {
         localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
         localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'admin');
         localStorage.setItem('dcn_produksi_current_pic_v1', 'Admin');
+        localStorage.setItem('dcn_produksi_current_username_v1', adminAccount.Username);
+        localStorage.setItem('dcn_produksi_current_password_v1', adminAccount.Password);
         error.classList.add('hidden');
         restorePinSession();
         showToast('Masuk sebagai Admin.', 'success');
@@ -2363,6 +2387,8 @@ function doPost(e) {
       localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
       localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'pic');
       localStorage.setItem('dcn_produksi_current_pic_v1', account.Name);
+      localStorage.setItem('dcn_produksi_current_username_v1', account.Username);
+      localStorage.setItem('dcn_produksi_current_password_v1', account.Password);
       error.classList.add('hidden');
       document.getElementById('loginUsername').value = '';
       document.getElementById('loginPassword').value = '';
@@ -2374,10 +2400,13 @@ function doPost(e) {
       localStorage.removeItem(STORAGE_KEY_PIN_SESSION);
       localStorage.removeItem(STORAGE_KEY_PIN_ROLE);
       localStorage.removeItem('dcn_produksi_current_pic_v1');
+      localStorage.removeItem('dcn_produksi_current_username_v1');
+      localStorage.removeItem('dcn_produksi_current_password_v1');
       document.getElementById('picSettingsModal')?.classList.add('hidden');
       document.getElementById('loginUsername').value = '';
       document.getElementById('loginPassword').value = '';
       restorePinSession();
+      showToast('Sesi akun tidak lagi valid. Silakan login kembali.', 'info');
     }
 
     function loginWithPin(event) {
@@ -4508,10 +4537,8 @@ function doPost(e) {
             }));
             localStorage.setItem(STORAGE_KEY_TEMPLATE_DOCUMENTS, JSON.stringify(templateDocuments));
           }
-          if (Array.isArray(result.akun_pengguna) && result.akun_pengguna.length) {
+          if (Array.isArray(result.akun_pengguna)) {
             applyCentralAccounts(result.akun_pengguna);
-          } else if (Array.isArray(result.akun_pengguna)) {
-            pushAccountsToSheets();
           }
           saveFinanceToStorage();
           saveOrdersToStorage();
