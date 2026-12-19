@@ -1546,9 +1546,10 @@ function doPost(e) {
     // State Aplikasi
     const STORAGE_KEY_ORDERS = 'dcn_produksi_orders_v1';
     const STORAGE_KEY_GAS_URL = 'dcn_produksi_gas_url_v1';
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwb6ltrmbXvKQYR2U6Y7wOdOWvqcaIAaEvRqsKnfcCuE1spWCY3ed1PaIOwijZrrraw/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbw2kM0noI8tCfsrA-3NVtDu9NG5EC7uugENmQ75LKWk-hSiR90nsLCNJVVHSzBeoBrE/exec';
     function getGasUrl() {
-      return localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+      const configured = String(localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+      return /^https:\/\/script\.google\.com\/.+\/exec$/.test(configured) ? configured : DEFAULT_GAS_URL;
     }
     const STORAGE_KEY_LAST_PIC = 'dcn_produksi_last_pic_v1';
     const STORAGE_KEY_PIN_SESSION = 'dcn_produksi_pin_session_v1';
@@ -1640,6 +1641,25 @@ function doPost(e) {
       } catch (err) {
         adminAccount = null;
       }
+    }
+
+    function loadCachedAccountsForLogin() {
+      let picAccountsCache = [];
+      let adminAccountCache = null;
+      try {
+        const picsRaw = JSON.parse(localStorage.getItem(STORAGE_KEY_PIC_ACCOUNTS) || '[]');
+        picAccountsCache = Array.isArray(picsRaw) ? picsRaw : [];
+      } catch (err) {
+        picAccountsCache = [];
+      }
+      try {
+        const adminRaw = JSON.parse(localStorage.getItem(STORAGE_KEY_ADMIN_ACCOUNT) || 'null');
+        if (adminRaw && adminRaw.Username && adminRaw.Password) adminAccountCache = adminRaw;
+      } catch (err) {
+        adminAccountCache = null;
+      }
+      picAccountsCache = picAccountsCache.filter(account => account && account.Name && account.Username);
+      return { hasCache: !!adminAccountCache || picAccountsCache.length > 0, picAccounts: picAccountsCache, adminAccount: adminAccountCache };
     }
 
     function applyCentralAccounts(rows) {
@@ -2269,6 +2289,7 @@ function doPost(e) {
       if (!isActive || (getGasUrl() && !accountsSourceReady)) {
         gate.classList.remove('hidden');
         app.classList.add('hidden');
+        if (!accountsSourceReady && getGasUrl()) syncFromGoogleSheets(false);
         return;
       }
       gate.classList.add('hidden');
@@ -2342,11 +2363,19 @@ function doPost(e) {
       event.preventDefault();
       await syncFromGoogleSheets(false);
       if (!accountsSourceReady) {
+        const cachedAccounts = loadCachedAccountsForLogin();
+        if (cachedAccounts.hasCache) {
+          picAccounts = cachedAccounts.picAccounts;
+          adminAccount = cachedAccounts.adminAccount;
+          accountsSourceReady = true;
+          showToast('Sinkronisasi Sheets gagal; menggunakan akun cache lokal.', 'info');
+        } else {
         const error = document.getElementById('loginGateError');
-        error.textContent = 'Daftar akun belum dapat dimuat dari Google Sheets.';
+        error.textContent = 'Daftar akun belum dapat dimuat dari Google Sheets dan tidak ada cache akun.';
         error.classList.remove('hidden');
-        showToast('Daftar akun belum dapat dimuat dari Google Sheets.', 'error');
+        showToast('Daftar akun gagal dimuat dan tidak ada cache lokal.', 'error');
         return;
+        }
       }
       const username = document.getElementById('loginUsername').value.trim().toLowerCase();
       const password = document.getElementById('loginPassword').value;
@@ -4488,8 +4517,30 @@ function doPost(e) {
 
       try {
         if (notifyUser) showToast('🔄 Menyinkronkan data dengan Google Sheets...', 'info');
-        const response = await fetch(url);
-        const result = await response.json();
+        let response;
+        try {
+          response = await fetch(url, { cache: 'no-store' });
+        } catch (networkError) {
+          console.error('Gagal koneksi Google Sheets:', networkError);
+          showToast('Gagal koneksi jaringan ke Google Sheets.', 'error');
+          return;
+        }
+        if (!response.ok) {
+          showToast(`Google Sheets menolak permintaan (HTTP ${response.status}).`, 'error');
+          return;
+        }
+        let result;
+        try {
+          result = await response.json();
+        } catch (jsonError) {
+          console.error('Respons Google Sheets bukan JSON valid:', jsonError);
+          showToast('Respons Google Sheets bukan JSON valid (kemungkinan CORS/akses Web App).', 'error');
+          return;
+        }
+
+        if (result && result.status === 'success' && Array.isArray(result.akun_pengguna)) {
+          applyCentralAccounts(result.akun_pengguna);
+        }
 
         if (result && result.status === 'success' && Array.isArray(result.data)) {
           orders = result.data.map(row => normalizeOrder({
@@ -4528,19 +4579,18 @@ function doPost(e) {
             }));
             localStorage.setItem(STORAGE_KEY_TEMPLATE_DOCUMENTS, JSON.stringify(templateDocuments));
           }
-          if (Array.isArray(result.akun_pengguna)) {
-            applyCentralAccounts(result.akun_pengguna);
-          }
           saveFinanceToStorage();
           saveOrdersToStorage();
           renderFilterChips();
           renderOrderList();
           updateConnectionBadge(url);
           if (notifyUser) showToast('✅ Data Google Sheets berhasil diperbarui!', 'success');
+        } else if (result && result.status === 'success') {
+          updateConnectionBadge(url);
         }
       } catch (err) {
         console.error('Gagal sinkron GET:', err);
-        if (notifyUser) showToast('⚠️ Gagal terhubung ke Google Sheets. Cek URL Web App.', 'error');
+        if (notifyUser) showToast('⚠️ Gagal sinkron Google Sheets. Periksa jaringan, izin Web App, dan URL GAS.', 'error');
       }
     }
 
