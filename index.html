@@ -1569,10 +1569,9 @@ function doPost(e) {
     const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
     const MAX_PHOTOS = 4;
 
-    const DEFAULT_PICS = ['Sari', 'Budi', 'Rina', 'Andi'];
     let pics = [];
     let picAccounts = [];
-    let adminAccount = { Username: 'admin', Password: '8080', Name: 'Admin' };
+    let adminAccount = null;
     let orders = [];
     let sphRecords = [];
     let invoiceRecords = [];
@@ -1594,9 +1593,10 @@ function doPost(e) {
     let templateDeleteId = '';
     let financeDeleteTarget = null;
     let editingFinance = null;
+    let accountsSourceReady = false;
 
     // 2. INISIALISASI SAAT HALAMAN DIMUAT
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       loadOrdersFromStorage();
       loadFinanceFromStorage();
       loadPics();
@@ -1614,19 +1614,17 @@ function doPost(e) {
       } else {
         renderOrderList();
       }
+      await syncFromGoogleSheets(false);
       restorePinSession();
-
-      syncFromGoogleSheets(false);
     });
 
     function loadPics() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PICS) || 'null');
-        pics = Array.isArray(saved) ? saved.map(name => String(name).trim()).filter(Boolean) : [...DEFAULT_PICS];
+        pics = Array.isArray(saved) ? saved.map(name => String(name).trim()).filter(Boolean) : [];
       } catch (err) {
-        pics = [...DEFAULT_PICS];
+        pics = [];
       }
-      if (!pics.length) pics = [...DEFAULT_PICS];
       loadPicAccounts();
       renderPicOptions();
     }
@@ -1637,11 +1635,10 @@ function doPost(e) {
         if (saved && saved.Username && saved.Password) {
           adminAccount = { Name: 'Admin', Username: String(saved.Username), Password: String(saved.Password) };
         } else {
-          localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+          adminAccount = null;
         }
       } catch (err) {
-        adminAccount = { Name: 'Admin', Username: 'admin', Password: '8080' };
-        localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+        adminAccount = null;
       }
     }
 
@@ -1680,6 +1677,7 @@ function doPost(e) {
       pics = picAccounts.map(account => account.Name);
       localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
       localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
+      accountsSourceReady = true;
       renderPicOptions();
       validateActiveSession();
     }
@@ -2036,25 +2034,10 @@ function doPost(e) {
       } catch (err) {
         picAccounts = [];
       }
-      const allowedDefault = ['pdf', 'image', 'design2d', 'design3d'];
-      pics.forEach(name => {
-        if (!picAccounts.some(account => account.Name === name)) {
-          picAccounts.push({
-            Name: name,
-            Username: name.toLowerCase().replace(/[^a-z0-9]/g, ''),
-            Password: '2026',
-            Role: 'upload',
-            AllowedTypes: [...allowedDefault]
-          });
-        } else {
-          picAccounts = picAccounts.map(account => ({
-            ...account,
-            Role: account.Role === 'view' ? 'view' : 'upload'
-          }));
-        }
-      });
-      picAccounts = picAccounts.filter(account => pics.includes(account.Name));
+      picAccounts = picAccounts.filter(account => account && account.Name && account.Username);
+      pics = picAccounts.map(account => account.Name);
       localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
+      localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
     }
 
     function savePics() {
@@ -2283,7 +2266,7 @@ function doPost(e) {
       const gate = document.getElementById('loginGate');
       const app = document.getElementById('appShell');
       const isActive = localStorage.getItem(STORAGE_KEY_PIN_SESSION) === 'active';
-      if (!isActive) {
+      if (!isActive || (getGasUrl() && !accountsSourceReady)) {
         gate.classList.remove('hidden');
         app.classList.add('hidden');
         return;
@@ -2333,8 +2316,8 @@ function doPost(e) {
       if (isAdmin) {
         const usernameInput = document.getElementById('adminAccountUsername');
         const passwordInput = document.getElementById('adminAccountPassword');
-        if (usernameInput) usernameInput.value = adminAccount.Username;
-        if (passwordInput) passwordInput.value = adminAccount.Password;
+        if (usernameInput) usernameInput.value = adminAccount?.Username || '';
+        if (passwordInput) passwordInput.value = adminAccount?.Password || '';
       }
     }
 
@@ -2358,11 +2341,18 @@ function doPost(e) {
     async function loginFromGate(event) {
       event.preventDefault();
       await syncFromGoogleSheets(false);
+      if (!accountsSourceReady) {
+        const error = document.getElementById('loginGateError');
+        error.textContent = 'Daftar akun belum dapat dimuat dari Google Sheets.';
+        error.classList.remove('hidden');
+        showToast('Daftar akun belum dapat dimuat dari Google Sheets.', 'error');
+        return;
+      }
       const username = document.getElementById('loginUsername').value.trim().toLowerCase();
       const password = document.getElementById('loginPassword').value;
       const error = document.getElementById('loginGateError');
 
-      if (username === String(adminAccount.Username || 'admin').toLowerCase() && password === String(adminAccount.Password || '8080')) {
+      if (adminAccount && username === String(adminAccount.Username || '').trim().toLowerCase() && password === String(adminAccount.Password || '')) {
         localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
         localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'admin');
         localStorage.setItem('dcn_produksi_current_pic_v1', 'Admin');
@@ -4379,7 +4369,7 @@ function doPost(e) {
       const url = getGasUrl();
       if (!url) return;
       const accounts = [
-        {
+        ...(adminAccount ? [{
           Role: 'admin',
           Name: adminAccount.Name || 'Admin',
           Username: adminAccount.Username,
@@ -4387,7 +4377,7 @@ function doPost(e) {
           Access: 'full',
           AllowedTypes: [],
           UpdatedAt: new Date().toISOString()
-        },
+        }] : []),
         ...picAccounts.map(account => ({
           Role: 'pic',
           Name: account.Name,
@@ -4486,6 +4476,7 @@ function doPost(e) {
     }
 
     async function syncFromGoogleSheets(notifyUser = true) {
+      accountsSourceReady = false;
       const url = getGasUrl();
       if (!url) {
         if (notifyUser) {
