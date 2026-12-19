@@ -1546,7 +1546,7 @@ function doPost(e) {
     // State Aplikasi
     const STORAGE_KEY_ORDERS = 'dcn_produksi_orders_v1';
     const STORAGE_KEY_GAS_URL = 'dcn_produksi_gas_url_v1';
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbw2kM0noI8tCfsrA-3NVtDu9NG5EC7uugENmQ75LKWk-hSiR90nsLCNJVVHSzBeoBrE/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzBw6o4FYdbesY-zgvFVD02ChUhKuOv4Eilwl8KOGWTT5gez0qfZSQtB7_DWslXgVM/exec';
     function getGasUrl() {
       const configured = String(localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
       return /^https:\/\/script\.google\.com\/.+\/exec$/.test(configured) ? configured : DEFAULT_GAS_URL;
