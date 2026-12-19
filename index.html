@@ -1155,6 +1155,14 @@
           <div id="picCurrentAccount" class="rounded-xl border border-slate-200 p-3 space-y-1"></div>
           <button type="button" onclick="logoutApp()" class="w-full py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm">Keluar / Ganti Akun</button>
           <div id="picAdminControls">
+            <div class="rounded-xl border border-red-200 bg-red-50 p-3 space-y-2">
+              <p class="text-xs font-extrabold text-red-800">Akun Admin</p>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="adminAccountUsername" aria-label="Username admin" class="p-2 rounded-lg border border-slate-300 text-sm" />
+                <input id="adminAccountPassword" type="password" aria-label="Password admin" class="p-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <button type="button" onclick="saveAdminAccount()" class="w-full py-2 rounded-lg bg-red-600 text-white text-xs font-bold">Simpan Akun Admin</button>
+            </div>
             <form onsubmit="addPic(event)" class="flex gap-2">
               <input id="picNameInput" type="text" required placeholder="Nama PIC baru" class="flex-1 min-w-0 p-3 rounded-xl border border-slate-300 text-sm" />
               <button type="submit" class="px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold">Tambah</button>
@@ -1525,6 +1533,7 @@ function doPost(e) {
     const STORAGE_KEY_DESIGNS = 'dcn_produksi_design_uploads_v1';
     const STORAGE_KEY_PICS = 'dcn_produksi_pics_v1';
     const STORAGE_KEY_PIC_ACCOUNTS = 'dcn_produksi_pic_accounts_v1';
+    const STORAGE_KEY_ADMIN_ACCOUNT = 'dcn_produksi_admin_account_v1';
     const STORAGE_KEY_TEMPLATE_DOCUMENTS = 'dcn_produksi_template_documents_v1';
     const ATTACHMENT_DB_NAME = 'dcn_produksi_attachments_v1';
     const ATTACHMENT_STORE_NAME = 'files';
@@ -1534,6 +1543,7 @@ function doPost(e) {
     const DEFAULT_PICS = ['Sari', 'Budi', 'Rina', 'Andi'];
     let pics = [];
     let picAccounts = [];
+    let adminAccount = { Username: 'admin', Password: '8080', Name: 'Admin' };
     let orders = [];
     let sphRecords = [];
     let invoiceRecords = [];
@@ -1561,6 +1571,7 @@ function doPost(e) {
       loadOrdersFromStorage();
       loadFinanceFromStorage();
       loadPics();
+      loadAdminAccount();
       loadTemplateDocuments();
       document.getElementById('appsScriptCodeBox').value = APPS_SCRIPT_TEMPLATE;
 
@@ -1592,6 +1603,20 @@ function doPost(e) {
       if (!pics.length) pics = [...DEFAULT_PICS];
       loadPicAccounts();
       renderPicOptions();
+    }
+
+    function loadAdminAccount() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_ADMIN_ACCOUNT) || 'null');
+        if (saved && saved.Username && saved.Password) {
+          adminAccount = { Name: 'Admin', Username: String(saved.Username), Password: String(saved.Password) };
+        } else {
+          localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+        }
+      } catch (err) {
+        adminAccount = { Name: 'Admin', Username: 'admin', Password: '8080' };
+        localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+      }
     }
 
     const TEMPLATE_DEFINITIONS = {
@@ -2023,6 +2048,10 @@ function doPost(e) {
     }
 
     function updatePicAccount(index) {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Hanya admin yang dapat mengubah PIC.', 'error');
+        return;
+      }
       const oldName = pics[index];
       const name = document.getElementById(`picEdit-${index}`).value.trim();
       const username = document.getElementById(`picUsername-${index}`).value.trim();
@@ -2057,6 +2086,10 @@ function doPost(e) {
 
     function addPic(event) {
       event.preventDefault();
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Hanya admin yang dapat menambah PIC.', 'error');
+        return;
+      }
       const input = document.getElementById('picNameInput');
       const name = input.value.trim();
       if (!name) return;
@@ -2084,6 +2117,10 @@ function doPost(e) {
     }
 
     function removePic(index) {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Hanya admin yang dapat menghapus PIC.', 'error');
+        return;
+      }
       if (pics.length <= 1) {
         showToast('Minimal harus ada satu PIC.', 'error');
         return;
@@ -2208,6 +2245,28 @@ function doPost(e) {
       }
       document.getElementById('picAdminControls')?.classList.toggle('hidden', !isAdmin);
       document.querySelectorAll('[data-admin-only="true"]').forEach(element => element.classList.toggle('hidden', !isAdmin));
+      if (isAdmin) {
+        const usernameInput = document.getElementById('adminAccountUsername');
+        const passwordInput = document.getElementById('adminAccountPassword');
+        if (usernameInput) usernameInput.value = adminAccount.Username;
+        if (passwordInput) passwordInput.value = adminAccount.Password;
+      }
+    }
+
+    function saveAdminAccount() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Hanya admin yang dapat mengubah akun admin.', 'error');
+        return;
+      }
+      const username = document.getElementById('adminAccountUsername').value.trim();
+      const password = document.getElementById('adminAccountPassword').value;
+      if (!username || !password) {
+        showToast('Username dan password admin wajib diisi.', 'error');
+        return;
+      }
+      adminAccount = { Name: 'Admin', Username: username, Password: password };
+      localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+      showToast('Akun admin berhasil diperbarui.', 'success');
     }
 
     function loginFromGate(event) {
@@ -2216,7 +2275,7 @@ function doPost(e) {
       const password = document.getElementById('loginPassword').value;
       const error = document.getElementById('loginGateError');
 
-      if (username === 'admin' && password === '8080') {
+      if (username === String(adminAccount.Username || 'admin').toLowerCase() && password === String(adminAccount.Password || '8080')) {
         localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
         localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'admin');
         localStorage.setItem('dcn_produksi_current_pic_v1', 'Admin');
