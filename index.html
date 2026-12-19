@@ -1388,14 +1388,14 @@ function doGet(e) {
       po: getRows(getSheet(PO_SHEET_NAME)),
       kwitansi: getRows(getSheet(RECEIPT_SHEET_NAME)),
       template_documents: getRows(getSheet(TEMPLATE_SHEET_NAME)),
-      accounts: getRows(getSheet(ACCOUNT_SHEET_NAME))
+      akun_pengguna: getRows(getSheet(ACCOUNT_SHEET_NAME))
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
   const payload = JSON.parse(e.postData.contents);
-  if (payload.action === 'accounts') {
+  if (payload.action === 'accounts' || payload.action === 'akun_pengguna') {
     const accountSheet = getSheet(ACCOUNT_SHEET_NAME);
     const headers = ['Role', 'Name', 'Username', 'Password', 'Access', 'AllowedTypes', 'UpdatedAt'];
     accountSheet.clear();
@@ -1544,6 +1544,10 @@ function doPost(e) {
     // State Aplikasi
     const STORAGE_KEY_ORDERS = 'dcn_produksi_orders_v1';
     const STORAGE_KEY_GAS_URL = 'dcn_produksi_gas_url_v1';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbw2kM0noI8tCfsrA-3NVtDu9NG5EC7uugENmQ75LKWk-hSiR90nsLCNJVVHSzBeoBrE/exec';
+    function getGasUrl() {
+      return localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+    }
     const STORAGE_KEY_LAST_PIC = 'dcn_produksi_last_pic_v1';
     const STORAGE_KEY_PIN_SESSION = 'dcn_produksi_pin_session_v1';
     const STORAGE_KEY_PIN_ROLE = 'dcn_produksi_pin_role_v1';
@@ -1598,7 +1602,7 @@ function doPost(e) {
       loadTemplateDocuments();
       document.getElementById('appsScriptCodeBox').value = APPS_SCRIPT_TEMPLATE;
 
-      const savedUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
+      const savedUrl = getGasUrl();
       document.getElementById('gasUrlInput').value = savedUrl;
       updateConnectionBadge(savedUrl);
 
@@ -1610,10 +1614,7 @@ function doPost(e) {
       }
       restorePinSession();
 
-      // Jika sudah terhubung dengan Google Sheets, tarik data terbaru secara otomatis
-      if (savedUrl) {
-        syncFromGoogleSheets(false);
-      }
+      syncFromGoogleSheets(false);
     });
 
     function loadPics() {
@@ -2334,9 +2335,7 @@ function doPost(e) {
 
     async function loginFromGate(event) {
       event.preventDefault();
-      if (localStorage.getItem(STORAGE_KEY_GAS_URL)) {
-        await syncFromGoogleSheets(false);
-      }
+      await syncFromGoogleSheets(false);
       const username = document.getElementById('loginUsername').value.trim().toLowerCase();
       const password = document.getElementById('loginPassword').value;
       const error = document.getElementById('loginGateError');
@@ -4333,7 +4332,7 @@ function doPost(e) {
     }
 
     async function pushDocumentToSheets(type, documentData, updateExisting = false) {
-      const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      const url = getGasUrl();
       if (!url) return;
       try {
         await fetch(url, {
@@ -4348,7 +4347,7 @@ function doPost(e) {
     }
 
     async function pushAccountsToSheets() {
-      const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      const url = getGasUrl();
       if (!url) return;
       const accounts = [
         {
@@ -4385,7 +4384,7 @@ function doPost(e) {
     }
 
     async function pushTemplateToSheets(documentData) {
-      const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      const url = getGasUrl();
       if (!url) return;
       try {
         await fetch(url, {
@@ -4458,7 +4457,7 @@ function doPost(e) {
     }
 
     async function syncFromGoogleSheets(notifyUser = true) {
-      const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      const url = getGasUrl();
       if (!url) {
         if (notifyUser) {
           openSettingsModal();
@@ -4509,9 +4508,9 @@ function doPost(e) {
             }));
             localStorage.setItem(STORAGE_KEY_TEMPLATE_DOCUMENTS, JSON.stringify(templateDocuments));
           }
-          if (Array.isArray(result.accounts) && result.accounts.length) {
-            applyCentralAccounts(result.accounts);
-          } else if (Array.isArray(result.accounts)) {
+          if (Array.isArray(result.akun_pengguna) && result.akun_pengguna.length) {
+            applyCentralAccounts(result.akun_pengguna);
+          } else if (Array.isArray(result.akun_pengguna)) {
             pushAccountsToSheets();
           }
           saveFinanceToStorage();
@@ -4528,7 +4527,7 @@ function doPost(e) {
     }
 
     async function pushUpdateToGoogleSheets(order) {
-      const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      const url = getGasUrl();
       if (!url) return;
 
       try {
@@ -4557,7 +4556,7 @@ function doPost(e) {
     }
 
     async function pushCreateToGoogleSheets(order) {
-      const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      const url = getGasUrl();
       if (!url) return;
 
       try {
