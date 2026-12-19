@@ -400,8 +400,29 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-900">
 
+  <!-- LOGIN GATE -->
+  <div id="loginGate" class="fixed inset-0 z-[100] bg-slate-950/95 flex items-center justify-center px-5">
+    <div class="w-full max-w-sm rounded-3xl border border-white/10 bg-slate-900 p-6 text-center shadow-2xl">
+      <img src="./logo.png" alt="Logo DCN" class="mx-auto h-20 w-20 rounded-2xl bg-white object-contain p-2" />
+      <h1 class="mt-4 text-2xl font-extrabold tracking-tight text-white">DCN PRODUKSI</h1>
+      <p class="mt-1 text-xs text-slate-400">Masuk untuk membuka aplikasi</p>
+      <form onsubmit="loginFromGate(event)" class="mt-5 space-y-3 text-left">
+        <div>
+          <label for="loginUsername" class="mb-1 block text-xs font-bold text-slate-300">Username</label>
+          <input id="loginUsername" type="text" autocomplete="username" required class="w-full rounded-xl border border-slate-600 bg-slate-800 px-3 py-3 text-sm text-white outline-none focus:border-red-500" />
+        </div>
+        <div>
+          <label for="loginPassword" class="mb-1 block text-xs font-bold text-slate-300">Password</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-slate-600 bg-slate-800 px-3 py-3 text-sm text-white outline-none focus:border-red-500" />
+        </div>
+        <p id="loginGateError" class="hidden text-sm font-bold text-rose-400"></p>
+        <button type="submit" class="w-full rounded-xl bg-red-600 py-3.5 font-extrabold text-white shadow-lg shadow-red-950/40">Masuk</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Container Utama Mobile-First (Maksimal lebar HP/Tablet di tengah layar desktop) -->
-  <div id="appShell" class="min-h-screen max-w-md mx-auto bg-slate-50 shadow-xl flex flex-col relative pb-24 border-x border-slate-200/80">
+  <div id="appShell" class="hidden min-h-screen max-w-md mx-auto bg-slate-50 shadow-xl flex flex-col relative pb-24 border-x border-slate-200/80">
 
     <!-- ================= HEADER APLIKASI ================= -->
     <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 pt-4 pb-3.5 rounded-b-2xl shadow-md">
@@ -431,6 +452,8 @@
 
           <!-- Tombol Pengaturan Koneksi Google Sheets -->
           <button
+            id="settingsSheetsBtn"
+            data-admin-only="true"
             onclick="openSettingsModal()"
             aria-label="Pengaturan Google Sheets"
             class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
@@ -1129,17 +1152,15 @@
           <button onclick="closePicSettingsModal()" class="w-10 h-10 rounded-full bg-slate-200 text-lg font-bold">✕</button>
         </div>
         <div class="p-5 overflow-y-auto space-y-4">
-          <div class="rounded-xl border border-slate-200 p-3 space-y-2">
-            <p class="text-xs font-bold text-slate-700">Masuk Akun PIC</p>
-            <input id="picUsernameInput" type="text" autocomplete="username" placeholder="Username PIC" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
-            <input id="picPasswordInput" type="password" autocomplete="current-password" placeholder="Password PIC" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
-            <button type="button" onclick="loginWithPicAccount()" class="w-full py-3 rounded-xl bg-slate-800 text-white font-bold text-sm">Masuk sebagai PIC</button>
+          <div id="picCurrentAccount" class="rounded-xl border border-slate-200 p-3 space-y-1"></div>
+          <button type="button" onclick="logoutApp()" class="w-full py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm">Keluar / Ganti Akun</button>
+          <div id="picAdminControls">
+            <form onsubmit="addPic(event)" class="flex gap-2">
+              <input id="picNameInput" type="text" required placeholder="Nama PIC baru" class="flex-1 min-w-0 p-3 rounded-xl border border-slate-300 text-sm" />
+              <button type="submit" class="px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold">Tambah</button>
+            </form>
+            <div id="picSettingsList" class="mt-4 space-y-2"></div>
           </div>
-          <form onsubmit="addPic(event)" class="flex gap-2">
-            <input id="picNameInput" type="text" required placeholder="Nama PIC baru" class="flex-1 min-w-0 p-3 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" class="px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold">Tambah</button>
-          </form>
-          <div id="picSettingsList" class="space-y-2"></div>
         </div>
       </div>
     </div>
@@ -1780,6 +1801,10 @@ function doPost(e) {
     }
 
     function openTemplateDeleteConfirm(id) {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Menghapus template hanya untuk admin.', 'error');
+        return;
+      }
       templateDeleteId = id;
       document.getElementById('deleteTemplateConfirmModal').classList.remove('hidden');
     }
@@ -1816,7 +1841,7 @@ function doPost(e) {
                 <td class="px-3 py-2 font-bold">${escapeHtml(doc.Number)}</td>
                 <td class="px-3 py-2">${escapeHtml(TEMPLATE_DEFINITIONS[doc.Type]?.name || doc.Type)}</td>
                 <td class="px-3 py-2">${escapeHtml(doc.Data['Nama Klien'] || '-')}</td>
-                <td class="px-3 py-2 whitespace-nowrap"><button type="button" onclick="openTemplateForm('${doc.Type}','${doc.Id}')" class="mr-1 px-2 py-1 rounded bg-blue-50 text-blue-700">Edit</button><button type="button" onclick="openTemplatePreviewById('${doc.Id}')" class="mr-1 px-2 py-1 rounded bg-slate-900 text-white">Cetak</button><button type="button" onclick="openTemplateDeleteConfirm('${doc.Id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700">Hapus</button></td>
+                <td class="px-3 py-2 whitespace-nowrap"><button type="button" onclick="openTemplateForm('${doc.Type}','${doc.Id}')" class="mr-1 px-2 py-1 rounded bg-blue-50 text-blue-700">Edit</button><button type="button" onclick="openTemplatePreviewById('${doc.Id}')" class="mr-1 px-2 py-1 rounded bg-slate-900 text-white">Cetak</button>${localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin' ? `<button type="button" onclick="openTemplateDeleteConfirm('${doc.Id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700">Hapus</button>` : ''}</td>
               </tr>`).join('')}</tbody>
             </table>
           </div>` : '<p class="text-xs text-slate-500">Belum ada dokumen tersimpan.</p>';
@@ -1827,7 +1852,7 @@ function doPost(e) {
           <div class="min-w-0 flex-1"><div class="text-xs font-extrabold truncate">${escapeHtml(doc.Number)}</div><div class="text-[10px] text-slate-500 truncate">${escapeHtml(TEMPLATE_DEFINITIONS[doc.Type]?.name || doc.Type)} • ${escapeHtml(doc.Data['Nama Klien'] || '-')}</div></div>
           <button type="button" onclick="openTemplateForm('${doc.Type}','${doc.Id}')" class="px-2 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-bold">Edit</button>
           <button type="button" onclick="openTemplatePreviewById('${doc.Id}')" class="px-2 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-bold">Cetak</button>
-          <button type="button" onclick="openTemplateDeleteConfirm('${doc.Id}')" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-bold">Hapus</button>
+          ${localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin' ? `<button type="button" onclick="openTemplateDeleteConfirm('${doc.Id}')" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-bold">Hapus</button>` : ''}
         </div>`).join('') : '<p class="text-xs text-slate-500">Belum ada dokumen tersimpan.</p>';
     }
 
@@ -1962,6 +1987,7 @@ function doPost(e) {
 
     function openPicSettingsModal() {
       renderPicSettingsList();
+      applyRoleAccess();
       document.getElementById('picSettingsModal').classList.remove('hidden');
     }
 
@@ -2150,11 +2176,84 @@ function doPost(e) {
     }
 
     function restorePinSession() {
-      document.getElementById('appShell').classList.remove('hidden');
+      const gate = document.getElementById('loginGate');
+      const app = document.getElementById('appShell');
+      const isActive = localStorage.getItem(STORAGE_KEY_PIN_SESSION) === 'active';
+      if (!isActive) {
+        gate.classList.remove('hidden');
+        app.classList.add('hidden');
+        return;
+      }
+      gate.classList.add('hidden');
+      app.classList.remove('hidden');
+      applyRoleAccess();
       document.getElementById('detailDocumentLinks').classList.add('grid');
       document.getElementById('detailDocumentLinks').classList.remove('hidden');
       applyPicCapabilities();
       activeTab === 'keuangan' ? renderFinanceList() : renderOrderList();
+    }
+
+    function applyRoleAccess() {
+      const role = localStorage.getItem(STORAGE_KEY_PIN_ROLE);
+      const isAdmin = role === 'admin';
+      document.getElementById('settingsSheetsBtn')?.classList.toggle('hidden', !isAdmin);
+
+      const currentPic = localStorage.getItem('dcn_produksi_current_pic_v1');
+      const account = picAccounts.find(item => item.Name === currentPic);
+      const currentBox = document.getElementById('picCurrentAccount');
+      if (currentBox) {
+        currentBox.innerHTML = isAdmin
+          ? '<p class="text-xs font-bold text-slate-700">Login aktif: Admin</p><p class="text-[11px] text-slate-500">Akun memiliki akses pengaturan penuh.</p>'
+          : `<p class="text-xs font-bold text-slate-700">Login aktif: ${escapeHtml(account?.Name || currentPic || '-')}</p><p class="text-[11px] text-slate-500">Username: ${escapeHtml(account?.Username || '-')} • Hak akses: ${account?.Role === 'view' ? 'Lihat Saja' : 'Upload'}</p>`;
+      }
+      document.getElementById('picAdminControls')?.classList.toggle('hidden', !isAdmin);
+      document.querySelectorAll('[data-admin-only="true"]').forEach(element => element.classList.toggle('hidden', !isAdmin));
+    }
+
+    function loginFromGate(event) {
+      event.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      const error = document.getElementById('loginGateError');
+
+      if (username === 'admin' && password === '8080') {
+        localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
+        localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'admin');
+        localStorage.setItem('dcn_produksi_current_pic_v1', 'Admin');
+        error.classList.add('hidden');
+        restorePinSession();
+        showToast('Masuk sebagai Admin.', 'success');
+        return;
+      }
+
+      const account = picAccounts.find(item =>
+        String(item.Username || '').toLowerCase() === username && String(item.Password || '') === password
+      );
+      if (!account) {
+        error.textContent = 'Username atau password salah.';
+        error.classList.remove('hidden');
+        showToast('Username atau password salah.', 'error');
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
+      localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'pic');
+      localStorage.setItem('dcn_produksi_current_pic_v1', account.Name);
+      error.classList.add('hidden');
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPassword').value = '';
+      restorePinSession();
+      showToast(`Masuk sebagai PIC ${account.Name}.`, 'success');
+    }
+
+    function logoutApp() {
+      localStorage.removeItem(STORAGE_KEY_PIN_SESSION);
+      localStorage.removeItem(STORAGE_KEY_PIN_ROLE);
+      localStorage.removeItem('dcn_produksi_current_pic_v1');
+      document.getElementById('picSettingsModal')?.classList.add('hidden');
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPassword').value = '';
+      restorePinSession();
     }
 
     function loginWithPin(event) {
@@ -2689,7 +2788,7 @@ function doPost(e) {
             <p class="text-xs text-slate-600 mt-1">${escapeHtml(item.Nama_Klien || item.Nama_Penyetor || item.Related || '-')}</p>
             <div class="mt-3 flex items-center justify-between gap-2"><span class="font-extrabold text-sm">${formatRupiah(amount)}</span><span class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold">${escapeHtml(status)}</span></div>
             ${item.Pdf ? `<a href="${escapeHtml(item.Pdf)}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF ↗</a>` : item.Attachment_ID ? `<button type="button" onclick="openFinanceAttachment('${escapeHtml(item.Attachment_ID)}','${escapeHtml(item.Nama_File_PDF || 'dokumen.pdf')}')" class="mt-3 block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF Lokal ↗</button>` : '<p class="mt-3 text-xs text-slate-400">Belum ada PDF.</p>'}
-            <div class="mt-2 grid grid-cols-2 gap-2"><button type="button" onclick="openEditFinance('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Edit</button><button type="button" onclick="openFinanceDeleteConfirm('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button></div>
+            <div class="mt-2 grid grid-cols-2 gap-2"><button type="button" onclick="openEditFinance('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Edit</button>${localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin' ? `<button type="button" onclick="openFinanceDeleteConfirm('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>` : ''}</div>
           </article>`;
         }).join('') : '<div class="col-span-3 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500 text-xs">Belum ada dokumen</div>';
         container.innerHTML = `
@@ -2755,7 +2854,7 @@ function doPost(e) {
               <span class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold">${escapeHtml(status)}</span>
             </div>
             ${item.Pdf ? `<a href="${escapeHtml(item.Pdf)}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF ↗</a>` : item.Attachment_ID ? `<button type="button" onclick="openFinanceAttachment('${escapeHtml(item.Attachment_ID)}','${escapeHtml(item.Nama_File_PDF || 'dokumen.pdf')}')" class="mt-3 block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF Lokal ↗</button>` : '<p class="mt-3 text-xs text-slate-400">Belum ada PDF.</p>'}
-            <div class="mt-2 grid grid-cols-2 gap-2"><button type="button" onclick="openEditFinance('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Edit</button><button type="button" onclick="openFinanceDeleteConfirm('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button></div>
+            <div class="mt-2 grid grid-cols-2 gap-2"><button type="button" onclick="openEditFinance('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Edit</button>${localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin' ? `<button type="button" onclick="openFinanceDeleteConfirm('${item.Type.toLowerCase() === 'kwitansi' ? 'kwitansi' : item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>` : ''}</div>
           </article>
         `;
       }).join('');
@@ -2964,6 +3063,9 @@ function doPost(e) {
       if (nextStage && !viewOnly) {
         advanceBtn.classList.remove('hidden');
       }
+      const isAdmin = localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin';
+      editBtn?.classList.toggle('hidden', viewOnly || !isAdmin);
+      deleteBtn?.classList.toggle('hidden', viewOnly || !isAdmin);
 
       if (prevStage) {
         revertBtn.classList.remove('hidden');
@@ -3024,6 +3126,10 @@ function doPost(e) {
     }
 
     function openDeleteOrderConfirm() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Menghapus order hanya untuk admin.', 'error');
+        return;
+      }
       if (isViewOnlyPic()) {
         showToast('PIC Lihat Saja tidak dapat menghapus order.', 'error');
         return;
@@ -3554,6 +3660,10 @@ function doPost(e) {
     }
 
     function openFinanceDeleteConfirm(type, number) {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Menghapus dokumen hanya untuk admin.', 'error');
+        return;
+      }
       financeDeleteTarget = { type, number };
       document.getElementById('deleteFinanceConfirmModal').classList.remove('hidden');
     }
@@ -4147,6 +4257,10 @@ function doPost(e) {
 
     // 8. PENGATURAN & SINKRONISASI GOOGLE SHEETS (APPS SCRIPT)
     function openSettingsModal() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Pengaturan Google Sheets hanya untuk admin.', 'error');
+        return;
+      }
       document.getElementById('settingsModal').classList.remove('hidden');
     }
 
