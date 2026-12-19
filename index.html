@@ -1346,6 +1346,7 @@ const INVOICE_SHEET_NAME = 'Invoice';
 const PO_SHEET_NAME = 'PO';
 const RECEIPT_SHEET_NAME = 'Kwitansi';
 const TEMPLATE_SHEET_NAME = 'Template_Dokumen';
+const ACCOUNT_SHEET_NAME = 'Akun_Pengguna';
 
 function getSheet(name) {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -1386,13 +1387,35 @@ function doGet(e) {
       invoice: getRows(getSheet(INVOICE_SHEET_NAME)),
       po: getRows(getSheet(PO_SHEET_NAME)),
       kwitansi: getRows(getSheet(RECEIPT_SHEET_NAME)),
-      template_documents: getRows(getSheet(TEMPLATE_SHEET_NAME))
+      template_documents: getRows(getSheet(TEMPLATE_SHEET_NAME)),
+      accounts: getRows(getSheet(ACCOUNT_SHEET_NAME))
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
   const payload = JSON.parse(e.postData.contents);
+  if (payload.action === 'accounts') {
+    const accountSheet = getSheet(ACCOUNT_SHEET_NAME);
+    const headers = ['Role', 'Name', 'Username', 'Password', 'Access', 'AllowedTypes', 'UpdatedAt'];
+    accountSheet.clear();
+    accountSheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    const rows = Array.isArray(payload.accounts) ? payload.accounts : [];
+    if (rows.length) {
+      accountSheet.getRange(2, 1, rows.length, headers.length).setValues(rows.map(row => [
+        row.Role || '',
+        row.Name || '',
+        row.Username || '',
+        row.Password || '',
+        row.Access || (row.Role === 'pic' ? 'upload' : ''),
+        typeof row.AllowedTypes === 'object' ? JSON.stringify(row.AllowedTypes) : (row.AllowedTypes || ''),
+        row.UpdatedAt || ''
+      ]));
+    }
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'success' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   const sheet = getSheet(SHEET_NAME);
   const data = sheet.getDataRange().getValues();
   const headers = data[0];
@@ -1616,6 +1639,43 @@ function doPost(e) {
       } catch (err) {
         adminAccount = { Name: 'Admin', Username: 'admin', Password: '8080' };
         localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+      }
+    }
+
+    function applyCentralAccounts(rows) {
+      const adminRow = rows.find(row => String(row.Role || '').toLowerCase() === 'admin');
+      if (adminRow) {
+        adminAccount = {
+          Name: adminRow.Name || 'Admin',
+          Username: String(adminRow.Username || 'admin'),
+          Password: String(adminRow.Password || '8080')
+        };
+        localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+      }
+
+      const picRows = rows.filter(row => String(row.Role || '').toLowerCase() === 'pic');
+      if (picRows.length) {
+        picAccounts = picRows.map(row => {
+          let allowedTypes = [];
+          try {
+            allowedTypes = typeof row.AllowedTypes === 'string'
+              ? JSON.parse(row.AllowedTypes || '[]')
+              : (row.AllowedTypes || []);
+          } catch (err) {
+            allowedTypes = [];
+          }
+          return {
+            Name: String(row.Name || ''),
+            Username: String(row.Username || ''),
+            Password: String(row.Password || ''),
+            Role: String(row.Access || '').toLowerCase() === 'view' ? 'view' : 'upload',
+            AllowedTypes: allowedTypes
+          };
+        }).filter(account => account.Name && account.Username);
+        pics = picAccounts.map(account => account.Name);
+        localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
+        localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
+        renderPicOptions();
       }
     }
 
@@ -1996,6 +2056,7 @@ function doPost(e) {
       localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
       loadPicAccounts();
       renderPicOptions();
+      pushAccountsToSheets();
     }
 
     function renderPicOptions() {
@@ -2081,6 +2142,7 @@ function doPost(e) {
       localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
       localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
       renderPicOptions();
+      pushAccountsToSheets();
       showToast('Pengaturan PIC disimpan.', 'success');
     }
 
@@ -2266,11 +2328,15 @@ function doPost(e) {
       }
       adminAccount = { Name: 'Admin', Username: username, Password: password };
       localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
+      pushAccountsToSheets();
       showToast('Akun admin berhasil diperbarui.', 'success');
     }
 
-    function loginFromGate(event) {
+    async function loginFromGate(event) {
       event.preventDefault();
+      if (localStorage.getItem(STORAGE_KEY_GAS_URL)) {
+        await syncFromGoogleSheets(false);
+      }
       const username = document.getElementById('loginUsername').value.trim().toLowerCase();
       const password = document.getElementById('loginPassword').value;
       const error = document.getElementById('loginGateError');
@@ -4281,6 +4347,43 @@ function doPost(e) {
       }
     }
 
+    async function pushAccountsToSheets() {
+      const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
+      if (!url) return;
+      const accounts = [
+        {
+          Role: 'admin',
+          Name: adminAccount.Name || 'Admin',
+          Username: adminAccount.Username,
+          Password: adminAccount.Password,
+          Access: 'full',
+          AllowedTypes: [],
+          UpdatedAt: new Date().toISOString()
+        },
+        ...picAccounts.map(account => ({
+          Role: 'pic',
+          Name: account.Name,
+          Username: account.Username,
+          Password: account.Password,
+          Access: account.Role === 'view' ? 'view' : 'upload',
+          AllowedTypes: account.AllowedTypes || [],
+          UpdatedAt: new Date().toISOString()
+        }))
+      ];
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'accounts', accounts })
+        });
+        showToast('Akun dipublikasikan ke Google Sheets.', 'success');
+      } catch (err) {
+        console.error('Gagal sinkron akun ke Sheets:', err);
+        showToast('Gagal menyinkron akun ke Sheets.', 'error');
+      }
+    }
+
     async function pushTemplateToSheets(documentData) {
       const url = localStorage.getItem(STORAGE_KEY_GAS_URL);
       if (!url) return;
@@ -4405,6 +4508,11 @@ function doPost(e) {
               UpdatedAt: row.UpdatedAt || ''
             }));
             localStorage.setItem(STORAGE_KEY_TEMPLATE_DOCUMENTS, JSON.stringify(templateDocuments));
+          }
+          if (Array.isArray(result.accounts) && result.accounts.length) {
+            applyCentralAccounts(result.accounts);
+          } else if (Array.isArray(result.accounts)) {
+            pushAccountsToSheets();
           }
           saveFinanceToStorage();
           saveOrdersToStorage();
