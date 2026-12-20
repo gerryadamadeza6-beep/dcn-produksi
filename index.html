@@ -144,7 +144,6 @@
     #detailModal > div,
     #newOrderModal > div,
     #templateFormModal > div,
-    #picSettingsModal > div,
     #settingsModal > div,
     #uploadMenuModal > div {
       border: 1px solid rgba(226,232,240,.85);
@@ -153,7 +152,6 @@
     #detailModal [id$="Header"],
     #newOrderModal > div > div:first-child,
     #templateFormModal > div > div:first-child,
-    #picSettingsModal > div > div:first-child,
     #settingsModal > div > div:first-child {
       background: linear-gradient(180deg,#ffffff,#f8fafc);
     }
@@ -180,6 +178,7 @@
       #bottomNavGrid.role-nav-documents { grid-template-columns: minmax(0, 1fr) !important; }
       #bottomNavGrid #navUploadDokumen { display: none !important; }
       #bottomNavGrid #navHpp { display: none !important; }
+      #bottomNavGrid #navPicManagement { display: none !important; }
       #bottomNavGrid.hpp-admin-grid #navHpp { display: flex !important; }
       #settingsDesktopText, #picDesktopText { display: none !important; }
       #settingsMobileIcon.hidden, #picMobileIcon.hidden { display: inline !important; }
@@ -187,6 +186,7 @@
 
     @media (min-width: 768px) {
       #settingsMobileIcon, #picMobileIcon { display: none !important; }
+      #picSettingsBtn { display: none !important; }
     }
 
     /* Tampilan ringkas untuk layar desktop maupun mobile */
@@ -332,7 +332,8 @@
       }
       #orderListContainer.template-workspace,
       #orderListContainer.finance-workspace,
-      #orderListContainer.hpp-workspace {
+      #orderListContainer.hpp-workspace,
+      #orderListContainer.pic-management-workspace {
         display: block !important;
         padding: 1.25rem 1.5rem 3rem !important;
       }
@@ -458,7 +459,7 @@
         <div></div>
       </div>
 
-      <div class="mt-2 grid grid-cols-5 gap-2">
+      <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
           <!-- Indikator Status Koneksi Google Sheets -->
           <button
             id="btnSyncNow"
@@ -582,6 +583,9 @@
         </button>
         <button id="navHpp" onclick="switchTab('hpp')" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition" data-admin-only="true">
           <span class="text-lg leading-none">🧮</span><span>Kalkulator HPP</span>
+        </button>
+        <button id="navPicManagement" onclick="openPicSettingsModal()" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition" data-admin-only="true">
+          <span class="text-lg leading-none">👥</span><span>Manajemen PIC</span>
         </button>
         <button id="navUploadDokumen" onclick="openUploadMenu()" class="flex flex-col items-center justify-center py-2 rounded-xl text-[10px] font-extrabold bg-emerald-600 text-white transition">
           <span class="text-lg leading-none">⬆</span><span>Upload</span>
@@ -1173,49 +1177,6 @@
       </div>
     </div>
 
-    <!-- ================= MODAL PENGATURAN PIC ================= -->
-    <div id="picSettingsModal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
-      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
-            <h3 class="text-lg font-extrabold text-slate-900">Pengaturan PIC</h3>
-            <p class="text-xs text-slate-500">Tambah atau ubah nama operator</p>
-          </div>
-          <button onclick="closePicSettingsModal()" class="w-10 h-10 rounded-full bg-slate-200 text-lg font-bold">✕</button>
-        </div>
-        <div class="p-5 overflow-y-auto space-y-4">
-          <div id="picCurrentAccount" class="rounded-xl border border-slate-200 p-3 space-y-1"></div>
-          <button type="button" onclick="logoutApp()" class="w-full py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm">Keluar / Ganti Akun</button>
-          <div id="picAdminControls">
-            <div class="rounded-xl border border-red-200 bg-red-50 p-3 space-y-2">
-              <p class="text-xs font-extrabold text-red-800">Akun Admin</p>
-              <div class="grid grid-cols-2 gap-2">
-                <input id="adminAccountUsername" aria-label="Username admin" class="p-2 rounded-lg border border-slate-300 text-sm" />
-                <input id="adminAccountPassword" type="password" aria-label="Password admin" class="p-2 rounded-lg border border-slate-300 text-sm" />
-              </div>
-              <button type="button" onclick="saveAdminAccount()" class="w-full py-2 rounded-lg bg-red-600 text-white text-xs font-bold">Simpan Akun Admin</button>
-            </div>
-            <button type="button" onclick="toggleNewPicForm()" class="w-full py-3 rounded-xl bg-red-600 text-white text-sm font-bold">＋ Tambah Akun / PIC Baru</button>
-            <form id="newPicForm" onsubmit="addPic(event)" class="hidden mt-3 rounded-xl border border-slate-200 p-3 space-y-2">
-              <input id="picNameInput" type="text" required placeholder="Nama PIC" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
-              <input id="picUsernameInputNew" type="text" required placeholder="Username" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
-              <input id="picPasswordInputNew" type="password" required placeholder="Password" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
-              <select id="picRoleNew" class="w-full p-3 rounded-xl border border-slate-300 text-sm">
-                <option value="upload">upload - Sesuai Izin Centang</option>
-                <option value="view">view - Hanya Lihat</option>
-              </select>
-              <div id="newPicPermissions" class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]"></div>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="toggleNewPicForm(false)" class="py-2.5 rounded-xl bg-slate-100 text-sm font-bold">Batal</button>
-                <button type="submit" class="py-2.5 rounded-xl bg-red-600 text-white text-sm font-bold">Simpan Akun</button>
-              </div>
-            </form>
-            <div id="picSettingsList" class="mt-4 space-y-2"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- ================= MODAL 3: PENGATURAN & KONEKSI GOOGLE SHEETS ================= -->
     <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
       <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
@@ -1749,7 +1710,7 @@ function doPost(e) {
     }
 
     const PIC_PERMISSIONS = [
-      ['image', 'Upload Foto Progres & Lanjut Tahap'], ['production', 'Proses & Lanjut Tahap Produksi'],
+      ['image', 'Upload Foto Progres & Lanjut Tahap'],
       ['order', 'Buat / Edit Order SPK'], ['pdf', 'Upload PDF SPK'], ['document', 'Kelola Dokumen & Upload'],
       ['sph', 'Input / Edit SPH'], ['invoice', 'Input / Edit Invoice'], ['po', 'Input / Edit PO'],
       ['kwitansi', 'Input / Edit Kwitansi'], ['design2d', 'Upload Design 2D'], ['design3d', 'Upload Design 3D'],
@@ -1759,7 +1720,7 @@ function doPost(e) {
       const box = document.getElementById('newPicPermissions');
       if (!box) return;
       box.innerHTML = PIC_PERMISSIONS.map(([p, label]) =>
-        `<label class="flex gap-2 bg-slate-50 rounded-lg p-2"><input type="checkbox" class="newPicPermission" value="${p}" />${label}</label>`
+        `<label class="min-w-0 flex items-start gap-2 bg-slate-50 rounded-lg p-2"><input type="checkbox" class="newPicPermission mt-0.5 shrink-0" value="${p}" /><span>${label}</span></label>`
       ).join('');
     }
 
@@ -1782,6 +1743,7 @@ function doPost(e) {
       renderFilterChips();
       if (activeTab === 'keuangan') renderFinanceList();
       else if (activeTab === 'template') renderTemplateTab();
+      else if (activeTab === 'picSettings') renderPicManagementPage();
       else renderOrderList();
       await syncFromGoogleSheets(false);
       restorePinSession();
@@ -2770,13 +2732,89 @@ function doPost(e) {
         showToast('Manajemen akun PIC hanya tersedia untuk admin.', 'error');
         return;
       }
-      renderPicSettingsList();
-      applyRoleAccess();
-      document.getElementById('picSettingsModal').classList.remove('hidden');
+      switchTab('picSettings');
     }
 
     function closePicSettingsModal() {
-      document.getElementById('picSettingsModal').classList.add('hidden');
+      switchTab('antrean');
+    }
+
+    function renderPicManagementPage() {
+      if (getCurrentAppRole() !== 'admin') {
+        switchTab(getHomeTabForRole());
+        return;
+      }
+      const container = document.getElementById('orderListContainer');
+      document.getElementById('sectionHeading').textContent = 'Manajemen PIC';
+      document.getElementById('orderCounter').textContent = `${picAccounts.length} akun`;
+      container.className = 'px-4 py-4 flex-1 pic-management-workspace min-w-0';
+      container.innerHTML = `
+        <div class="mx-auto max-w-7xl space-y-4 pb-8">
+          <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">Pengaturan Admin</p>
+              <h2 class="mt-1 text-lg font-extrabold text-slate-900">Akun & Hak Akses Tim</h2>
+              <p class="mt-1 text-xs text-slate-500">Atur akun, role, dan izin fitur setiap PIC.</p>
+            </div>
+            <button type="button" onclick="switchTab('antrean')" class="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800">← Kembali ke Antrean</button>
+          </section>
+
+          <div class="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+            <div id="picCurrentAccount" class="min-w-0 rounded-xl border border-slate-200 bg-white p-3"></div>
+            <button type="button" onclick="logoutApp()" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">Keluar / Ganti Akun</button>
+          </div>
+
+          <div id="picAdminControls" class="space-y-4">
+            <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+              <section class="min-w-0 rounded-2xl border border-red-200 bg-red-50/70 p-4">
+                <h3 class="text-sm font-extrabold text-red-800">Akun Admin</h3>
+                <p class="mt-1 text-xs text-slate-600">Perbarui username atau password administrator.</p>
+                <div class="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input id="adminAccountUsername" aria-label="Username admin" placeholder="Username admin" class="min-w-0 rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
+                  ${passwordFieldMarkup('adminAccountPassword', { ariaLabel: 'Password admin', placeholder: 'Password admin' })}
+                </div>
+                <button type="button" onclick="saveAdminAccount()" class="mt-3 w-full rounded-lg bg-red-600 py-2.5 text-xs font-bold text-white hover:bg-red-700">Simpan Akun Admin</button>
+              </section>
+
+              <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+                <h3 class="text-sm font-extrabold text-slate-900">Tambah Akun PIC</h3>
+                <p class="mt-1 text-xs text-slate-500">Buat akun baru dan pilih aksesnya.</p>
+                <button type="button" onclick="toggleNewPicForm()" class="mt-3 w-full rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700">＋ Tambah Akun / PIC Baru</button>
+                <form id="newPicForm" onsubmit="addPic(event)" class="hidden mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <div class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input id="picNameInput" type="text" required placeholder="Nama PIC" class="min-w-0 rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
+                    <input id="picUsernameInputNew" type="text" required placeholder="Username" class="min-w-0 rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
+                  </div>
+                  ${passwordFieldMarkup('picPasswordInputNew', { required: true, placeholder: 'Password PIC' })}
+                  <select id="picRoleNew" class="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
+                    <option value="upload">upload - Sesuai Izin Centang</option>
+                    <option value="view">view - Hanya Lihat</option>
+                  </select>
+                  <div id="newPicPermissions" class="grid min-w-0 grid-cols-2 gap-1 text-[11px] sm:grid-cols-3"></div>
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="toggleNewPicForm(false)" class="rounded-xl bg-slate-200 py-2.5 text-sm font-bold text-slate-700">Batal</button>
+                    <button type="submit" class="rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white">Simpan Akun</button>
+                  </div>
+                </form>
+              </section>
+            </div>
+
+            <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+              <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Daftar PIC & Izin Fitur</h3>
+                  <p class="mt-1 text-xs text-slate-500">Centang izin yang dibutuhkan lalu simpan setiap akun.</p>
+                </div>
+                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">${picAccounts.length} akun</span>
+              </div>
+              <div id="picSettingsList" class="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2"></div>
+            </section>
+          </div>
+        </div>
+      `;
+      applyRoleAccess();
+      renderNewPicPermissions();
+      renderPicSettingsList();
     }
 
     function toggleNewPicForm(forceOpen) {
@@ -2799,6 +2837,39 @@ function doPost(e) {
       );
     }
 
+    function passwordEyeIcon(isVisible) {
+      return `<svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"></path>
+        <circle cx="12" cy="12" r="2.5"></circle>
+        ${isVisible ? '<path d="m3 3 18 18"></path>' : ''}
+      </svg>`;
+    }
+
+    function passwordFieldMarkup(id, options = {}) {
+      const { value = '', placeholder = 'Password', required = false, ariaLabel = 'Password', wrapperClass = '' } = options;
+      return `
+        <div class="relative min-w-0 ${wrapperClass}">
+          <input id="${id}" type="password" ${required ? 'required' : ''} value="${escapeHtml(value)}"
+            placeholder="${escapeHtml(placeholder)}" aria-label="${escapeHtml(ariaLabel)}"
+            class="w-full min-w-0 rounded-lg border border-slate-300 bg-white p-2.5 pr-11 text-sm" />
+          <button type="button" onclick="togglePasswordVisibility('${id}', this)" aria-label="Tampilkan password" title="Tampilkan password"
+            class="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200">
+            ${passwordEyeIcon(false)}
+          </button>
+        </div>`;
+    }
+
+    function togglePasswordVisibility(inputId, button) {
+      const input = document.getElementById(inputId);
+      if (!input || !button) return;
+      const isVisible = input.type === 'password';
+      input.type = isVisible ? 'text' : 'password';
+      const label = isVisible ? 'Sembunyikan password' : 'Tampilkan password';
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.innerHTML = passwordEyeIcon(isVisible);
+    }
+
     function renderPicSettingsList() {
       const container = document.getElementById('picSettingsList');
       if (!container) return;
@@ -2811,7 +2882,7 @@ function doPost(e) {
           <div class="grid grid-cols-2 gap-2">
             <input id="picEdit-${index}" value="${escapeHtml(name)}" aria-label="Nama PIC" class="p-2 rounded-lg border border-slate-300 text-sm" />
             <input id="picUsername-${index}" value="${escapeHtml(account.Username || '')}" aria-label="Username" class="p-2 rounded-lg border border-slate-300 text-sm" placeholder="Username" />
-            <input id="picPassword-${index}" type="password" value="${escapeHtml(account.Password || '')}" aria-label="Password" class="col-span-2 p-2 rounded-lg border border-slate-300 text-sm" placeholder="Password" />
+            ${passwordFieldMarkup(`picPassword-${index}`, { value: account.Password || '', placeholder: 'Password', ariaLabel: `Password ${name}`, wrapperClass: 'col-span-2' })}
           </div>
           <label class="block text-xs font-bold text-slate-700">Hak Akses
             <select id="picRole-${index}" class="mt-1 w-full p-2 rounded-lg border border-slate-300 text-sm">
@@ -2819,7 +2890,7 @@ function doPost(e) {
               <option value="view" ${role === 'view' ? 'selected' : ''}>PIC Lihat Saja</option>
             </select>
           </label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-1 text-[11px] text-slate-700">
             ${[
               ['image', 'Upload Foto Progres & Lanjut Tahap'],
               ['order', 'Buat / Edit Order SPK'],
@@ -2833,9 +2904,9 @@ function doPost(e) {
               ['design3d', 'Upload Design 3D'],
               ['template', 'Buat / Edit Template Dokumen']
             ].map(([permission, label]) => `
-              <label class="flex items-start gap-2 rounded-lg bg-slate-50 px-2 py-1.5">
-                <input type="checkbox" class="picPermission-${index} mt-0.5" value="${permission}" ${allowedTypes.includes(permission) ? 'checked' : ''} />
-                <span>${label}</span>
+              <label class="min-w-0 flex items-start gap-2 rounded-lg bg-slate-50 px-2 py-1.5">
+                <input type="checkbox" class="picPermission-${index} mt-0.5 shrink-0" value="${permission}" ${allowedTypes.includes(permission) ? 'checked' : ''} />
+                <span class="min-w-0">${label}</span>
               </label>
             `).join('')}
           </div>
@@ -2887,6 +2958,7 @@ function doPost(e) {
       localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
       renderPicOptions();
       pushAccountsToSheets();
+      if (activeTab === 'picSettings') renderPicSettingsList();
       showToast('Pengaturan PIC disimpan.', 'success');
     }
 
@@ -2927,6 +2999,8 @@ function doPost(e) {
       savePics();
       toggleNewPicForm(false);
       document.getElementById('newPicForm').reset();
+      renderPicSettingsList();
+      document.getElementById('orderCounter').textContent = `${picAccounts.length} akun`;
       showToast(`PIC ${name} ditambahkan.`, 'success');
     }
 
@@ -2942,6 +3016,8 @@ function doPost(e) {
       const removed = pics[index];
       pics.splice(index, 1);
       savePics();
+      renderPicSettingsList();
+      document.getElementById('orderCounter').textContent = `${picAccounts.length} akun`;
       showToast(`PIC ${removed} dihapus.`, 'success');
     }
 
@@ -3217,7 +3293,6 @@ function doPost(e) {
       localStorage.removeItem('dcn_produksi_current_pic_v1');
       localStorage.removeItem('dcn_produksi_current_username_v1');
       localStorage.removeItem('dcn_produksi_current_password_v1');
-      document.getElementById('picSettingsModal')?.classList.add('hidden');
       document.getElementById('loginUsername').value = '';
       document.getElementById('loginPassword').value = '';
       restorePinSession();
@@ -3272,7 +3347,7 @@ function doPost(e) {
     }
 
     function canAccessTab(tab, role = getCurrentAppRole()) {
-      if (role === 'admin') return ['antrean', 'selesai', 'keuangan', 'template', 'hpp'].includes(tab);
+      if (role === 'admin') return ['antrean', 'selesai', 'keuangan', 'template', 'hpp', 'picSettings'].includes(tab);
       if (role === 'owner') return ['antrean', 'selesai', 'keuangan'].includes(tab);
       if (role === 'pic_production' || role === 'pic_view') return ['antrean', 'selesai'].includes(tab);
       if (role === 'pic_mixed') return ['antrean', 'selesai', 'keuangan'].includes(tab);
@@ -4322,14 +4397,15 @@ function doPost(e) {
       const container = document.getElementById('orderListContainer');
       const searchWrap = document.getElementById('headerSearchWrap');
       const headerUpload = document.getElementById('headerUploadBtn');
-      if (searchWrap) searchWrap.classList.toggle('hidden', tab === 'template' || tab === 'hpp');
+      if (searchWrap) searchWrap.classList.toggle('hidden', tab === 'template' || tab === 'hpp' || tab === 'picSettings');
       if (headerUpload) headerUpload.classList.toggle('hidden', tab !== 'keuangan' || !hasAnyPicPermission(['sph', 'invoice', 'po', 'kwitansi', 'design2d', 'design3d']));
       const navTabs = {
         navAntrean: 'antrean',
         navSelesai: 'selesai',
         navDokumen: 'keuangan',
         navTemplate: 'template',
-        navHpp: 'hpp'
+        navHpp: 'hpp',
+        navPicManagement: 'picSettings'
       };
       Object.entries(navTabs).forEach(([id, navTab]) => {
         const button = document.getElementById(id);
@@ -4337,16 +4413,16 @@ function doPost(e) {
         button.classList.remove('bottom-nav-active');
         button.classList.toggle('hidden', !canAccessTab(navTab, role));
       });
-      const activeNav = tab === 'antrean' ? 'navAntrean' : tab === 'selesai' ? 'navSelesai' : tab === 'template' ? 'navTemplate' : tab === 'hpp' ? 'navHpp' : 'navDokumen';
+      const activeNav = tab === 'antrean' ? 'navAntrean' : tab === 'selesai' ? 'navSelesai' : tab === 'template' ? 'navTemplate' : tab === 'hpp' ? 'navHpp' : tab === 'picSettings' ? 'navPicManagement' : 'navDokumen';
       const activeButton = document.getElementById(activeNav);
       if (activeButton && !activeButton.classList.contains('hidden')) activeButton.classList.add('bottom-nav-active');
 
       if (tab === 'antrean') {
-        container.classList.remove('template-workspace', 'finance-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace');
         filterBar.classList.remove('hidden');
         statsBar?.classList.remove('hidden');
       } else if (tab === 'selesai') {
-        container.classList.remove('template-workspace', 'finance-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace');
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
       } else if (tab === 'template') {
@@ -4355,10 +4431,15 @@ function doPost(e) {
         renderTemplateTab();
         return;
       } else if (tab === 'hpp') {
-        container.classList.remove('template-workspace', 'finance-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace');
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
         renderHppCalculator();
+        return;
+      } else if (tab === 'picSettings') {
+        filterBar.classList.add('hidden');
+        statsBar?.classList.add('hidden');
+        renderPicManagementPage();
         return;
       } else {
         filterBar.classList.add('hidden');
@@ -4414,6 +4495,7 @@ function doPost(e) {
       }
       if (activeTab === 'keuangan') renderFinanceList();
       else if (activeTab === 'template') renderTemplateTab();
+      else if (activeTab === 'picSettings') renderPicManagementPage();
       else renderOrderList();
     }
 
@@ -6197,6 +6279,7 @@ function doPost(e) {
           if (activeTab === 'keuangan') renderFinanceList();
           else if (activeTab === 'template') renderTemplateTab();
           else if (activeTab === 'hpp') renderHppCalculator();
+          else if (activeTab === 'picSettings') renderPicManagementPage();
           else renderOrderList();
           updateConnectionBadge(url);
           if (notifyUser) showToast('✅ Data Google Sheets berhasil diperbarui!', 'success');
