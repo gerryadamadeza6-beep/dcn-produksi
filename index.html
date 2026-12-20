@@ -15,6 +15,7 @@
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1383,7 +1384,6 @@ const PO_SHEET_NAME = 'PO';
 const RECEIPT_SHEET_NAME = 'Kwitansi';
 const TEMPLATE_SHEET_NAME = 'Template_Dokumen';
 const ACCOUNT_SHEET_NAME = 'Akun_Pengguna';
-const MASTER_HPP_SHEET_NAME = 'Master_HPP';
 
 function getSheet(name) {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -1403,33 +1403,6 @@ function getRows(sheet) {
     rows.push(obj);
   }
   return rows;
-}
-
-function parseRupiah(value) {
-  if (typeof value === 'number') return isFinite(value) ? value : 0;
-  const parsed = Number(String(value || '').replace(/[^\d-]/g, ''));
-  return isFinite(parsed) ? parsed : 0;
-}
-
-function getMasterHppRows(sheet) {
-  const data = sheet.getDataRange().getValues();
-  const headerRowIndex = data.findIndex(row =>
-    row.some(value => String(value || '').trim() === 'Kode_Item')
-  );
-  if (headerRowIndex < 0) return [];
-
-  const headers = data[headerRowIndex].map(value => String(value || '').trim());
-  return data.slice(headerRowIndex + 1)
-    .filter(row => !row.every(value => value === '' || value === null || typeof value === 'undefined'))
-    .map(row => {
-      const item = {};
-      headers.forEach((header, index) => {
-        if (header) item[header] = row[index];
-      });
-      item.Harga_Satuan_Rp = parseRupiah(item.Harga_Satuan_Rp);
-      return item;
-    })
-    .filter(item => item.Kode_Item || item.Nama_Item);
 }
 
 function ensureHeaders(sheet, headers) {
@@ -1453,11 +1426,7 @@ function doGet(e) {
       po: getRows(getSheet(PO_SHEET_NAME)),
       kwitansi: getRows(getSheet(RECEIPT_SHEET_NAME)),
       template_documents: getRows(getSheet(TEMPLATE_SHEET_NAME)),
-      akun_pengguna: getRows(getSheet(ACCOUNT_SHEET_NAME)),
-      master_hpp: (() => {
-        const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MASTER_HPP_SHEET_NAME);
-        return sheet ? getMasterHppRows(sheet) : [];
-      })()
+      akun_pengguna: getRows(getSheet(ACCOUNT_SHEET_NAME))
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -1665,6 +1634,7 @@ function doPost(e) {
     const STORAGE_KEY_TEAM_PIN = 'dcn_produksi_team_pin_v1';
     const STORAGE_KEY_ADMIN_PIN = 'dcn_produksi_admin_pin_v1';
     const STORAGE_KEY_SPH = 'dcn_produksi_sph_v1';
+    const STORAGE_KEY_HPP_MASTER = 'dcn_produksi_hpp_master_v1';
     const STORAGE_KEY_INVOICES = 'dcn_produksi_invoices_v1';
     const STORAGE_KEY_PURCHASE_ORDERS = 'dcn_produksi_po_v1';
     const STORAGE_KEY_RECEIPTS = 'dcn_produksi_receipts_v1';
@@ -1698,6 +1668,8 @@ function doPost(e) {
     let orderKpiFilter = 'all';
     let templateDocuments = [];
     let masterHpp = [];
+    let hppMasterFileName = '';
+    let hppMasterUploadedAt = '';
     let hppDefaults = { wastePercent: 10, marginPercent: 30, quantities: [1000, 3000, 5000] };
     let currentTemplateKey = '';
     let editingTemplateId = '';
@@ -1713,6 +1685,8 @@ function doPost(e) {
       loadPics();
       loadAdminAccount();
       loadTemplateDocuments();
+      masterHpp = loadHppMasterFromStorage();
+      updateHppDefaults();
       document.getElementById('appsScriptCodeBox').value = APPS_SCRIPT_TEMPLATE;
 
       const savedUrl = getGasUrl();
@@ -3405,6 +3379,83 @@ function doPost(e) {
       })).filter(row => row.Kode_Item || row.Nama_Item);
     }
 
+    function loadHppMasterFromStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_HPP_MASTER) || 'null');
+        if (!saved) return [];
+        if (Array.isArray(saved)) return normalizeHppRows(saved);
+        hppMasterFileName = String(saved.fileName || '');
+        hppMasterUploadedAt = String(saved.uploadedAt || '');
+        return normalizeHppRows(saved.items);
+      } catch (error) {
+        console.error('Gagal membaca Master HPP Excel tersimpan:', error);
+        return [];
+      }
+    }
+
+    async function importHppMasterFile(event) {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Upload Master HPP hanya dapat dilakukan admin.', 'error');
+        return;
+      }
+      const input = event.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      try {
+        if (typeof XLSX === 'undefined') {
+          throw new Error('Pembaca Excel belum termuat. Periksa koneksi internet lalu muat ulang aplikasi.');
+        }
+        const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
+        const sheetNames = workbook.SheetNames.slice().sort((a, b) =>
+          a.toLowerCase() === 'master_hpp' ? -1 : b.toLowerCase() === 'master_hpp' ? 1 : 0
+        );
+        const source = sheetNames.map(name => ({
+          name,
+          rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, raw: true, defval: '' })
+        })).find(sheet => sheet.rows.some(row =>
+          Array.isArray(row) && row.some(value => String(value || '').trim() === 'Kode_Item')
+        ));
+        if (!source) {
+          console.error('Upload Master HPP Excel gagal: header Kode_Item tidak ditemukan.', {
+            fileName: file.name,
+            sheetNames: workbook.SheetNames
+          });
+          throw new Error('Header Kode_Item tidak ditemukan. Pastikan Excel memuat kolom Master HPP.');
+        }
+        const importedRows = normalizeHppRows(source.rows);
+        if (!importedRows.length) {
+          console.error('Upload Master HPP Excel gagal: tidak ada baris harga valid.', {
+            fileName: file.name,
+            sheetName: source.name,
+            rowCount: source.rows.length
+          });
+          throw new Error(`Tidak ada data Master HPP valid pada sheet "${source.name}".`);
+        }
+
+        const uploadedAt = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEY_HPP_MASTER, JSON.stringify({
+          fileName: file.name,
+          uploadedAt,
+          items: importedRows
+        }));
+        masterHpp = importedRows;
+        hppMasterFileName = file.name;
+        hppMasterUploadedAt = uploadedAt;
+        updateHppDefaults();
+        if (activeTab === 'hpp') renderHppCalculator();
+        showToast(`Master harga diperbarui dari ${file.name} (${masterHpp.length} item).`, 'success');
+      } catch (error) {
+        console.error('Gagal mengimpor Master HPP dari Excel:', {
+          fileName: file.name,
+          error
+        });
+        showToast(error.message || 'Gagal membaca file Excel Master HPP.', 'error');
+      } finally {
+        input.value = '';
+      }
+    }
+
     function updateHppDefaults() {
       const byCode = code => masterHpp.find(item => item.Kode_Item.toUpperCase() === code);
       const percentFrom = (item, fallback) => {
@@ -3420,82 +3471,6 @@ function doPost(e) {
         const candidate = item ? (item.Harga_Satuan_Rp || percentFrom(item, 0)) : 0;
         return candidate > 0 ? candidate : [1000, 3000, 5000][index];
       });
-    }
-
-    async function refreshHppMaster(showNotice = true) {
-      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
-        showToast('Data Master HPP hanya dapat diakses admin.', 'error');
-        return;
-      }
-      const button = document.getElementById('hppRefreshButton');
-      if (button) {
-        button.disabled = true;
-        button.textContent = 'Memuat harga...';
-      }
-      let detailedErrorLogged = false;
-      try {
-        const url = getGasUrl();
-        const response = await fetch(url, { cache: 'no-store' });
-        const responseText = await response.text();
-        if (!response.ok) {
-          detailedErrorLogged = true;
-          console.error('Gagal memuat Master_HPP: HTTP non-success.', {
-            status: response.status,
-            statusText: response.statusText,
-            response: responseText
-          });
-          throw new Error(`Google Sheets merespons HTTP ${response.status}.`);
-        }
-        let result;
-        try {
-          result = JSON.parse(responseText);
-        } catch (parseError) {
-          detailedErrorLogged = true;
-          console.error('Gagal memuat Master_HPP: respons bukan JSON valid.', {
-            status: response.status,
-            response: responseText,
-            error: parseError
-          });
-          throw new Error('Respons Google Sheets bukan JSON valid.');
-        }
-        if (!result || result.status !== 'success' || !Array.isArray(result.master_hpp)) {
-          detailedErrorLogged = true;
-          console.error('Gagal memuat Master_HPP: properti master_hpp tidak tersedia.', {
-            status: response.status,
-            response: responseText
-          });
-          throw new Error('Respons Apps Script tidak menyertakan Master_HPP. Pasang template terbaru lalu perbarui deployment Web App.');
-        }
-        const parsedRows = normalizeHppRows(result.master_hpp);
-        masterHpp = parsedRows;
-        updateHppDefaults();
-        if (activeTab === 'hpp') renderHppCalculator();
-        if (!parsedRows.length) {
-          detailedErrorLogged = true;
-          console.error('Gagal memuat Master_HPP: tidak ada baris harga yang dapat dibaca.', {
-            status: response.status,
-            receivedRows: result.master_hpp.length,
-            parsedRows: parsedRows.length,
-            response: responseText
-          });
-          throw new Error(`Data Master_HPP kosong atau header Kode_Item tidak ditemukan (baris diterima: ${result.master_hpp.length}).`);
-        }
-        if (showNotice) showToast(`Master HPP diperbarui (${masterHpp.length} item).`, 'success');
-      } catch (err) {
-        if (!detailedErrorLogged) {
-          console.error('Gagal memuat Master_HPP: fetch atau pemrosesan gagal.', {
-            url: getGasUrl(),
-            error: err
-          });
-        }
-        showToast(err.message || 'Gagal memuat harga Master_HPP.', 'error');
-      } finally {
-        const refreshButton = document.getElementById('hppRefreshButton');
-        if (refreshButton) {
-          refreshButton.disabled = false;
-          refreshButton.textContent = '↻ Refresh Harga Master';
-        }
-      }
     }
 
     function getHppCategory(...terms) {
@@ -3530,7 +3505,7 @@ function doPost(e) {
       const spotOptions = masterHpp.filter(item => /spot\s*uv/i.test(`${item.Kategori} ${item.Nama_Item}`));
       const foilOptions = masterHpp.filter(item => /hotprint|hot\s*foil|foil/i.test(`${item.Kategori} ${item.Nama_Item}`));
       const embossOptions = masterHpp.filter(item => /emboss/i.test(`${item.Kategori} ${item.Nama_Item}`));
-      const choice = (id, label, rows, emptyLabel = rows.length ? 'Pilih dari Master_HPP' : 'Belum ada data pada Master_HPP') => `
+      const choice = (id, label, rows, emptyLabel = rows.length ? 'Pilih dari Excel' : 'Belum ada data di Excel') => `
         <label class="block text-xs font-bold text-slate-700">${label}
           <select id="${id}" onchange="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${hppOptions(rows, emptyLabel)}</select>
         </label>`;
@@ -3542,10 +3517,18 @@ function doPost(e) {
       container.innerHTML = `
         <section id="hppCalculator" class="mx-auto max-w-6xl space-y-4 pb-8">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 class="text-xl font-extrabold text-slate-900">Kalkulator HPP</h2><p class="text-xs text-slate-500">Perhitungan harga langsung dari Master_HPP Google Sheets.</p></div>
-            <button id="hppRefreshButton" type="button" onclick="refreshHppMaster()" class="min-h-11 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">↻ Refresh Harga Master</button>
+            <div><h2 class="text-xl font-extrabold text-slate-900">Kalkulator HPP</h2><p class="text-xs text-slate-500">Harga bahan dan finishing diambil dari file Excel Master HPP.</p></div>
+            <div class="flex flex-col items-start gap-2 sm:items-end">
+              <input id="hppMasterFileInput" type="file" accept=".xlsx,.xls" class="hidden" onchange="importHppMasterFile(event)" />
+              <label for="hppMasterFileInput" class="flex min-h-11 cursor-pointer items-center rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">⬆ Upload Master Harga (Excel)</label>
+              <p class="text-[11px] text-slate-500">File disimpan di browser ini; upload ulang di perangkat lain.</p>
+            </div>
           </div>
-          ${masterHpp.length ? '' : '<div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">Master_HPP belum dimuat. Tekan Refresh Harga Master dan pastikan tab serta header sudah tersedia.</div>'}
+          <div class="rounded-xl border ${masterHpp.length ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'} p-3 text-xs font-semibold">
+            ${masterHpp.length
+              ? `Master harga aktif: ${escapeHtml(hppMasterFileName || 'File Excel tersimpan')} · ${masterHpp.length} item${hppMasterUploadedAt ? ` · Diunggah ${escapeHtml(new Date(hppMasterUploadedAt).toLocaleString('id-ID'))}` : ''}.`
+              : 'Belum ada Master HPP. Upload file Excel dengan kolom Kode_Item, Kategori, Nama_Item, Spesifikasi_Ukuran, Satuan, Harga_Satuan_Rp, dan Keterangan.'}
+          </div>
           <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <div class="space-y-4">
               <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -5538,26 +5521,6 @@ function doPost(e) {
           applyCentralAccounts(result.akun_pengguna);
           applyRoleAccess();
           applyPicCapabilities();
-        }
-
-        if (result && result.status === 'success') {
-          if (Array.isArray(result.master_hpp)) {
-            const rawMasterRows = result.master_hpp;
-            masterHpp = normalizeHppRows(rawMasterRows);
-            updateHppDefaults();
-            if (!masterHpp.length) {
-              console.error('Sinkronisasi Master_HPP tidak menemukan data valid.', {
-                receivedRows: rawMasterRows.length,
-                parsedRows: masterHpp.length,
-                response: rawMasterRows
-              });
-            }
-            if (activeTab === 'hpp') renderHppCalculator();
-          } else {
-            console.error('Respons Google Sheets tidak menyertakan array master_hpp.', {
-              response: result
-            });
-          }
         }
 
         if (result && result.status === 'success' && Array.isArray(result.data)) {
