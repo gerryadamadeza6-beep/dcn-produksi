@@ -1405,6 +1405,33 @@ function getRows(sheet) {
   return rows;
 }
 
+function parseRupiah(value) {
+  if (typeof value === 'number') return isFinite(value) ? value : 0;
+  const parsed = Number(String(value || '').replace(/[^\d-]/g, ''));
+  return isFinite(parsed) ? parsed : 0;
+}
+
+function getMasterHppRows(sheet) {
+  const data = sheet.getDataRange().getValues();
+  const headerRowIndex = data.findIndex(row =>
+    row.some(value => String(value || '').trim() === 'Kode_Item')
+  );
+  if (headerRowIndex < 0) return [];
+
+  const headers = data[headerRowIndex].map(value => String(value || '').trim());
+  return data.slice(headerRowIndex + 1)
+    .filter(row => !row.every(value => value === '' || value === null || typeof value === 'undefined'))
+    .map(row => {
+      const item = {};
+      headers.forEach((header, index) => {
+        if (header) item[header] = row[index];
+      });
+      item.Harga_Satuan_Rp = parseRupiah(item.Harga_Satuan_Rp);
+      return item;
+    })
+    .filter(item => item.Kode_Item || item.Nama_Item);
+}
+
 function ensureHeaders(sheet, headers) {
   const existing = sheet.getLastRow() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : [];
   headers.forEach(header => {
@@ -1427,7 +1454,10 @@ function doGet(e) {
       kwitansi: getRows(getSheet(RECEIPT_SHEET_NAME)),
       template_documents: getRows(getSheet(TEMPLATE_SHEET_NAME)),
       akun_pengguna: getRows(getSheet(ACCOUNT_SHEET_NAME)),
-      master_hpp: getRows(getSheet(MASTER_HPP_SHEET_NAME))
+      master_hpp: (() => {
+        const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MASTER_HPP_SHEET_NAME);
+        return sheet ? getMasterHppRows(sheet) : [];
+      })()
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -3341,14 +3371,36 @@ function doPost(e) {
       }).join('');
     }
 
+    function parseRupiah(value) {
+      if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+      const parsed = Number(String(value || '').replace(/[^\d-]/g, ''));
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
     function normalizeHppRows(rows) {
-      return (Array.isArray(rows) ? rows : []).map(row => ({
+      if (!Array.isArray(rows)) return [];
+      let dataRows = rows;
+      if (rows.some(Array.isArray)) {
+        const headerRowIndex = rows.findIndex(row =>
+          Array.isArray(row) && row.some(value => String(value || '').trim() === 'Kode_Item')
+        );
+        if (headerRowIndex < 0) return [];
+        const headers = rows[headerRowIndex].map(value => String(value || '').trim());
+        dataRows = rows.slice(headerRowIndex + 1).map(row => {
+          const item = {};
+          headers.forEach((header, index) => {
+            if (header) item[header] = row[index];
+          });
+          return item;
+        });
+      }
+      return dataRows.filter(row => row && typeof row === 'object' && !Array.isArray(row)).map(row => ({
         Kode_Item: String(row.Kode_Item || '').trim(),
         Kategori: String(row.Kategori || '').trim(),
         Nama_Item: String(row.Nama_Item || '').trim(),
         Spesifikasi_Ukuran: String(row.Spesifikasi_Ukuran || '').trim(),
         Satuan: String(row.Satuan || '').trim(),
-        Harga_Satuan_Rp: Number(String(row.Harga_Satuan_Rp || '').replace(/[^\d.-]/g, '')) || 0,
+        Harga_Satuan_Rp: parseRupiah(row.Harga_Satuan_Rp),
         Keterangan: String(row.Keterangan || '').trim()
       })).filter(row => row.Kode_Item || row.Nama_Item);
     }
@@ -3380,19 +3432,62 @@ function doPost(e) {
         button.disabled = true;
         button.textContent = 'Memuat harga...';
       }
+      let detailedErrorLogged = false;
       try {
-        const response = await fetch(getGasUrl(), { cache: 'no-store' });
-        if (!response.ok) throw new Error(`Google Sheets merespons HTTP ${response.status}.`);
-        const result = await response.json();
-        if (!result || result.status !== 'success' || !Array.isArray(result.master_hpp)) {
-          throw new Error('Data Master_HPP tidak tersedia pada respons Apps Script.');
+        const url = getGasUrl();
+        const response = await fetch(url, { cache: 'no-store' });
+        const responseText = await response.text();
+        if (!response.ok) {
+          detailedErrorLogged = true;
+          console.error('Gagal memuat Master_HPP: HTTP non-success.', {
+            status: response.status,
+            statusText: response.statusText,
+            response: responseText
+          });
+          throw new Error(`Google Sheets merespons HTTP ${response.status}.`);
         }
-        masterHpp = normalizeHppRows(result.master_hpp);
+        let result;
+        try {
+          result = JSON.parse(responseText);
+        } catch (parseError) {
+          detailedErrorLogged = true;
+          console.error('Gagal memuat Master_HPP: respons bukan JSON valid.', {
+            status: response.status,
+            response: responseText,
+            error: parseError
+          });
+          throw new Error('Respons Google Sheets bukan JSON valid.');
+        }
+        if (!result || result.status !== 'success' || !Array.isArray(result.master_hpp)) {
+          detailedErrorLogged = true;
+          console.error('Gagal memuat Master_HPP: properti master_hpp tidak tersedia.', {
+            status: response.status,
+            response: responseText
+          });
+          throw new Error('Respons Apps Script tidak menyertakan Master_HPP. Pasang template terbaru lalu perbarui deployment Web App.');
+        }
+        const parsedRows = normalizeHppRows(result.master_hpp);
+        masterHpp = parsedRows;
         updateHppDefaults();
         if (activeTab === 'hpp') renderHppCalculator();
+        if (!parsedRows.length) {
+          detailedErrorLogged = true;
+          console.error('Gagal memuat Master_HPP: tidak ada baris harga yang dapat dibaca.', {
+            status: response.status,
+            receivedRows: result.master_hpp.length,
+            parsedRows: parsedRows.length,
+            response: responseText
+          });
+          throw new Error(`Data Master_HPP kosong atau header Kode_Item tidak ditemukan (baris diterima: ${result.master_hpp.length}).`);
+        }
         if (showNotice) showToast(`Master HPP diperbarui (${masterHpp.length} item).`, 'success');
       } catch (err) {
-        console.error('Gagal memuat Master_HPP:', err);
+        if (!detailedErrorLogged) {
+          console.error('Gagal memuat Master_HPP: fetch atau pemrosesan gagal.', {
+            url: getGasUrl(),
+            error: err
+          });
+        }
         showToast(err.message || 'Gagal memuat harga Master_HPP.', 'error');
       } finally {
         const refreshButton = document.getElementById('hppRefreshButton');
@@ -3429,7 +3524,9 @@ function doPost(e) {
       const container = document.getElementById('orderListContainer');
       const papers = getHppCategory('Bahan Kertas');
       const prints = getHppCategory('Cetak Offset');
-      const laminations = masterHpp.filter(item => /laminasi|lamination/i.test(`${item.Kategori} ${item.Nama_Item}`));
+      const finishingItems = getHppCategory('Finishing');
+      const namedLaminations = masterHpp.filter(item => /laminasi|lamination/i.test(`${item.Kategori} ${item.Nama_Item}`));
+      const laminations = namedLaminations.length ? namedLaminations : finishingItems;
       const spotOptions = masterHpp.filter(item => /spot\s*uv/i.test(`${item.Kategori} ${item.Nama_Item}`));
       const foilOptions = masterHpp.filter(item => /hotprint|hot\s*foil|foil/i.test(`${item.Kategori} ${item.Nama_Item}`));
       const embossOptions = masterHpp.filter(item => /emboss/i.test(`${item.Kategori} ${item.Nama_Item}`));
@@ -5442,9 +5539,25 @@ function doPost(e) {
           applyRoleAccess();
           applyPicCapabilities();
         }
-        if (result && result.status === 'success' && Array.isArray(result.master_hpp)) {
-          masterHpp = normalizeHppRows(result.master_hpp);
-          updateHppDefaults();
+
+        if (result && result.status === 'success') {
+          if (Array.isArray(result.master_hpp)) {
+            const rawMasterRows = result.master_hpp;
+            masterHpp = normalizeHppRows(rawMasterRows);
+            updateHppDefaults();
+            if (!masterHpp.length) {
+              console.error('Sinkronisasi Master_HPP tidak menemukan data valid.', {
+                receivedRows: rawMasterRows.length,
+                parsedRows: masterHpp.length,
+                response: rawMasterRows
+              });
+            }
+            if (activeTab === 'hpp') renderHppCalculator();
+          } else {
+            console.error('Respons Google Sheets tidak menyertakan array master_hpp.', {
+              response: result
+            });
+          }
         }
 
         if (result && result.status === 'success' && Array.isArray(result.data)) {
