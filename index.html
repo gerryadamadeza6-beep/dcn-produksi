@@ -6099,7 +6099,7 @@ function doPost(e) {
       try {
         const response = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'accounts', accounts })
         });
         if (!response.ok) throw new Error(`Google Sheets menolak sinkronisasi akun (HTTP ${response.status}).`);
@@ -6108,7 +6108,8 @@ function doPost(e) {
         showToast('Akun dipublikasikan ke Google Sheets.', 'success');
       } catch (err) {
         console.error('Gagal sinkron akun ke Sheets:', err);
-        showToast('Gagal menyinkron akun ke Sheets.', 'error');
+        const reason = err instanceof Error ? err.message : String(err);
+        showToast(`Sinkron akun gagal: ${reason}. Cek URL /exec dan akses deploy "Anyone".`, 'error');
       }
     }
 
