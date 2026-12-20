@@ -52,6 +52,8 @@
       color: #047857 !important;
       box-shadow: 0 8px 18px rgba(16,185,129,.16);
     }
+    #hppCalculator { min-width: 0; }
+    #hppCalculator input, #hppCalculator select { min-height: 44px; }
 
     /* Visual system: modern DCN red / black / white workspace */
     body { background: #f8fafc; }
@@ -168,8 +170,13 @@
       #bottomNavGrid {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       }
+      #bottomNavGrid.hpp-admin-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      }
       #bottomNavGrid #navOrderBaru,
       #bottomNavGrid #navUploadDokumen { display: none !important; }
+      #bottomNavGrid #navHpp { display: none !important; }
+      #bottomNavGrid.hpp-admin-grid #navHpp { display: flex !important; }
       #mobileFab { display: flex !important; }
       #settingsDesktopText, #picDesktopText { display: none !important; }
       #settingsMobileIcon.hidden, #picMobileIcon.hidden { display: inline !important; }
@@ -324,7 +331,8 @@
         margin-bottom: .9rem;
       }
       #orderListContainer.template-workspace,
-      #orderListContainer.finance-workspace {
+      #orderListContainer.finance-workspace,
+      #orderListContainer.hpp-workspace {
         display: block !important;
         padding: 1.25rem 1.5rem 3rem !important;
       }
@@ -438,7 +446,7 @@
         <div></div>
       </div>
 
-      <div class="mt-2 grid grid-cols-4 gap-2">
+      <div class="mt-2 grid grid-cols-5 gap-2">
           <!-- Indikator Status Koneksi Google Sheets -->
           <button
             id="btnSyncNow"
@@ -473,6 +481,7 @@
             <span id="picMobileIcon" class="hidden">👤</span>
           </button>
           <button id="headerUploadBtn" onclick="openUploadMenu()" class="hidden px-2 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">⬆ Upload</button>
+          <button onclick="logoutApp()" aria-label="Keluar" class="col-span-1 px-2 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold min-h-11">Keluar</button>
       </div>
 
       <!-- Kotak Pencarian Cepat -->
@@ -556,6 +565,9 @@
         </button>
         <button id="navTemplate" onclick="switchTab('template')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="text-lg leading-none">📑</span><span>Template</span>
+        </button>
+        <button id="navHpp" onclick="switchTab('hpp')" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition" data-admin-only="true">
+          <span class="text-lg leading-none">🧮</span><span>Kalkulator HPP</span>
         </button>
         <button id="navOrderBaru" onclick="openNewOrderModal()" class="flex flex-col items-center justify-center py-2 rounded-xl text-[10px] font-extrabold bg-slate-900 text-white transition">
           <span class="text-lg leading-none">＋</span><span>Order</span>
@@ -963,6 +975,12 @@
             <p class="text-[11px] text-slate-500 mt-1">PDF disimpan pada browser perangkat ini.</p>
           </div>
 
+          <div id="orderBox3dUploadField">
+            <label for="inputBox3dPhoto" class="block text-xs font-bold text-slate-700 mb-1">Foto 3D Box</label>
+            <input id="inputBox3dPhoto" type="file" accept="image/*" onchange="previewBox3dPhoto(this)" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
+            <img id="inputBox3dPreview" class="hidden mt-2 w-full max-h-56 object-contain rounded-xl border border-slate-200" alt="Preview Foto 3D Box" />
+          </div>
+
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Khusus Produksi</label>
             <input
@@ -1163,9 +1181,24 @@
               </div>
               <button type="button" onclick="saveAdminAccount()" class="w-full py-2 rounded-lg bg-red-600 text-white text-xs font-bold">Simpan Akun Admin</button>
             </div>
-            <form onsubmit="addPic(event)" class="flex gap-2">
-              <input id="picNameInput" type="text" required placeholder="Nama PIC baru" class="flex-1 min-w-0 p-3 rounded-xl border border-slate-300 text-sm" />
-              <button type="submit" class="px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold">Tambah</button>
+            <button type="button" onclick="toggleNewPicForm()" class="w-full py-3 rounded-xl bg-red-600 text-white text-sm font-bold">＋ Tambah Akun / PIC Baru</button>
+            <form id="newPicForm" onsubmit="addPic(event)" class="hidden mt-3 rounded-xl border border-slate-200 p-3 space-y-2">
+              <input id="picNameInput" type="text" required placeholder="Nama PIC" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
+              <input id="picUsernameInputNew" type="text" required placeholder="Username" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
+              <input id="picPasswordInputNew" type="password" required placeholder="Password" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
+              <select id="picRoleNew" class="w-full p-3 rounded-xl border border-slate-300 text-sm">
+                <option value="upload">upload - Sesuai Izin Centang</option>
+                <option value="view">view - Hanya Lihat</option>
+              </select>
+              <div id="newPicPermissions" class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
+                ${[
+                  'image','production','order','pdf','document','sph','invoice','po','kwitansi','design2d','design3d','template'
+                ].map(permission => `<label class="flex gap-2 bg-slate-50 rounded-lg p-2"><input type="checkbox" class="newPicPermission" value="${permission}" />${permission}</label>`).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="toggleNewPicForm(false)" class="py-2.5 rounded-xl bg-slate-100 text-sm font-bold">Batal</button>
+                <button type="submit" class="py-2.5 rounded-xl bg-red-600 text-white text-sm font-bold">Simpan Akun</button>
+              </div>
             </form>
             <div id="picSettingsList" class="mt-4 space-y-2"></div>
           </div>
@@ -1291,6 +1324,7 @@
         Tahap_Berikutnya: 'Laminasi / Finishing',
         PIC_Terakhir: 'Budi',
         Link_PDF_SPK: 'https://drive.google.com',
+        Box_3D_Photo: '',
         Catatan_Produksi: 'Warna merah sesuai ACC',
         Status_Akhir: 'Aktif',
         Kendala_Ada: 'Tidak',
@@ -1310,6 +1344,7 @@
         Tahap_Berikutnya: 'Sedang Cetak',
         PIC_Terakhir: 'Sari',
         Link_PDF_SPK: 'https://drive.google.com',
+        Box_3D_Photo: '',
         Catatan_Produksi: 'Lipatan samping harus presisi',
         Status_Akhir: 'Aktif',
         Kendala_Ada: 'Tidak',
@@ -1329,6 +1364,7 @@
         Tahap_Berikutnya: 'Selesai',
         PIC_Terakhir: 'Andi',
         Link_PDF_SPK: 'https://drive.google.com',
+        Box_3D_Photo: '',
         Catatan_Produksi: 'Packing per 100 pcs pakai plastik wrap',
         Status_Akhir: 'Aktif',
         Kendala_Ada: 'Tidak',
@@ -1347,6 +1383,7 @@ const PO_SHEET_NAME = 'PO';
 const RECEIPT_SHEET_NAME = 'Kwitansi';
 const TEMPLATE_SHEET_NAME = 'Template_Dokumen';
 const ACCOUNT_SHEET_NAME = 'Akun_Pengguna';
+const MASTER_HPP_SHEET_NAME = 'Master_HPP';
 
 function getSheet(name) {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -1359,7 +1396,8 @@ function getRows(sheet) {
   const headers = data[0];
   const rows = [];
   for (let i = 1; i < data.length; i++) {
-    if (!data[i][0]) continue;
+    const entireRowEmpty = data[i].every(value => value === '' || value === null || typeof value === 'undefined');
+    if (entireRowEmpty) continue;
     const obj = {};
     headers.forEach((header, index) => { obj[header] = data[i][index]; });
     rows.push(obj);
@@ -1388,7 +1426,8 @@ function doGet(e) {
       po: getRows(getSheet(PO_SHEET_NAME)),
       kwitansi: getRows(getSheet(RECEIPT_SHEET_NAME)),
       template_documents: getRows(getSheet(TEMPLATE_SHEET_NAME)),
-      akun_pengguna: getRows(getSheet(ACCOUNT_SHEET_NAME))
+      akun_pengguna: getRows(getSheet(ACCOUNT_SHEET_NAME)),
+      master_hpp: getRows(getSheet(MASTER_HPP_SHEET_NAME))
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -1442,7 +1481,7 @@ function doPost(e) {
     'ID_SPK', 'Tanggal_Masuk', 'Nama_Klien', 'Jenis_Box', 'Spesifikasi', 'Qty',
     'Deadline', 'Tahap_Saat_Ini', 'Tahap_Berikutnya', 'PIC_Terakhir',
     'Link_PDF_SPK', 'Catatan_Produksi', 'Status_Akhir', 'Waktu_Update',
-    'Kendala_Ada', 'Kendala_Catatan', 'Status_Pembayaran', 'Stage_History', 'Evidence_Progress'
+    'Kendala_Ada', 'Kendala_Catatan', 'Status_Pembayaran', 'Stage_History', 'Evidence_Progress', 'Box_3D_Photo'
   ];
 
   requiredHeaders.forEach(header => {
@@ -1464,11 +1503,28 @@ function doPost(e) {
   const colEvidence = headers.indexOf('Evidence_Progress');
   const colStageHistory = headers.indexOf('Stage_History');
   let colPayment = headers.indexOf('Status_Pembayaran');
+  let colBox3d = headers.indexOf('Box_3D_Photo');
 
   if (colPayment === -1) {
     headers.push('Status_Pembayaran');
     sheet.getRange(1, headers.length).setValue('Status_Pembayaran');
     colPayment = headers.length - 1;
+  }
+  if (colBox3d === -1) {
+    headers.push('Box_3D_Photo');
+    sheet.getRange(1, headers.length).setValue('Box_3D_Photo');
+    colBox3d = headers.length - 1;
+  }
+
+  if (payload.action === 'delete' && payload.ID_SPK) {
+    for (let i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][colId]) === String(payload.ID_SPK)) {
+        sheet.deleteRow(i + 1);
+      }
+    }
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'success', deleted: true }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 
   if (payload.action === 'update') {
@@ -1502,13 +1558,16 @@ function doPost(e) {
         if (colPayment > -1 && payload.Status_Pembayaran) {
           sheet.getRange(i + 1, colPayment + 1).setValue(payload.Status_Pembayaran);
         }
+        if (colBox3d > -1) sheet.getRange(i + 1, colBox3d + 1).setValue(payload.Box_3D_Photo || '');
         break;
       }
     }
   } else if (payload.action === 'create') {
     const newRow = headers.map(h => {
       if (h === 'Status_Akhir') return 'Aktif';
-      return payload.order[h] || '';
+      const value = payload.order[h];
+      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      return value || '';
     });
     sheet.appendRow(newRow);
   } else if (payload.action === 'template') {
@@ -1608,6 +1667,8 @@ function doPost(e) {
     let pendingCompressedPhotos = [];
     let orderKpiFilter = 'all';
     let templateDocuments = [];
+    let masterHpp = [];
+    let hppDefaults = { wastePercent: 10, marginPercent: 30, quantities: [1000, 3000, 5000] };
     let currentTemplateKey = '';
     let editingTemplateId = '';
     let templateDeleteId = '';
@@ -1643,6 +1704,16 @@ function doPost(e) {
       } catch (err) {
         pics = [];
       }
+      if (pics.length === 0) {
+        pics = ['Arfan', 'Mika', 'Adit', 'Tomi'];
+        localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
+        localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify([
+          { Name: 'Arfan', Username: 'arfan', Password: 'arfan', Role: 'upload', AllowedTypes: ['image', 'production'] },
+          { Name: 'Mika', Username: 'mika', Password: 'mika', Role: 'upload', AllowedTypes: ['document', 'pdf', 'sph', 'invoice', 'po', 'kwitansi', 'template', 'design2d', 'design3d'] },
+          { Name: 'Adit', Username: 'adit', Password: 'adit', Role: 'view', AllowedTypes: [] },
+          { Name: 'Tomi', Username: 'tomi', Password: 'tomi', Role: 'view', AllowedTypes: [] }
+        ]));
+      }
       loadPicAccounts();
       renderPicOptions();
     }
@@ -1651,9 +1722,10 @@ function doPost(e) {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_ADMIN_ACCOUNT) || 'null');
         if (saved && saved.Username && saved.Password) {
-          adminAccount = { Name: 'Admin', Username: String(saved.Username), Password: String(saved.Password) };
+          adminAccount = { Name: 'Gerry', Username: String(saved.Username), Password: String(saved.Password) };
         } else {
-          adminAccount = null;
+          adminAccount = { Name: 'Gerry', Username: 'gerry', Password: '8080' };
+          localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
         }
       } catch (err) {
         adminAccount = null;
@@ -1689,17 +1761,22 @@ function doPost(e) {
         };
         localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
       } else {
-        adminAccount = null;
-        localStorage.removeItem(STORAGE_KEY_ADMIN_ACCOUNT);
+        adminAccount = { Name: 'Gerry', Username: 'gerry', Password: '8080' };
+        localStorage.setItem(STORAGE_KEY_ADMIN_ACCOUNT, JSON.stringify(adminAccount));
       }
 
       const picRows = rows.filter(row => String(row.Role || '').toLowerCase() === 'pic');
       picAccounts = picRows.map(row => {
         let allowedTypes = [];
         try {
-          allowedTypes = typeof row.AllowedTypes === 'string'
-            ? JSON.parse(row.AllowedTypes || '[]')
-            : (row.AllowedTypes || []);
+          if (typeof row.AllowedTypes === 'string') {
+            const trimmed = row.AllowedTypes.trim();
+            allowedTypes = trimmed.startsWith('[')
+              ? JSON.parse(trimmed)
+              : trimmed ? trimmed.split(',').map(item => item.trim()).filter(Boolean) : [];
+          } else {
+            allowedTypes = row.AllowedTypes || [];
+          }
         } catch (err) {
           allowedTypes = [];
         }
@@ -1711,6 +1788,16 @@ function doPost(e) {
           AllowedTypes: allowedTypes
         };
       }).filter(account => account.Name && account.Username);
+      picAccounts = picAccounts.filter(account => !['sari', 'budi', 'rina', 'andi'].includes(String(account.Name).toLowerCase()));
+      if (picAccounts.length === 0) {
+        picAccounts = [
+          { Name: 'Arfan', Username: 'arfan', Password: 'arfan', Role: 'upload', AllowedTypes: ['image', 'production'] },
+          { Name: 'Mika', Username: 'mika', Password: 'mika', Role: 'upload', AllowedTypes: ['document', 'pdf', 'sph', 'invoice', 'po', 'kwitansi', 'template', 'design2d', 'design3d'] },
+          { Name: 'Adit', Username: 'adit', Password: 'adit', Role: 'view', AllowedTypes: [] },
+          { Name: 'Tomi', Username: 'tomi', Password: 'tomi', Role: 'view', AllowedTypes: [] }
+        ];
+      }
+      pics = picAccounts.map(account => account.Name);
       pics = picAccounts.map(account => account.Name);
       localStorage.setItem(STORAGE_KEY_PICS, JSON.stringify(pics));
       localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
@@ -1811,6 +1898,43 @@ function doPost(e) {
       return `tpl-${key}-${label.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}`;
     }
 
+    function buildTemplateReferenceOptions() {
+      const values = [];
+      orders.forEach(order => {
+        values.push(order.ID_SPK);
+        if (order.Nama_Klien) values.push(`${order.ID_SPK} | ${order.Nama_Klien}`);
+      });
+      sphRecords.forEach(item => values.push(item.Nomor_SPH));
+      invoiceRecords.forEach(item => values.push(item.Nomor_Invoice));
+      poRecords.forEach(item => values.push(item.Nomor_PO));
+      receiptRecords.forEach(item => values.push(item.Nomor_Kwitansi));
+      templateDocuments.forEach(doc => values.push(doc.Number));
+      return [...new Set(values.filter(Boolean))].map(value =>
+        `<option value="${escapeHtml(value)}"></option>`
+      ).join('');
+    }
+
+    function applyTemplateReferenceSuggestion(input) {
+      const value = input.value.trim();
+      if (!value) return;
+      const order = orders.find(item =>
+        String(item.ID_SPK).toLowerCase().includes(value.toLowerCase()) ||
+        value.toLowerCase().includes(String(item.ID_SPK).toLowerCase())
+      );
+      if (!order) return;
+      if (document.getElementById('tpl-nama-klien') && !document.getElementById('tpl-nama-klien').value) {
+        document.getElementById('tpl-nama-klien').value = order.Nama_Klien || '';
+      }
+      const fields = TEMPLATE_DEFINITIONS[currentTemplateKey].fields;
+      fields.forEach(label => {
+        const el = document.getElementById(fieldId(currentTemplateKey, label));
+        if (!el || el.value) return;
+        if (/klien/i.test(label)) el.value = order.Nama_Klien || '';
+        if (/produk|jenis box/i.test(label)) el.value = order.Jenis_Box || '';
+        if (/spesifikasi|ukuran|bahan/i.test(label)) el.value = order.Spesifikasi || '';
+      });
+    }
+
     function openTemplateForm(key, documentId = '') {
       if (!hasPicPermission('template')) {
         showToast('PIC ini tidak diizinkan membuat atau mengedit template.', 'error');
@@ -1833,10 +1957,26 @@ function doPost(e) {
         const id = fieldId(key, label);
         const value = data[label] || '';
         const textarea = /catatan|instruksi|syarat|keterangan|spesifikasi|ringkasan|konsep|pengemasan/i.test(label);
+        const referenceInput = /(SPK|Invoice|QT|Ref|Nomor|No )/i.test(label);
         return `<div><label for="${id}" class="block text-xs font-bold mb-1">${label}</label>${textarea
           ? `<textarea id="${id}" rows="2" class="w-full p-3 rounded-xl border border-slate-300 text-sm">${escapeHtml(value)}</textarea>`
-          : `<input id="${id}" value="${escapeHtml(value)}" class="w-full p-3 rounded-xl border border-slate-300 text-sm"></div>`}`;
+          : `<input id="${id}" value="${escapeHtml(value)}" ${referenceInput ? 'list="templateReferenceSuggestions" oninput="applyTemplateReferenceSuggestion(this)"' : ''} class="w-full p-3 rounded-xl border border-slate-300 text-sm"></div>`}`;
       }).join('');
+      const attachmentFields = (key === 'acc' || key === 'spk') ? `
+        <div class="rounded-xl border border-slate-200 p-3 space-y-3">
+          <h4 class="text-xs font-extrabold text-slate-800">${key === 'acc' ? 'Lampiran ACC / Proofing' : 'Lampiran SPK Produksi'}</h4>
+          ${key === 'acc' ? `
+            <div><label class="block text-xs font-bold mb-1">Upload Dieline 2D</label><input id="tplAccDieline" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.ai,.cdr,.svg,.dxf" class="w-full text-xs" /></div>
+            <div><label class="block text-xs font-bold mb-1">Upload Design 2D</label><input id="tplAccDesign2d" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.ai,.cdr,.svg,.dxf" class="w-full text-xs" /></div>
+            <div><label class="block text-xs font-bold mb-1">Upload Design 3D</label><input id="tplAccDesign3d" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.glb,.gltf" class="w-full text-xs" /></div>
+            <div><label class="block text-xs font-bold mb-1">Status Revisi</label><select id="tplAccRevision" class="w-full p-3 rounded-xl border border-slate-300 text-sm"><option>Rev 0</option><option>Rev 1</option><option>Rev 2</option></select></div>
+          ` : `
+            <div><label class="block text-xs font-bold mb-1">Upload Dieline</label><input id="tplSpkDieline" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.ai,.cdr,.svg,.dxf" class="w-full text-xs" /></div>
+            <div><label class="block text-xs font-bold mb-1">Upload Design 2D</label><input id="tplSpkDesign2d" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.ai,.cdr,.svg,.dxf" class="w-full text-xs" /></div>
+          `}
+          <div id="templateAttachmentPreview" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      ` : '';
       const tableTypes = ['pr','sj','invoice','sph'];
       const tableHtml = tableTypes.includes(key) ? `
         <div class="rounded-xl border border-slate-200 p-3">
@@ -1845,14 +1985,24 @@ function doPost(e) {
         </div>` : '';
       document.getElementById('templateForm').innerHTML = `
         <input type="hidden" id="templateEditingNumber" value="${escapeHtml(existing ? existing.Number : document.getElementById('templateFormNumber').textContent)}">
+        <datalist id="templateReferenceSuggestions">${buildTemplateReferenceOptions()}</datalist>
         ${commonFields}
         ${fields}
+        ${attachmentFields}
         ${tableHtml}
         <div class="grid grid-cols-2 gap-2 no-print">
           <button type="submit" class="py-3 rounded-xl bg-slate-900 text-white text-sm font-bold">Simpan Dokumen</button>
           <button type="button" onclick="previewCurrentTemplate()" class="py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Preview & Cetak PDF</button>
         </div>`;
       if (tableTypes.includes(key)) renderTemplateTable(existing ? existing.Table : null);
+      const preview = document.getElementById('templateAttachmentPreview');
+      if (preview && existing) {
+        const attachmentKeys = ['tplAccDieline','tplAccDesign2d','tplAccDesign3d','tplSpkDieline','tplSpkDesign2d'];
+        const attachments = attachmentKeys.map(key => existing.Data[key]).filter(Boolean);
+        preview.innerHTML = attachments.map(item => item.ImageUrl
+          ? `<img src="${escapeHtml(item.ImageUrl)}" class="w-full aspect-video object-contain rounded-lg border" alt="${escapeHtml(item.Name)}" />`
+          : `<span class="text-xs text-slate-600">${escapeHtml(item.Name)}</span>`).join('');
+      }
       document.getElementById('templateFormModal').classList.remove('hidden');
     }
 
@@ -1908,18 +2058,44 @@ function doPost(e) {
       document.getElementById('templateFormModal').classList.add('hidden');
     }
 
-    function saveTemplateDocument(event) {
+    async function saveTemplateDocument(event) {
       if (event) event.preventDefault();
       if (!hasPicPermission('template')) {
         showToast('PIC ini tidak diizinkan membuat atau mengedit template.', 'error');
         return;
       }
       const number = document.getElementById('templateEditingNumber').value;
+      const data = collectTemplateForm();
+      const attachmentIds = ['tplAccDieline','tplAccDesign2d','tplAccDesign3d','tplSpkDieline','tplSpkDesign2d'];
+      for (const inputId of attachmentIds) {
+        const input = document.getElementById(inputId);
+        if (!input || !input.files || !input.files.length) continue;
+        const file = input.files[0];
+        const compressed = file.type.startsWith('image/') ? await compressImageFile(file) : file;
+        const id = makeAttachmentId(document.getElementById('templateEditingNumber').value, inputId, 'template');
+        let remote = null;
+        try {
+          await saveAttachmentBlob(id, compressed);
+          remote = await uploadProgressPhotoToDrive(compressed, data['No SPK / QT'] || data['Ref SPK'] || data['Ref Invoice / QT'] || 'TEMPLATE', inputId);
+        } catch (err) {
+          console.error('Lampiran template gagal dipublikasikan ke Drive:', err);
+        }
+        data[inputId] = {
+          ID: id,
+          Name: compressed.name,
+          Type: compressed.type,
+          Size: compressed.size,
+          FileId: remote?.fileId || '',
+          ViewUrl: remote?.viewUrl || '',
+          ImageUrl: remote?.imageUrl || '',
+          UploadedAt: new Date().toISOString()
+        };
+      }
       const record = {
         Id: editingTemplateId || `tpl-${Date.now()}`,
         Type: currentTemplateKey,
         Number: number,
-        Data: collectTemplateForm(),
+        Data: data,
         Table: collectTemplateTable(),
         UpdatedAt: new Date().toISOString()
       };
@@ -2051,7 +2227,19 @@ function doPost(e) {
         spk:['Admin Order','Ka. Pre-Press','Ka. Produksi','QC & Gudang']
       };
       const signatures = (signatureLabels[doc.Type] || ['Pembuat','Penerima']).map(label => `<div>____________________<br>${escapeHtml(label)}</div>`).join('');
-      return `${templateLetterhead()}<div style="text-align:center;font-size:15px;font-weight:800;margin:12px 0">${def.name.toUpperCase()}</div><div style="text-align:right;font-size:10px;margin-bottom:8px"><b>No:</b> ${escapeHtml(doc.Number)}</div><table style="width:100%;border-collapse:collapse;font-size:10px">${dataRows}</table>${table}${financialSummary}<div style="display:grid;grid-template-columns:repeat(${signatureLabels[doc.Type]?.length || 2},1fr);gap:12px;margin-top:45px;text-align:center;font-size:9px">${signatures}</div>`;
+      const mainPage = `${templateLetterhead()}<div style="text-align:center;font-size:15px;font-weight:800;margin:12px 0">${def.name.toUpperCase()}</div><div style="text-align:right;font-size:10px;margin-bottom:8px"><b>No:</b> ${escapeHtml(doc.Number)}</div><table style="width:100%;border-collapse:collapse;font-size:10px">${dataRows}</table>${table}${financialSummary}<div style="display:grid;grid-template-columns:repeat(${signatureLabels[doc.Type]?.length || 2},1fr);gap:12px;margin-top:45px;text-align:center;font-size:9px">${signatures}</div>`;
+      const attachmentKeys = doc.Type === 'spk'
+        ? [['tplSpkDieline','Dieline'],['tplSpkDesign2d','Design 2D']]
+        : doc.Type === 'acc'
+          ? [['tplAccDieline','Dieline 2D'],['tplAccDesign2d','Design 2D'],['tplAccDesign3d','Design 3D']]
+          : [];
+      const attachmentPages = attachmentKeys.map(([key,label]) => {
+        const attachment = doc.Data?.[key];
+        if (!attachment) return '';
+        const src = attachment.ImageUrl || attachment.ViewUrl || '';
+        return `<section style="page-break-before:always;break-before:page;height:297mm;padding:12mm;box-sizing:border-box;text-align:center"><h3>${escapeHtml(label)} - ${escapeHtml(doc.Number)}</h3>${src ? `<img src="${escapeHtml(src)}" style="max-width:100%;max-height:245mm;object-fit:contain" />` : `<p>${escapeHtml(attachment.Name || 'Lampiran tersimpan')}</p>`}</section>`;
+      }).join('');
+      return mainPage + attachmentPages;
     }
 
     function previewCurrentTemplate() {
@@ -2115,6 +2303,16 @@ function doPost(e) {
       document.getElementById('picSettingsModal').classList.add('hidden');
     }
 
+    function toggleNewPicForm(forceOpen) {
+      const form = document.getElementById('newPicForm');
+      if (!form) return;
+      if (typeof forceOpen === 'boolean') {
+        form.classList.toggle('hidden', !forceOpen);
+      } else {
+        form.classList.toggle('hidden');
+      }
+    }
+
     function renderPicSettingsList() {
       const container = document.getElementById('picSettingsList');
       if (!container) return;
@@ -2138,8 +2336,10 @@ function doPost(e) {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
             ${[
               ['image', 'Upload Foto Progres & Lanjut Tahap'],
+              ['production', 'Proses & Lanjut Tahap Produksi'],
               ['order', 'Buat / Edit Order SPK'],
               ['pdf', 'Upload PDF SPK'],
+              ['document', 'Kelola Dokumen & Upload'],
               ['sph', 'Input / Edit SPH'],
               ['invoice', 'Input / Edit Invoice'],
               ['po', 'Input / Edit PO'],
@@ -2211,30 +2411,37 @@ function doPost(e) {
         showToast('Hanya admin yang dapat menambah PIC.', 'error');
         return;
       }
-      const input = document.getElementById('picNameInput');
-      const name = input.value.trim();
-      if (!name) return;
+      const name = document.getElementById('picNameInput').value.trim();
+      const username = document.getElementById('picUsernameInputNew').value.trim();
+      const password = document.getElementById('picPasswordInputNew').value;
+      const role = document.getElementById('picRoleNew').value === 'view' ? 'view' : 'upload';
+      if (!name || !username || !password) {
+        showToast('Nama, username, dan password wajib diisi.', 'error');
+        return;
+      }
       if (pics.some(pic => pic.toLowerCase() === name.toLowerCase())) {
         showToast('Nama PIC sudah ada.', 'error');
         return;
       }
-      pics.push(name);
-      const usernameBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'pic';
-      let username = usernameBase;
-      let suffix = 2;
-      while (picAccounts.some(account => account.Username.toLowerCase() === username.toLowerCase())) {
-        username = `${usernameBase}${suffix++}`;
+      if (picAccounts.some(account => String(account.Username).toLowerCase() === username.toLowerCase())) {
+        showToast('Username sudah digunakan.', 'error');
+        return;
       }
+      const allowedTypes = role === 'upload'
+        ? Array.from(document.querySelectorAll('.newPicPermission:checked')).map(input => input.value)
+        : [];
+      pics.push(name);
       picAccounts.push({
         Name: name,
         Username: username,
-        Password: '',
-        Role: 'upload',
-        AllowedTypes: ['image']
+        Password: password,
+        Role: role,
+        AllowedTypes: allowedTypes
       });
-      input.value = '';
       localStorage.setItem(STORAGE_KEY_PIC_ACCOUNTS, JSON.stringify(picAccounts));
       savePics();
+      toggleNewPicForm(false);
+      document.getElementById('newPicForm').reset();
       showToast(`PIC ${name} ditambahkan.`, 'success');
     }
 
@@ -2305,6 +2512,7 @@ function doPost(e) {
         Status_Pembayaran: order.Status_Pembayaran || 'Belum Bayar',
         Kendala_Ada: order.Kendala_Ada || 'Tidak',
         Kendala_Catatan: order.Kendala_Catatan || '',
+        Box_3D_Photo: order.Box_3D_Photo || '',
         Stage_History: stageHistory,
         Evidence_Progress: normalizeEvidenceProgress(order.Evidence_Progress)
       };
@@ -2379,9 +2587,11 @@ function doPost(e) {
         valid = String(activeUsername || '').toLowerCase() === String(adminAccount.Username || '').toLowerCase()
           && String(activePassword || '') === String(adminAccount.Password || '');
       } else if (role === 'pic') {
+        const activeName = localStorage.getItem('dcn_produksi_current_pic_v1');
         valid = picAccounts.some(account =>
           String(account.Username || '').toLowerCase() === String(activeUsername || '').toLowerCase()
           && String(account.Password || '') === String(activePassword || '')
+          && String(account.Name || '') === String(activeName || '')
         );
       }
       if (!valid) logoutApp();
@@ -2556,6 +2766,8 @@ function doPost(e) {
     }
 
     function applyPicCapabilities() {
+      const isAdmin = localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin';
+      document.getElementById('navHpp')?.classList.toggle('hidden', !isAdmin);
       const uploadNav = document.getElementById('navUploadDokumen');
       const orderNav = document.getElementById('navOrderBaru');
       const canUpload = hasAnyPicPermission(['sph', 'invoice', 'po', 'kwitansi', 'design2d', 'design3d']);
@@ -2567,6 +2779,7 @@ function doPost(e) {
       if (grid) {
         const hasActionNav = canUpload || hasPicPermission('order');
         grid.className = hasActionNav ? 'grid grid-cols-6 gap-1 items-end' : 'grid grid-cols-4 gap-1 items-end';
+        grid.classList.toggle('hpp-admin-grid', isAdmin);
       }
     }
 
@@ -2937,6 +3150,7 @@ function doPost(e) {
             <h3 class="text-base font-extrabold text-slate-900 leading-snug">
               ${escapeHtml(order.Nama_Klien)}
             </h3>
+            ${order.Box_3D_Photo ? `<img src="${escapeHtml(order.Box_3D_Photo)}" class="mt-2 w-full h-32 object-contain rounded-xl border border-slate-200 bg-white" alt="Foto 3D Box ${escapeHtml(order.ID_SPK)}" />` : ''}
             ${renderPaymentBadge(order.Status_Pembayaran)}
             <p class="text-xs font-semibold text-slate-600 mt-0.5">
               ${escapeHtml(order.Jenis_Box)} • <span class="text-emerald-700 font-extrabold">${formatNumber(order.Qty)} pcs</span>
@@ -3127,8 +3341,354 @@ function doPost(e) {
       }).join('');
     }
 
+    function normalizeHppRows(rows) {
+      return (Array.isArray(rows) ? rows : []).map(row => ({
+        Kode_Item: String(row.Kode_Item || '').trim(),
+        Kategori: String(row.Kategori || '').trim(),
+        Nama_Item: String(row.Nama_Item || '').trim(),
+        Spesifikasi_Ukuran: String(row.Spesifikasi_Ukuran || '').trim(),
+        Satuan: String(row.Satuan || '').trim(),
+        Harga_Satuan_Rp: Number(String(row.Harga_Satuan_Rp || '').replace(/[^\d.-]/g, '')) || 0,
+        Keterangan: String(row.Keterangan || '').trim()
+      })).filter(row => row.Kode_Item || row.Nama_Item);
+    }
+
+    function updateHppDefaults() {
+      const byCode = code => masterHpp.find(item => item.Kode_Item.toUpperCase() === code);
+      const percentFrom = (item, fallback) => {
+        if (!item) return fallback;
+        const source = `${item.Harga_Satuan_Rp} ${item.Spesifikasi_Ukuran} ${item.Keterangan}`;
+        const match = source.match(/-?\d+(?:[.,]\d+)?/);
+        return match ? Number(match[0].replace(',', '.')) : fallback;
+      };
+      hppDefaults.wastePercent = percentFrom(byCode('OPS-01'), 10);
+      hppDefaults.marginPercent = percentFrom(byCode('OPS-02'), 30);
+      hppDefaults.quantities = [3, 4, 5].map((suffix, index) => {
+        const item = byCode(`OPS-0${suffix}`);
+        const candidate = item ? (item.Harga_Satuan_Rp || percentFrom(item, 0)) : 0;
+        return candidate > 0 ? candidate : [1000, 3000, 5000][index];
+      });
+    }
+
+    async function refreshHppMaster(showNotice = true) {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Data Master HPP hanya dapat diakses admin.', 'error');
+        return;
+      }
+      const button = document.getElementById('hppRefreshButton');
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Memuat harga...';
+      }
+      try {
+        const response = await fetch(getGasUrl(), { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Google Sheets merespons HTTP ${response.status}.`);
+        const result = await response.json();
+        if (!result || result.status !== 'success' || !Array.isArray(result.master_hpp)) {
+          throw new Error('Data Master_HPP tidak tersedia pada respons Apps Script.');
+        }
+        masterHpp = normalizeHppRows(result.master_hpp);
+        updateHppDefaults();
+        if (activeTab === 'hpp') renderHppCalculator();
+        if (showNotice) showToast(`Master HPP diperbarui (${masterHpp.length} item).`, 'success');
+      } catch (err) {
+        console.error('Gagal memuat Master_HPP:', err);
+        showToast(err.message || 'Gagal memuat harga Master_HPP.', 'error');
+      } finally {
+        const refreshButton = document.getElementById('hppRefreshButton');
+        if (refreshButton) {
+          refreshButton.disabled = false;
+          refreshButton.textContent = '↻ Refresh Harga Master';
+        }
+      }
+    }
+
+    function getHppCategory(...terms) {
+      return masterHpp.filter(item => {
+        const category = item.Kategori.toLowerCase();
+        return terms.some(term => category.includes(term.toLowerCase()));
+      });
+    }
+
+    function getHppCode(code) {
+      return masterHpp.find(item => item.Kode_Item.toUpperCase() === code.toUpperCase());
+    }
+
+    function hppOptions(items, placeholder) {
+      return `<option value="">${escapeHtml(placeholder)}</option>${items.map(item =>
+        `<option value="${escapeHtml(item.Kode_Item)}">${escapeHtml(item.Nama_Item)}${item.Spesifikasi_Ukuran ? ` — ${escapeHtml(item.Spesifikasi_Ukuran)}` : ''} (${formatRupiah(item.Harga_Satuan_Rp)}${item.Satuan ? `/${escapeHtml(item.Satuan)}` : ''})</option>`
+      ).join('')}`;
+    }
+
+    function renderHppCalculator() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        switchTab('antrean');
+        showToast('Kalkulator HPP hanya dapat diakses admin.', 'error');
+        return;
+      }
+      const container = document.getElementById('orderListContainer');
+      const papers = getHppCategory('Bahan Kertas');
+      const prints = getHppCategory('Cetak Offset');
+      const laminations = masterHpp.filter(item => /laminasi|lamination/i.test(`${item.Kategori} ${item.Nama_Item}`));
+      const spotOptions = masterHpp.filter(item => /spot\s*uv/i.test(`${item.Kategori} ${item.Nama_Item}`));
+      const foilOptions = masterHpp.filter(item => /hotprint|hot\s*foil|foil/i.test(`${item.Kategori} ${item.Nama_Item}`));
+      const embossOptions = masterHpp.filter(item => /emboss/i.test(`${item.Kategori} ${item.Nama_Item}`));
+      const choice = (id, label, rows, emptyLabel = rows.length ? 'Pilih dari Master_HPP' : 'Belum ada data pada Master_HPP') => `
+        <label class="block text-xs font-bold text-slate-700">${label}
+          <select id="${id}" onchange="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${hppOptions(rows, emptyLabel)}</select>
+        </label>`;
+      const checkbox = (id, label, checked = false) => `
+        <label class="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">
+          <input id="${id}" type="checkbox" ${checked ? 'checked' : ''} onchange="calculateHpp()" class="h-4 w-4 accent-red-600" />${label}
+        </label>`;
+      container.className = 'px-4 py-3 flex-1 hpp-workspace';
+      container.innerHTML = `
+        <section id="hppCalculator" class="mx-auto max-w-6xl space-y-4 pb-8">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-xl font-extrabold text-slate-900">Kalkulator HPP</h2><p class="text-xs text-slate-500">Perhitungan harga langsung dari Master_HPP Google Sheets.</p></div>
+            <button id="hppRefreshButton" type="button" onclick="refreshHppMaster()" class="min-h-11 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">↻ Refresh Harga Master</button>
+          </div>
+          ${masterHpp.length ? '' : '<div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">Master_HPP belum dimuat. Tekan Refresh Harga Master dan pastikan tab serta header sudah tersedia.</div>'}
+          <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div class="space-y-4">
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h3 class="mb-3 text-sm font-extrabold">Identitas & Ukuran Jadi</h3>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label class="text-xs font-bold">Nama Klien<input id="hppClient" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+                  <label class="text-xs font-bold">Jenis Box<input id="hppBoxType" value="Folding Box" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+                  <label class="text-xs font-bold">ID SPK (opsional)<input id="hppSpkId" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-3">
+                  ${[['Panjang','P'],['Lebar','L'],['Tinggi','T']].map(([name,id]) => `<label class="text-xs font-bold">${name} (cm)<input id="hpp${id}" type="number" min="0" step="0.1" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>`).join('')}
+                </div>
+              </section>
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h3 class="mb-3 text-sm font-extrabold">Bahan & Produksi</h3>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  ${choice('hppPaper','Jenis Kertas',papers)}
+                  ${choice('hppPrint','Jenis Cetak',prints)}
+                  ${choice('hppLamination','Finishing Laminasi',laminations,'Tanpa Laminasi')}
+                  ${choice('hppSpotUv','Spot UV',spotOptions)}
+                  ${choice('hppFoil','Hotprint / Foil',foilOptions)}
+                  ${choice('hppEmboss','Emboss',embossOptions)}
+                </div>
+                <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  ${checkbox('hppNewDie','Pisau Pond Baru (FIN-06)')}
+                  ${checkbox('hppDieTransport','Ongkos Jalan Pond (FIN-07)')}
+                  ${checkbox('hppGlue','Lem / Rakit (FIN-08)')}
+                  ${checkbox('hppPacking','Packing Wrap & Dus (FIN-09)')}
+                </div>
+              </section>
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h3 class="mb-3 text-sm font-extrabold">Parameter & Koreksi Manual</h3>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label class="text-xs font-bold">Insheet / Waste (%)<input id="hppWaste" type="number" min="0" step="0.1" value="${hppDefaults.wastePercent}" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+                  <label class="text-xs font-bold">Margin (%)<input id="hppMargin" type="number" min="0" step="0.1" value="${hppDefaults.marginPercent}" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+                  <label class="text-xs font-bold">Override Isi per Plano<input id="hppImpositionOverride" type="number" min="1" step="1" placeholder="Otomatis" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-2">
+                  ${hppDefaults.quantities.map((qty,index) => `<label class="text-xs font-bold">Tier ${index + 1} (pcs)<input id="hppQty${index}" type="number" min="1" step="1" value="${qty}" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>`).join('')}
+                </div>
+                <label class="mt-3 block text-xs font-bold">Qty untuk disimpan ke SPH
+                  <select id="hppSelectedQty" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                    ${hppDefaults.quantities.map((qty,index) => `<option value="${qty}">${qty.toLocaleString('id-ID')} pcs (Tier ${index + 1})</option>`).join('')}
+                  </select>
+                </label>
+              </section>
+            </div>
+            <section class="space-y-4">
+              <div id="hppTechnicalSummary" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"></div>
+              <div id="hppResults" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"></div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button type="button" onclick="copyHppSummary()" class="min-h-12 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white">Salin Ringkasan Harga (WA)</button>
+                <button type="button" onclick="saveHppToSph()" class="min-h-12 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white hover:bg-red-700">Simpan ke SPH</button>
+              </div>
+            </section>
+          </div>
+        </section>`;
+      calculateHpp();
+    }
+
+    function selectedHppItem(id) {
+      return getHppCode(document.getElementById(id)?.value || '');
+    }
+
+    function parsePlanoSize(value) {
+      const match = String(value || '').match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
+      if (!match) return null;
+      return [Number(match[1].replace(',', '.')), Number(match[2].replace(',', '.'))];
+    }
+
+    function calculateHpp() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') return null;
+      const value = id => Number(document.getElementById(id)?.value || 0);
+      const paper = selectedHppItem('hppPaper');
+      const print = selectedHppItem('hppPrint');
+      const lamination = selectedHppItem('hppLamination');
+      const p = value('hppP'), l = value('hppL'), t = value('hppT');
+      const panjangBentangan = 2 * (p + l) + 1.5;
+      const lebarBentangan = t + (2 * l) + 2;
+      const planoSize = parsePlanoSize(paper?.Spesifikasi_Ukuran);
+      const planoP = planoSize ? planoSize[0] - 2 : 0;
+      const planoL = planoSize ? planoSize[1] - 2 : 0;
+      const normal = panjangBentangan > 0 && lebarBentangan > 0
+        ? Math.floor(planoP / panjangBentangan) * Math.floor(planoL / lebarBentangan) : 0;
+      const putar = panjangBentangan > 0 && lebarBentangan > 0
+        ? Math.floor(planoP / lebarBentangan) * Math.floor(planoL / panjangBentangan) : 0;
+      const override = value('hppImpositionOverride');
+      const isiPerPlano = override > 0 ? Math.floor(override) : Math.max(normal, putar);
+      const wastePercent = value('hppWaste');
+      const marginPercent = value('hppMargin');
+      const findByCode = code => getHppCode(code)?.Harga_Satuan_Rp || 0;
+      const rateByName = (id, regex) => {
+        const selected = selectedHppItem(id);
+        return selected && regex.test(`${selected.Kategori} ${selected.Nama_Item} ${selected.Keterangan}`)
+          ? selected
+          : null;
+      };
+      const spotUv = rateByName('hppSpotUv', /spot\s*uv/i);
+      const foil = rateByName('hppFoil', /hotprint|hot\s*foil|foil/i);
+      const emboss = rateByName('hppEmboss', /emboss/i);
+      const printExtra = masterHpp.find(item =>
+        /cetak/i.test(item.Kategori) && /tambahan|per\s*(lembar|lbr)|extra/i.test(`${item.Nama_Item} ${item.Keterangan}`)
+      );
+      const printMinimum = print?.Harga_Satuan_Rp || 0;
+      const printPerExtraSheet = printExtra?.Harga_Satuan_Rp || 0;
+      const tiers = [0,1,2].map(index => {
+        const qty = value(`hppQty${index}`);
+        if (!qty || !isiPerPlano) return { qty, planoBersih: 0, planoWaste: 0, totalPlano: 0, totalHPP: 0, hppPerPcs: 0, hargaJualTotal: 0, hargaJualPerPcs: 0 };
+        const planoBersih = Math.ceil(qty / isiPerPlano);
+        const planoWaste = Math.ceil(planoBersih * (wastePercent / 100));
+        const totalPlano = planoBersih + planoWaste;
+        const biayaKertas = totalPlano * (paper?.Harga_Satuan_Rp || 0);
+        const biayaCetak = printMinimum + Math.max(0, totalPlano - 1000) * printPerExtraSheet;
+        const biayaFinishing =
+          (lamination?.Harga_Satuan_Rp || 0) * totalPlano +
+          (spotUv?.Harga_Satuan_Rp || 0) * totalPlano +
+          (document.getElementById('hppDieTransport')?.checked ? findByCode('FIN-07') * totalPlano : 0) +
+          (foil?.Harga_Satuan_Rp || 0) * qty +
+          (emboss?.Harga_Satuan_Rp || 0) * qty +
+          (document.getElementById('hppGlue')?.checked ? findByCode('FIN-08') * qty : 0) +
+          (document.getElementById('hppPacking')?.checked ? findByCode('FIN-09') * Math.ceil(qty / 100) : 0) +
+          (document.getElementById('hppNewDie')?.checked ? findByCode('FIN-06') : 0);
+        const totalHPP = biayaKertas + biayaCetak + biayaFinishing;
+        const hargaJualTotal = totalHPP * (1 + marginPercent / 100);
+        return { qty, planoBersih, planoWaste, totalPlano, totalHPP, hppPerPcs: totalHPP / qty, hargaJualTotal, hargaJualPerPcs: hargaJualTotal / qty };
+      });
+      const selectedQty = document.getElementById('hppSelectedQty');
+      if (selectedQty) {
+        const previous = selectedQty.value;
+        const quantities = tiers.map(tier => tier.qty).filter(qty => qty > 0);
+        const nextOptions = quantities.map((qty, index) => `<option value="${qty}">${formatNumber(qty)} pcs (Tier ${index + 1})</option>`).join('');
+        if (selectedQty.innerHTML !== nextOptions) selectedQty.innerHTML = nextOptions;
+        selectedQty.value = quantities.includes(Number(previous)) ? previous : String(quantities[0] || '');
+      }
+      const technical = document.getElementById('hppTechnicalSummary');
+      const results = document.getElementById('hppResults');
+      if (technical) {
+        technical.innerHTML = `
+          <h3 class="mb-3 text-sm font-extrabold">Ringkasan Teknis</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-lg bg-slate-50 p-2">Bentangan P × L<br><b>${panjangBentangan.toFixed(1)} × ${lebarBentangan.toFixed(1)} cm</b></div>
+            <div class="rounded-lg bg-slate-50 p-2">Plano efektif<br><b>${planoSize ? `${planoP} × ${planoL} cm` : 'Pilih kertas / cek format ukuran'}</b></div>
+            <div class="rounded-lg bg-slate-50 p-2">Isi normal<br><b>${normal} pcs/plano</b></div>
+            <div class="rounded-lg bg-slate-50 p-2">Isi putar<br><b>${putar} pcs/plano</b></div>
+            <div class="col-span-2 rounded-lg bg-red-50 p-2 text-red-900">Isi dipakai<br><b>${isiPerPlano} pcs/plano${override > 0 ? ' (override manual)' : ''}</b></div>
+          </div>
+          ${!isiPerPlano && planoSize ? '<p class="mt-3 rounded-lg bg-amber-100 p-2 text-xs font-bold text-amber-900">Ukuran bentangan melebihi ukuran plano.</p>' : ''}
+          ${print && !printExtra ? '<p class="mt-2 text-[11px] text-amber-800">Baris tambahan cetak tidak ditemukan; biaya tambahan di atas 1.000 lembar belum dihitung.</p>' : ''}
+        `;
+      }
+      if (results) {
+        results.innerHTML = `
+          <h3 class="mb-3 text-sm font-extrabold">Perbandingan Harga Bertingkat</h3>
+          <div class="overflow-x-auto"><table class="w-full min-w-[560px] text-left text-xs">
+            <thead><tr class="border-b text-slate-500"><th class="p-2">Rincian</th>${tiers.map(tier => `<th class="p-2 text-right">${formatNumber(tier.qty)} pcs</th>`).join('')}</tr></thead>
+            <tbody>
+              <tr class="border-b"><td class="p-2">Plano bersih + waste</td>${tiers.map(tier => `<td class="p-2 text-right">${formatNumber(tier.totalPlano)} (${formatNumber(tier.planoBersih)} + ${formatNumber(tier.planoWaste)})</td>`).join('')}</tr>
+              <tr class="border-b"><td class="p-2">Total HPP</td>${tiers.map(tier => `<td class="p-2 text-right font-bold">${formatRupiah(tier.totalHPP)}</td>`).join('')}</tr>
+              <tr class="border-b"><td class="p-2">HPP / pcs</td>${tiers.map(tier => `<td class="p-2 text-right">${formatRupiah(tier.hppPerPcs)}</td>`).join('')}</tr>
+              <tr class="border-b bg-red-50"><td class="p-2 font-bold">Harga jual total</td>${tiers.map(tier => `<td class="p-2 text-right font-extrabold text-red-700">${formatRupiah(tier.hargaJualTotal)}</td>`).join('')}</tr>
+              <tr><td class="p-2 font-bold">Harga jual / pcs</td>${tiers.map(tier => `<td class="p-2 text-right font-extrabold">${formatRupiah(tier.hargaJualPerPcs)}</td>`).join('')}</tr>
+            </tbody>
+          </table></div>`;
+      }
+      return { paper, print, lamination, p, l, t, panjangBentangan, lebarBentangan, planoP, planoL, normal, putar, isiPerPlano, tiers };
+    }
+
+    function buildHppWhatsAppSummary() {
+      const calculation = calculateHpp();
+      if (!calculation) return '';
+      const client = document.getElementById('hppClient').value.trim();
+      const box = document.getElementById('hppBoxType').value.trim() || 'Folding Box';
+      const size = `${calculation.p} x ${calculation.l} x ${calculation.t} cm`;
+      const paper = calculation.paper ? `${calculation.paper.Nama_Item} (${calculation.paper.Spesifikasi_Ukuran})` : 'Belum dipilih';
+      const finishing = selectedHppItem('hppLamination')?.Nama_Item || 'Tanpa laminasi';
+      return [
+        `*Penawaran ${box}${client ? ` - ${client}` : ''}*`,
+        `Ukuran: ${size}`,
+        `Bahan: ${paper}`,
+        `Finishing: ${finishing}`,
+        ...calculation.tiers.map(tier => `${formatNumber(tier.qty)} pcs: ${formatRupiah(tier.hargaJualPerPcs)}/pcs (total ${formatRupiah(tier.hargaJualTotal)})`)
+      ].join('\n');
+    }
+
+    async function copyHppSummary() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') return;
+      const summary = buildHppWhatsAppSummary();
+      if (!summary) return;
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast('Ringkasan harga disalin.', 'success');
+      } catch (err) {
+        console.error('Gagal menyalin ringkasan HPP:', err);
+        showToast('Clipboard tidak tersedia pada browser ini.', 'error');
+      }
+    }
+
+    function saveHppToSph() {
+      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Kalkulator HPP hanya dapat diakses admin.', 'error');
+        return;
+      }
+      const calculation = calculateHpp();
+      if (!calculation || !calculation.paper || !calculation.print || calculation.isiPerPlano <= 0) {
+        showToast('Pilih bahan, cetak, ukuran, dan isi per plano yang valid terlebih dahulu.', 'error');
+        return;
+      }
+      const selectedTier = Number(document.getElementById('hppSelectedQty')?.value || 0);
+      const tier = calculation.tiers.find(item => item.qty === selectedTier);
+      if (!tier || !tier.qty) {
+        showToast('Pilih tier qty yang akan disimpan ke SPH.', 'error');
+        return;
+      }
+      const lamination = selectedHppItem('hppLamination');
+      const extras = ['hppSpotUv','hppFoil','hppEmboss'].map(id => selectedHppItem(id)?.Nama_Item).filter(Boolean);
+      const sph = {
+        Nomor_SPH: makeDocumentNumber('QT-HPP', sphRecords.length + 1),
+        Tanggal_SPH: new Date().toISOString().split('T')[0],
+        Nama_Klien: document.getElementById('hppClient').value.trim(),
+        Jenis_Box: document.getElementById('hppBoxType').value.trim() || 'Folding Box',
+        Spesifikasi: `${calculation.p} x ${calculation.l} x ${calculation.t} cm, ${calculation.paper.Nama_Item}, ${[lamination?.Nama_Item, ...extras].filter(Boolean).join(' + ') || 'Tanpa Laminasi'}`,
+        Qty: tier.qty,
+        Harga_Satuan: tier.hargaJualPerPcs,
+        Total_Penawaran: tier.hargaJualTotal,
+        Status_SPH: 'Draft',
+        Waktu_Input: getCurrentTimeLabel(),
+        ID_SPK: document.getElementById('hppSpkId').value.trim()
+      };
+      sphRecords.unshift(sph);
+      saveFinanceToStorage();
+      pushDocumentToSheets('sph', sph);
+      showToast(`Draft SPH ${sph.Nomor_SPH} disimpan.`, 'success');
+    }
+
     // 5. NAVIGASI TAB & FILTER
     function switchTab(tab) {
+      if (tab === 'hpp' && localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
+        showToast('Kalkulator HPP hanya dapat diakses admin.', 'error');
+        return;
+      }
       activeTab = tab;
       applyPicCapabilities();
       const filterBar = document.getElementById('filterBar');
@@ -3137,16 +3697,17 @@ function doPost(e) {
       const searchWrap = document.getElementById('headerSearchWrap');
       const mobileFab = document.getElementById('mobileFab');
       const headerUpload = document.getElementById('headerUploadBtn');
-      if (searchWrap) searchWrap.classList.toggle('hidden', tab === 'template');
+      if (searchWrap) searchWrap.classList.toggle('hidden', tab === 'template' || tab === 'hpp');
       if (mobileFab) mobileFab.classList.toggle('hidden', tab !== 'antrean' || !hasPicPermission('order'));
       if (tab === 'template') mobileFab?.classList.add('hidden');
       if (headerUpload) headerUpload.classList.toggle('hidden', tab !== 'keuangan' || !hasAnyPicPermission(['sph', 'invoice', 'po', 'kwitansi', 'design2d', 'design3d']));
-      ['navAntrean', 'navSelesai', 'navDokumen', 'navTemplate'].forEach(id => {
+      ['navAntrean', 'navSelesai', 'navDokumen', 'navTemplate', 'navHpp'].forEach(id => {
         const button = document.getElementById(id);
         if (!button) return;
-        button.className = 'flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition';
+        const hiddenForRole = id === 'navHpp' && localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin';
+        button.className = `${hiddenForRole ? 'hidden ' : ''}flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition`;
       });
-      const activeNav = tab === 'antrean' ? 'navAntrean' : tab === 'selesai' ? 'navSelesai' : tab === 'template' ? 'navTemplate' : 'navDokumen';
+      const activeNav = tab === 'antrean' ? 'navAntrean' : tab === 'selesai' ? 'navSelesai' : tab === 'template' ? 'navTemplate' : tab === 'hpp' ? 'navHpp' : 'navDokumen';
       const activeButton = document.getElementById(activeNav);
       if (activeButton) activeButton.className = 'bottom-nav-active flex flex-col items-center py-2 rounded-xl text-[10px] font-bold transition';
 
@@ -3162,6 +3723,12 @@ function doPost(e) {
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
         renderTemplateTab();
+        return;
+      } else if (tab === 'hpp') {
+        container.classList.remove('template-workspace', 'finance-workspace');
+        filterBar.classList.add('hidden');
+        statsBar?.classList.add('hidden');
+        renderHppCalculator();
         return;
       } else {
         filterBar.classList.add('hidden');
@@ -3284,6 +3851,19 @@ function doPost(e) {
       document.getElementById('detailSpecs').textContent = order.Spesifikasi || '-';
       document.getElementById('detailNotes').textContent = order.Catatan_Produksi || 'Tidak ada catatan khusus';
       document.getElementById('detailPaymentBadge').innerHTML = renderPaymentBadge(order.Status_Pembayaran);
+      let detail3d = document.getElementById('detailBox3dPhoto');
+      if (!detail3d) {
+        detail3d = document.createElement('img');
+        detail3d.id = 'detailBox3dPhoto';
+        detail3d.className = 'hidden w-full max-h-64 object-contain rounded-2xl border border-slate-200 bg-white';
+        document.getElementById('detailPaymentBadge').after(detail3d);
+      }
+      if (order.Box_3D_Photo) {
+        detail3d.src = order.Box_3D_Photo;
+        detail3d.classList.remove('hidden');
+      } else {
+        detail3d.classList.add('hidden');
+      }
 
       const issueBox = document.getElementById('detailIssueBox');
       if (order.Kendala_Ada === 'Ya') {
@@ -3311,7 +3891,7 @@ function doPost(e) {
       const revertBtn = document.getElementById('btnRevertStage');
       const editBtn = document.getElementById('detailEditOrderBtn');
       const deleteBtn = document.getElementById('detailDeleteOrderBtn');
-      const canAdvance = hasPicPermission('image');
+      const canAdvance = hasPicPermission('production') && hasPicPermission('image');
       const canEditOrder = hasPicPermission('order');
       document.getElementById('progressPhotoUploadField')?.classList.toggle('hidden', !canAdvance);
 
@@ -3411,6 +3991,7 @@ function doPost(e) {
 
     function deleteSelectedOrder() {
       if (!selectedOrderId) return;
+      const deletedId = selectedOrderId;
       const index = orders.findIndex(order => order.ID_SPK === selectedOrderId);
       if (index < 0) return;
       orders.splice(index, 1);
@@ -3420,6 +4001,12 @@ function doPost(e) {
       closeDeleteOrderConfirm();
       closeDetailModal();
       showToast('Order berhasil dihapus.', 'success');
+      const url = getGasUrl();
+      if (url) fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'delete', ID_SPK: deletedId })
+      }).catch(err => console.error('Gagal sinkron hapus order:', err));
     }
 
     async function compressImageFile(file) {
@@ -3443,6 +4030,26 @@ function doPost(e) {
       } finally {
         URL.revokeObjectURL(bitmapUrl);
       }
+    }
+
+    function previewBox3dPhoto(input) {
+      const preview = document.getElementById('inputBox3dPreview');
+      if (!input.files?.length) {
+        preview?.classList.add('hidden');
+        return;
+      }
+      preview.src = URL.createObjectURL(input.files[0]);
+      preview?.classList.remove('hidden');
+    }
+
+    async function compressPdfFile(file) {
+      if (!file || file.type !== 'application/pdf') return file;
+      if (file.size <= 2 * 1024 * 1024) return file;
+      // Browser tanpa pustaka PDF raster tidak dapat memampatkan PDF dengan aman.
+      // Fallback ini menyimpan PDF asli ke IndexedDB/Google Sheets tanpa mengubah teks atau detail.
+      console.warn('PDF terlalu besar untuk dikompresi browser; fallback menyimpan PDF asli:', file.name);
+      showToast('PDF terlalu besar; disimpan secara aman tanpa mengubah isi PDF.', 'info');
+      return file;
     }
 
     async function updateEvidenceInputLabels(sourceInput) {
@@ -3554,8 +4161,8 @@ function doPost(e) {
       if (photoFiles.length > MAX_PHOTOS) {
         throw new Error('Maksimal 4 foto per tahap.');
       }
-      if (!hasPicPermission('image')) {
-        throw new Error('PIC ini tidak diizinkan mengunggah gambar.');
+      if (!hasPicPermission('image') || !hasPicPermission('production')) {
+        throw new Error('PIC ini tidak diizinkan mengunggah foto atau memproses tahap produksi.');
       }
       if (Array.from(photoFiles).some(file => !file.type.startsWith('image/'))) {
         throw new Error('Semua lampiran foto harus berupa gambar.');
@@ -3582,18 +4189,21 @@ function doPost(e) {
 
       if (photoFiles.length) {
         const savedPhotos = [];
+        const photoLabel = document.getElementById('progressPhotoLabel');
+        if (photoLabel) photoLabel.textContent = `Mengompres & mengunggah ${photoFiles.length} foto...`;
         for (const file of photoFiles) {
+          const compressedFile = await compressImageFile(file);
           const id = makeAttachmentId(order.ID_SPK, order.Tahap_Saat_Ini, 'photo');
           let storedLocally = false;
           try {
-            await saveAttachmentBlob(id, file);
+            await saveAttachmentBlob(id, compressedFile);
             storedLocally = true;
           } catch (err) {
             console.error('Gagal menyimpan foto progres ke IndexedDB:', err);
           }
           let drivePhoto = null;
           try {
-            drivePhoto = await uploadProgressPhotoToDrive(file, order.ID_SPK, order.Tahap_Saat_Ini);
+            drivePhoto = await uploadProgressPhotoToDrive(compressedFile, order.ID_SPK, order.Tahap_Saat_Ini);
           } catch (err) {
             uploadFailures++;
             console.error('Gagal mengunggah foto progres ke Google Drive:', err);
@@ -3603,9 +4213,9 @@ function doPost(e) {
           }
           savedPhotos.push({
             ID: id,
-            Name: file.name,
-            Type: file.type,
-            Size: file.size,
+            Name: compressedFile.name,
+            Type: compressedFile.type,
+            Size: compressedFile.size,
             FileId: drivePhoto ? drivePhoto.fileId : '',
             ViewUrl: drivePhoto ? drivePhoto.viewUrl : '',
             ImageUrl: drivePhoto ? drivePhoto.imageUrl : '',
@@ -3623,6 +4233,10 @@ function doPost(e) {
       if (uploadFailures) {
         showToast(`${uploadFailures} foto tersimpan sementara di perangkat karena gagal diunggah ke Drive.`, 'info');
       }
+      const photoLabelDone = document.getElementById('progressPhotoLabel');
+      if (photoLabelDone) photoLabelDone.textContent = uploadFailures
+        ? 'Upload Drive gagal sebagian; foto fallback tersimpan di perangkat.'
+        : 'Semua foto berhasil dikompres dan disinkronkan.';
 
       const evidenceList = normalizeEvidenceProgress(order.Evidence_Progress);
       const nextEvidence = {
@@ -3737,8 +4351,8 @@ function doPost(e) {
     }
 
     async function advanceOrderStage() {
-      if (!hasPicPermission('image')) {
-        showToast('PIC ini tidak diizinkan mengunggah foto atau melanjutkan tahap.', 'error');
+      if (!hasPicPermission('production') || !hasPicPermission('image')) {
+        showToast('PIC ini tidak diizinkan memproses produksi atau mengunggah foto.', 'error');
         return;
       }
       if (!selectedOrderId) return;
@@ -3782,7 +4396,7 @@ function doPost(e) {
     }
 
     function revertOrderStage() {
-      if (!hasPicPermission('image')) {
+      if (!hasPicPermission('production')) {
         showToast('PIC ini tidak diizinkan mengubah tahap produksi.', 'error');
         return;
       }
@@ -3854,6 +4468,14 @@ function doPost(e) {
       document.getElementById('inputPic').value = order.PIC_Terakhir || '';
       document.getElementById('inputNotes').value = order.Catatan_Produksi || '';
       document.getElementById('inputPdfFile').value = '';
+      document.getElementById('inputBox3dPhoto').value = '';
+      const boxPreview = document.getElementById('inputBox3dPreview');
+      if (order.Box_3D_Photo) {
+        boxPreview.src = order.Box_3D_Photo;
+        boxPreview.classList.remove('hidden');
+      } else {
+        boxPreview.classList.add('hidden');
+      }
       document.getElementById('orderPdfUploadField')?.classList.toggle('hidden', !canUploadPdf);
       ['inputSpk', 'inputDeadline', 'inputClient', 'inputBoxType', 'inputQty', 'inputSpecs', 'inputPic', 'inputNotes']
         .forEach(id => { document.getElementById(id).disabled = !canEditOrder; });
@@ -3902,6 +4524,23 @@ function doPost(e) {
         await saveAttachmentBlob(pdfId, pdfFile);
         pdfReference = `attachment:${pdfId}`;
       }
+      let box3dReference = '';
+      const box3dFile = document.getElementById('inputBox3dPhoto')?.files?.[0];
+      if (box3dFile) {
+        try {
+          const compressed = await compressImageFile(box3dFile);
+          const id = makeAttachmentId(spkId, 'box-3d', 'photo');
+          await saveAttachmentBlob(id, compressed);
+          try {
+            const uploaded = await uploadProgressPhotoToDrive(compressed, spkId, 'Box 3D');
+            box3dReference = uploaded.imageUrl || uploaded.viewUrl || '';
+          } catch (err) {
+            box3dReference = `attachment:${id}`;
+          }
+        } catch (err) {
+          showToast('Foto 3D gagal diproses; order tetap bisa disimpan.', 'info');
+        }
+      }
       if (editingId && !canEditOrder && !pdfFile) {
         showToast('Pilih PDF SPK untuk diunggah.', 'error');
         return;
@@ -3921,6 +4560,7 @@ function doPost(e) {
           order.Catatan_Produksi = document.getElementById('inputNotes').value.trim() || '-';
         }
         if (pdfReference) order.Link_PDF_SPK = pdfReference;
+        if (box3dReference) order.Box_3D_Photo = box3dReference;
         order.Waktu_Update = getCurrentTimeLabel();
         saveOrdersToStorage();
         renderFilterChips();
@@ -3946,6 +4586,7 @@ function doPost(e) {
         Tahap_Berikutnya: 'Sedang Cetak',
         PIC_Terakhir: document.getElementById('inputPic').value,
         Link_PDF_SPK: pdfReference,
+        Box_3D_Photo: box3dReference,
         Catatan_Produksi: document.getElementById('inputNotes').value.trim() || '-',
         Status_Akhir: 'Aktif',
         Kendala_Ada: 'Tidak',
@@ -4128,9 +4769,19 @@ function doPost(e) {
 
       const records = [];
       for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+        const original = files[i];
+        const file = original.type.startsWith('image/') ? await compressImageFile(original) : original;
         const id = `design-${type}-${timestamp}-${i}`;
         await saveAttachmentBlob(id, file);
+        let remoteUrl = '';
+        if (type === '3D' && file.type.startsWith('image/')) {
+          try {
+            const uploaded = await uploadProgressPhotoToDrive(file, spk || 'DESIGN', 'Design 3D');
+            remoteUrl = uploaded.imageUrl || uploaded.viewUrl || '';
+          } catch (err) {
+            console.error('Upload Design 3D ke Drive gagal:', err);
+          }
+        }
         records.push({
           ID: id,
           Type: type,
@@ -4138,12 +4789,26 @@ function doPost(e) {
           Name: file.name,
           FileType: file.type,
           Size: file.size,
+          RemoteUrl: remoteUrl,
           Owner_PIC: owner,
           CreatedAt: new Date().toISOString()
         });
       }
 
       localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify([...savedDesigns, ...records]));
+      if (type === '3D') {
+        const matchingOrder = spk ? orders.find(order => order.ID_SPK === spk) : null;
+        if (matchingOrder) {
+          const firstImage = records.find(record => record.FileType && record.FileType.startsWith('image/'));
+          if (firstImage) {
+            matchingOrder.Box_3D_Photo = firstImage.RemoteUrl || `attachment:${firstImage.ID}`;
+            matchingOrder.Waktu_Update = getCurrentTimeLabel();
+            saveOrdersToStorage();
+            pushUpdateToGoogleSheets(matchingOrder);
+            renderOrderList();
+          }
+        }
+      }
       document.getElementById('designUploadForm').reset();
       renderVisibleDesignFiles();
       showToast(`${files.length} file Design ${type} berhasil disimpan.`, 'success');
@@ -4440,6 +5105,7 @@ function doPost(e) {
         Tahap_Berikutnya: 'Sedang Cetak',
         PIC_Terakhir: '-',
         Link_PDF_SPK: sph.Link_PDF_SPH || 'https://drive.google.com',
+        Box_3D_Photo: '',
         Catatan_Produksi: `Dibuat dari ${sph.Nomor_SPH}`,
         Status_Akhir: 'Aktif',
         Status_Pembayaran: 'Belum Bayar',
@@ -4776,9 +5442,14 @@ function doPost(e) {
           applyRoleAccess();
           applyPicCapabilities();
         }
+        if (result && result.status === 'success' && Array.isArray(result.master_hpp)) {
+          masterHpp = normalizeHppRows(result.master_hpp);
+          updateHppDefaults();
+        }
 
         if (result && result.status === 'success' && Array.isArray(result.data)) {
-          orders = result.data.map(row => normalizeOrder({
+          const localOrders = Array.isArray(orders) ? orders.slice() : [];
+          const sheetOrders = result.data.map(row => normalizeOrder({
             ID_SPK: row.ID_SPK || '',
             Tanggal_Masuk: row.Tanggal_Masuk || '',
             Nama_Klien: row.Nama_Klien || '',
@@ -4790,6 +5461,7 @@ function doPost(e) {
             Tahap_Berikutnya: row.Tahap_Berikutnya || '',
             PIC_Terakhir: row.PIC_Terakhir || '-',
             Link_PDF_SPK: row.Link_PDF_SPK || 'https://drive.google.com',
+            Box_3D_Photo: row.Box_3D_Photo || '',
             Evidence_Progress: normalizeEvidenceProgress(row.Evidence_Progress),
             Catatan_Produksi: row.Catatan_Produksi || '-',
             Status_Akhir: row.Status_Akhir || (row.Tahap_Saat_Ini === 'Selesai' ? 'Selesai' : 'Aktif'),
@@ -4799,6 +5471,10 @@ function doPost(e) {
             Stage_History: normalizeStageHistory(row.Stage_History),
             Waktu_Update: row.Waktu_Update || ''
           }));
+          const sheetIds = new Set(sheetOrders.map(order => order.ID_SPK));
+          const missingLocalOrders = localOrders.filter(order => order.ID_SPK && !sheetIds.has(order.ID_SPK));
+          orders = [...missingLocalOrders, ...sheetOrders];
+          missingLocalOrders.forEach(order => pushCreateToGoogleSheets(order));
           sphRecords = Array.isArray(result.sph) ? result.sph : sphRecords;
           invoiceRecords = Array.isArray(result.invoice) ? result.invoice : invoiceRecords;
           poRecords = Array.isArray(result.po) ? result.po : poRecords;
@@ -4819,6 +5495,7 @@ function doPost(e) {
           renderFilterChips();
           if (activeTab === 'keuangan') renderFinanceList();
           else if (activeTab === 'template') renderTemplateTab();
+          else if (activeTab === 'hpp') renderHppCalculator();
           else renderOrderList();
           updateConnectionBadge(url);
           if (notifyUser) showToast('✅ Data Google Sheets berhasil diperbarui!', 'success');
@@ -4847,6 +5524,7 @@ function doPost(e) {
             Tahap_Berikutnya: order.Tahap_Berikutnya,
             PIC_Terakhir: order.PIC_Terakhir,
             Link_PDF_SPK: order.Link_PDF_SPK,
+            Box_3D_Photo: order.Box_3D_Photo || '',
             Status_Akhir: order.Status_Akhir,
             Kendala_Ada: order.Kendala_Ada,
             Kendala_Catatan: order.Kendala_Catatan,
