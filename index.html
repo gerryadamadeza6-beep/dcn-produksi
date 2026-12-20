@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DCN Produksi - Tracking Produksi Custom Box</title>
   <!-- Tailwind CSS: lokal sebagai sumber utama agar halaman tetap tampil saat CDN tidak terjangkau -->
   <script src="./tailwindcss.js"></script>
@@ -1191,11 +1191,7 @@
                 <option value="upload">upload - Sesuai Izin Centang</option>
                 <option value="view">view - Hanya Lihat</option>
               </select>
-              <div id="newPicPermissions" class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
-                ${[
-                  'image','production','order','pdf','document','sph','invoice','po','kwitansi','design2d','design3d','template'
-                ].map(permission => `<label class="flex gap-2 bg-slate-50 rounded-lg p-2"><input type="checkbox" class="newPicPermission" value="${permission}" />${permission}</label>`).join('')}
-              </div>
+              <div id="newPicPermissions" class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]"></div>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="toggleNewPicForm(false)" class="py-2.5 rounded-xl bg-slate-100 text-sm font-bold">Batal</button>
                 <button type="submit" class="py-2.5 rounded-xl bg-red-600 text-white text-sm font-bold">Simpan Akun</button>
@@ -1678,11 +1674,51 @@ function doPost(e) {
     let editingFinance = null;
     let accountsSourceReady = false;
 
+    // Tanggal lokal (bukan UTC) supaya di WIB tidak mundur sehari
+    function localDateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Hanya izinkan http/https untuk link yang berasal dari Sheets
+    function safeUrl(u) {
+      try {
+        const x = new URL(String(u || ''), location.href);
+        return ['https:', 'http:'].includes(x.protocol) ? x.href : '';
+      } catch { return ''; }
+    }
+
+    // Nomor SPK = nomor tertinggi tahun ini + 1 (tidak tabrakan setelah ada yang dihapus)
+    function nextSpkNumber() {
+      const base = `SPK/DCN/${new Date().getFullYear()}/`;
+      const max = orders.map(o => String(o.ID_SPK)).filter(id => id.startsWith(base))
+        .reduce((m, id) => Math.max(m, parseInt(id.slice(base.length), 10) || 0), 0);
+      return base + String(max + 1).padStart(3, '0');
+    }
+
+    const PIC_PERMISSIONS = [
+      ['image', 'Upload Foto Progres & Lanjut Tahap'], ['production', 'Proses & Lanjut Tahap Produksi'],
+      ['order', 'Buat / Edit Order SPK'], ['pdf', 'Upload PDF SPK'], ['document', 'Kelola Dokumen & Upload'],
+      ['sph', 'Input / Edit SPH'], ['invoice', 'Input / Edit Invoice'], ['po', 'Input / Edit PO'],
+      ['kwitansi', 'Input / Edit Kwitansi'], ['design2d', 'Upload Design 2D'], ['design3d', 'Upload Design 3D'],
+      ['template', 'Buat / Edit Template Dokumen']
+    ];
+    function renderNewPicPermissions() {
+      const box = document.getElementById('newPicPermissions');
+      if (!box) return;
+      box.innerHTML = PIC_PERMISSIONS.map(([p, label]) =>
+        `<label class="flex gap-2 bg-slate-50 rounded-lg p-2"><input type="checkbox" class="newPicPermission" value="${p}" />${label}</label>`
+      ).join('');
+    }
+
     // 2. INISIALISASI SAAT HALAMAN DIMUAT
     window.addEventListener('DOMContentLoaded', async () => {
       loadOrdersFromStorage();
       loadFinanceFromStorage();
       loadPics();
+      renderNewPicPermissions();
       loadAdminAccount();
       loadTemplateDocuments();
       masterHpp = loadHppMasterFromStorage();
@@ -1950,7 +1986,7 @@ function doPost(e) {
       const existing = documentId ? templateDocuments.find(doc => doc.Id === documentId) : null;
       document.getElementById('templateFormTitle').textContent = existing ? `Edit ${def.name}` : def.name;
       document.getElementById('templateFormNumber').textContent = existing ? existing.Number : templateNumber(key);
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       const data = existing ? existing.Data : {};
       const commonFields = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2449,22 +2485,6 @@ function doPost(e) {
       showToast(`PIC ${name} ditambahkan.`, 'success');
     }
 
-    function updatePic(index) {
-      const input = document.getElementById(`picEdit-${index}`);
-      const name = input.value.trim();
-      if (!name) return;
-      if (pics.some((pic, picIndex) => picIndex !== index && pic.toLowerCase() === name.toLowerCase())) {
-        showToast('Nama PIC sudah digunakan.', 'error');
-        return;
-      }
-      const oldName = pics[index];
-      pics[index] = name;
-      const account = picAccounts.find(item => item.Name === oldName);
-      if (account) account.Name = name;
-      savePics();
-      showToast('Nama PIC diperbarui.', 'success');
-    }
-
     function removePic(index) {
       if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
         showToast('Hanya admin yang dapat menghapus PIC.', 'error');
@@ -2494,8 +2514,7 @@ function doPost(e) {
       } catch (err) {
         console.error('Gagal memuat penyimpanan lokal:', err);
       }
-      orders = JSON.parse(JSON.stringify(INITIAL_ORDERS));
-      saveOrdersToStorage();
+      orders = [];
     }
 
     function normalizeOrder(order) {
@@ -2715,31 +2734,6 @@ function doPost(e) {
       showToast('Sesi akun tidak lagi valid. Silakan login kembali.', 'info');
     }
 
-    function loginWithPin(event) {
-      event.preventDefault();
-      showToast('Login PIN sudah dinonaktifkan.', 'info');
-    }
-
-    function loginWithPicAccount() {
-      const username = document.getElementById('picUsernameInput').value.trim();
-      const password = document.getElementById('picPasswordInput').value;
-      const account = picAccounts.find(item =>
-        item.Username.toLowerCase() === username.toLowerCase() && item.Password === password
-      );
-      if (!account) {
-        showToast('Username atau password PIC salah.', 'error');
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
-      localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'pic');
-      localStorage.setItem('dcn_produksi_current_pic_v1', account.Name);
-      document.getElementById('picUsernameInput').value = '';
-      document.getElementById('picPasswordInput').value = '';
-      restorePinSession();
-      applyPicCapabilities();
-      showToast(`✅ Masuk sebagai PIC ${account.Name}.`, 'success');
-    }
-
     function getCurrentPicAccount() {
       if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'pic') return null;
       const name = localStorage.getItem('dcn_produksi_current_pic_v1');
@@ -2787,41 +2781,11 @@ function doPost(e) {
       }
     }
 
-    function lockApp() {
-      showToast('Fitur kunci aplikasi sudah dinonaktifkan.', 'info');
-    }
-
-    function openPinSettingsModal() {
-      if (localStorage.getItem(STORAGE_KEY_PIN_ROLE) !== 'admin') {
-        showToast('Ganti PIN hanya untuk admin.', 'error');
-        return;
-      }
-      document.getElementById('pinSettingsModal').classList.remove('hidden');
-    }
-
     function closePinSettingsModal() {
       document.getElementById('pinSettingsModal').classList.add('hidden');
       document.getElementById('currentAdminPin').value = '';
       document.getElementById('newTeamPin').value = '';
       document.getElementById('newAdminPin').value = '';
-    }
-
-    function changePins(event) {
-      event.preventDefault();
-      const currentAdminPin = document.getElementById('currentAdminPin').value.trim();
-      const newTeamPin = document.getElementById('newTeamPin').value.trim();
-      const newAdminPin = document.getElementById('newAdminPin').value.trim();
-      const adminPin = getStoredPin(STORAGE_KEY_ADMIN_PIN, '8080');
-
-      if (currentAdminPin !== adminPin) {
-        showToast('PIN admin saat ini salah.', 'error');
-        return;
-      }
-
-      localStorage.setItem(STORAGE_KEY_TEAM_PIN, newTeamPin);
-      localStorage.setItem(STORAGE_KEY_ADMIN_PIN, newAdminPin);
-      closePinSettingsModal();
-      showToast('PIN tim dan PIN admin berhasil diganti.', 'success');
     }
 
     function normalizeEvidenceProgress(value) {
@@ -3272,7 +3236,7 @@ function doPost(e) {
             <h3 class="mt-3 font-extrabold text-slate-900">${escapeHtml(item.Number)}</h3>
             <p class="text-xs text-slate-600 mt-1">${escapeHtml(item.Nama_Klien || item.Nama_Penyetor || item.Related || '-')}</p>
             <div class="mt-3 flex items-center justify-between gap-2"><span class="font-extrabold text-sm">${formatRupiah(amount)}</span><span class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold">${escapeHtml(status)}</span></div>
-            ${item.Pdf ? `<a href="${escapeHtml(item.Pdf)}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF ↗</a>` : item.Attachment_ID ? `<button type="button" onclick="openFinanceAttachment('${escapeHtml(item.Attachment_ID)}','${escapeHtml(item.Nama_File_PDF || 'dokumen.pdf')}')" class="mt-3 block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF Lokal ↗</button>` : '<p class="mt-3 text-xs text-slate-400">Belum ada PDF.</p>'}
+            ${item.Pdf ? `<a href="${escapeHtml(safeUrl(item.Pdf))}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF ↗</a>` : item.Attachment_ID ? `<button type="button" onclick="openFinanceAttachment('${escapeHtml(item.Attachment_ID)}','${escapeHtml(item.Nama_File_PDF || 'dokumen.pdf')}')" class="mt-3 block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF Lokal ↗</button>` : '<p class="mt-3 text-xs text-slate-400">Belum ada PDF.</p>'}
             <div class="mt-2 grid grid-cols-2 gap-2">${hasPicPermission(getFinancePermission(item.Type.toLowerCase())) ? `<button type="button" onclick="openEditFinance('${item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Edit</button>` : ''}${localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin' ? `<button type="button" onclick="openFinanceDeleteConfirm('${item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>` : ''}</div>
           </article>`;
         }).join('') : '<div class="col-span-3 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500 text-xs">Belum ada dokumen</div>';
@@ -3338,7 +3302,7 @@ function doPost(e) {
               <span class="font-extrabold text-sm">${formatRupiah(amount)}</span>
               <span class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold">${escapeHtml(status)}</span>
             </div>
-            ${item.Pdf ? `<a href="${escapeHtml(item.Pdf)}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF ↗</a>` : item.Attachment_ID ? `<button type="button" onclick="openFinanceAttachment('${escapeHtml(item.Attachment_ID)}','${escapeHtml(item.Nama_File_PDF || 'dokumen.pdf')}')" class="mt-3 block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF Lokal ↗</button>` : '<p class="mt-3 text-xs text-slate-400">Belum ada PDF.</p>'}
+            ${item.Pdf ? `<a href="${escapeHtml(safeUrl(item.Pdf))}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF ↗</a>` : item.Attachment_ID ? `<button type="button" onclick="openFinanceAttachment('${escapeHtml(item.Attachment_ID)}','${escapeHtml(item.Nama_File_PDF || 'dokumen.pdf')}')" class="mt-3 block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Buka PDF Lokal ↗</button>` : '<p class="mt-3 text-xs text-slate-400">Belum ada PDF.</p>'}
             <div class="mt-2 grid grid-cols-2 gap-2">${hasPicPermission(getFinancePermission(item.Type.toLowerCase())) ? `<button type="button" onclick="openEditFinance('${item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Edit</button>` : ''}${localStorage.getItem(STORAGE_KEY_PIN_ROLE) === 'admin' ? `<button type="button" onclick="openFinanceDeleteConfirm('${item.Type.toLowerCase()}','${escapeHtml(item.Number)}')" class="py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>` : ''}</div>
           </article>
         `;
@@ -3563,7 +3527,7 @@ function doPost(e) {
                 <h3 class="mb-3 text-sm font-extrabold">Parameter & Koreksi Manual</h3>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label class="text-xs font-bold">Insheet / Waste (%)<input id="hppWaste" type="number" min="0" step="0.1" value="${hppDefaults.wastePercent}" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
-                  <label class="text-xs font-bold">Margin (%)<input id="hppMargin" type="number" min="0" step="0.1" value="${hppDefaults.marginPercent}" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+                  <label class="text-xs font-bold">Markup (%)<input id="hppMargin" type="number" min="0" step="0.1" value="${hppDefaults.marginPercent}" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
                   <label class="text-xs font-bold">Override Isi per Plano<input id="hppImpositionOverride" type="number" min="1" step="1" placeholder="Otomatis" oninput="calculateHpp()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
                 </div>
                 <div class="mt-3 grid grid-cols-3 gap-2">
@@ -3746,7 +3710,7 @@ function doPost(e) {
       const extras = ['hppSpotUv','hppFoil','hppEmboss'].map(id => selectedHppItem(id)?.Nama_Item).filter(Boolean);
       const sph = {
         Nomor_SPH: makeDocumentNumber('QT-HPP', sphRecords.length + 1),
-        Tanggal_SPH: new Date().toISOString().split('T')[0],
+        Tanggal_SPH: localDateKey(),
         Nama_Klien: document.getElementById('hppClient').value.trim(),
         Jenis_Box: document.getElementById('hppBoxType').value.trim() || 'Folding Box',
         Spesifikasi: `${calculation.p} x ${calculation.l} x ${calculation.t} cm, ${calculation.paper.Nama_Item}, ${[lamination?.Nama_Item, ...extras].filter(Boolean).join(' + ') || 'Tanpa Laminasi'}`,
@@ -4515,14 +4479,12 @@ function doPost(e) {
       document.getElementById('editingOrderId').value = '';
       document.querySelector('#newOrderModal h3').textContent = 'Tambah SPK Baru';
       document.getElementById('orderPdfUploadField')?.classList.toggle('hidden', !hasPicPermission('pdf'));
-      // Buat saran nomor SPK otomatis berdasarkan jumlah order
-      const nextNum = String(orders.length + 42).padStart(3, '0');
-      document.getElementById('inputSpk').value = `SPK/DCN/2026/${nextNum}`;
+      document.getElementById('inputSpk').value = nextSpkNumber();
 
       // Set default deadline 5 hari dari sekarang
       const d = new Date();
       d.setDate(d.getDate() + 5);
-      document.getElementById('inputDeadline').value = d.toISOString().split('T')[0];
+      document.getElementById('inputDeadline').value = localDateKey(d);
 
       document.getElementById('newOrderModal').classList.remove('hidden');
     }
@@ -4653,9 +4615,10 @@ function doPost(e) {
         return;
       }
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       const newOrder = {
         ID_SPK: spkId,
+        _Unsynced: true,
         Tanggal_Masuk: today,
         Nama_Klien: document.getElementById('inputClient').value.trim(),
         Jenis_Box: document.getElementById('inputBoxType').value.trim(),
@@ -4704,7 +4667,7 @@ function doPost(e) {
         document.getElementById('sphCreateOrder')?.parentElement.classList.toggle('hidden', !hasPicPermission('order'));
       }
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       if (type === 'sph') {
         document.getElementById('sphDate').value = today;
         document.getElementById('sphNumber').value = makeDocumentNumber('SPH', sphRecords.length + 1);
@@ -4915,10 +4878,16 @@ function doPost(e) {
       );
     }
 
-    function makeDocumentNumber(prefix, sequence) {
+    function makeDocumentNumber(prefix) {
       const now = new Date();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      return `${prefix}/DCN/${now.getFullYear()}/${month}/${String(sequence).padStart(3, '0')}`;
+      const base = `${prefix}/DCN/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/`;
+      const all = [
+        ...sphRecords.map(i => i.Nomor_SPH), ...invoiceRecords.map(i => i.Nomor_Invoice),
+        ...poRecords.map(i => i.Nomor_PO), ...receiptRecords.map(i => i.Nomor_Kwitansi)
+      ].filter(Boolean).map(String);
+      const max = all.filter(n => n.startsWith(base))
+        .reduce((m, n) => Math.max(m, parseInt(n.slice(base.length), 10) || 0), 0);
+      return base + String(max + 1).padStart(3, '0');
     }
 
     function calculateSphTotal() {
@@ -5168,19 +5137,20 @@ function doPost(e) {
         showToast('PIC ini tidak diizinkan membuat order dari SPH.', 'error');
         return;
       }
-      const idSpk = `SPK/DCN/${new Date().getFullYear()}/${String(orders.length + 42).padStart(3, '0')}`;
+      const idSpk = nextSpkNumber();
       if (orders.some(order => order.ID_SPK === idSpk)) return;
 
       const deadline = new Date();
       deadline.setDate(deadline.getDate() + 5);
       const order = {
         ID_SPK: idSpk,
-        Tanggal_Masuk: new Date().toISOString().split('T')[0],
+        _Unsynced: true,
+        Tanggal_Masuk: localDateKey(),
         Nama_Klien: sph.Nama_Klien,
         Jenis_Box: sph.Jenis_Box,
         Spesifikasi: sph.Spesifikasi,
         Qty: sph.Qty,
-        Deadline: deadline.toISOString().split('T')[0],
+        Deadline: localDateKey(deadline),
         Tahap_Saat_Ini: 'Antre Potong Bahan',
         Tahap_Berikutnya: 'Sedang Cetak',
         PIC_Terakhir: '-',
@@ -5548,7 +5518,7 @@ function doPost(e) {
             Waktu_Update: row.Waktu_Update || ''
           }));
           const sheetIds = new Set(sheetOrders.map(order => order.ID_SPK));
-          const missingLocalOrders = localOrders.filter(order => order.ID_SPK && !sheetIds.has(order.ID_SPK));
+          const missingLocalOrders = localOrders.filter(order => order.ID_SPK && order._Unsynced && !sheetIds.has(order.ID_SPK));
           orders = [...missingLocalOrders, ...sheetOrders];
           missingLocalOrders.forEach(order => pushCreateToGoogleSheets(order));
           sphRecords = Array.isArray(result.sph) ? result.sph : sphRecords;
