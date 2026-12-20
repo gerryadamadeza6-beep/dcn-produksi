@@ -147,8 +147,12 @@
     #settingsModal > div > div:first-child {
       background: linear-gradient(180deg,#ffffff,#f8fafc);
     }
-    [id$="Modal"] .overflow-y-auto,
-   
+    [id$="Modal"] .overflow-y-auto {
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    @media (max-width: 767px) {
       #appShell { background: #f8fafc; }
       #filterBar { top: 178px; }
       #orderStatsBar { margin-left: .75rem; margin-right: .75rem; }
@@ -169,7 +173,7 @@
       #bottomNavGrid.hpp-admin-grid #navHpp { display: flex !important; }
       #settingsDesktopText, #picDesktopText { display: none !important; }
       #settingsMobileIcon.hidden, #picMobileIcon.hidden { display: inline !important; }
-  
+    }
 
     @media (min-width: 768px) {
       #settingsMobileIcon, #picMobileIcon { display: none !important; }
