@@ -3214,30 +3214,51 @@ function doPost(e) {
       showToast('Akun admin berhasil diperbarui.', 'success');
     }
 
+    function normalizeLoginUsername(value) {
+      return String(value ?? '').trim().toLowerCase();
+    }
+
+    function normalizeLoginPassword(value) {
+      return String(value ?? '').trim();
+    }
+
+    function matchesLoginCredentials(account, username, password) {
+      return !!account
+        && !!username
+        && !!password
+        && normalizeLoginUsername(account.Username) === username
+        && normalizeLoginPassword(account.Password) === password;
+    }
+
     async function loginFromGate(event) {
       event.preventDefault();
-      await syncFromGoogleSheets(false);
+      const username = normalizeLoginUsername(document.getElementById('loginUsername').value);
+      const password = normalizeLoginPassword(document.getElementById('loginPassword').value);
+      const error = document.getElementById('loginGateError');
+      error.classList.add('hidden');
+      error.textContent = '';
+
+      if (!accountsSourceReady) await syncFromGoogleSheets(false);
       if (!accountsSourceReady) {
         const cachedAccounts = loadCachedAccountsForLogin();
-        if (cachedAccounts.hasCache) {
+        const cachedMatch = matchesLoginCredentials(cachedAccounts.adminAccount, username, password)
+          || matchesLoginCredentials(cachedAccounts.ownerAccount, username, password)
+          || cachedAccounts.picAccounts.some(account => matchesLoginCredentials(account, username, password));
+        if (cachedMatch) {
           picAccounts = cachedAccounts.picAccounts;
           adminAccount = cachedAccounts.adminAccount;
           ownerAccount = cachedAccounts.ownerAccount;
           accountsSourceReady = true;
           showToast('Sinkronisasi Sheets gagal; menggunakan akun cache lokal.', 'info');
         } else {
-        const error = document.getElementById('loginGateError');
-        error.textContent = 'Daftar akun belum dapat dimuat dari Google Sheets dan tidak ada cache akun.';
-        error.classList.remove('hidden');
-        showToast('Daftar akun gagal dimuat dan tidak ada cache lokal.', 'error');
-        return;
+          error.textContent = 'Gagal memuat data akun / koneksi terputus. Periksa jaringan lalu coba lagi.';
+          error.classList.remove('hidden');
+          showToast('Gagal memuat data akun dari Google Sheets.', 'error');
+          return;
         }
       }
-      const username = document.getElementById('loginUsername').value.trim().toLowerCase();
-      const password = document.getElementById('loginPassword').value;
-      const error = document.getElementById('loginGateError');
 
-      if (adminAccount && username === String(adminAccount.Username || '').trim().toLowerCase() && password === String(adminAccount.Password || '')) {
+      if (matchesLoginCredentials(adminAccount, username, password)) {
         localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
         localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'admin');
         localStorage.setItem('dcn_produksi_current_pic_v1', 'Admin');
@@ -3249,7 +3270,7 @@ function doPost(e) {
         return;
       }
 
-      if (ownerAccount && username === String(ownerAccount.Username || '').trim().toLowerCase() && password === String(ownerAccount.Password || '')) {
+      if (matchesLoginCredentials(ownerAccount, username, password)) {
         localStorage.setItem(STORAGE_KEY_PIN_SESSION, 'active');
         localStorage.setItem(STORAGE_KEY_PIN_ROLE, 'owner');
         localStorage.setItem('dcn_produksi_current_pic_v1', ownerAccount.Name || 'Owner');
@@ -3263,11 +3284,7 @@ function doPost(e) {
         return;
       }
 
-      const account = picAccounts.find(item =>
-        String(item.Username || '').toLowerCase() === username
-        && !!String(item.Password || '')
-        && String(item.Password || '') === password
-      );
+      const account = picAccounts.find(item => matchesLoginCredentials(item, username, password));
       if (!account) {
         error.textContent = 'Username atau password salah.';
         error.classList.remove('hidden');
@@ -6208,11 +6225,11 @@ function doPost(e) {
           response = await fetch(url, { cache: 'no-store' });
         } catch (networkError) {
           console.error('Gagal koneksi Google Sheets:', networkError);
-          showToast('Gagal koneksi jaringan ke Google Sheets.', 'error');
+          if (notifyUser) showToast('Gagal koneksi jaringan ke Google Sheets.', 'error');
           return;
         }
         if (!response.ok) {
-          showToast(`Google Sheets menolak permintaan (HTTP ${response.status}).`, 'error');
+          if (notifyUser) showToast(`Google Sheets menolak permintaan (HTTP ${response.status}).`, 'error');
           return;
         }
         let result;
@@ -6220,7 +6237,7 @@ function doPost(e) {
           result = await response.json();
         } catch (jsonError) {
           console.error('Respons Google Sheets bukan JSON valid:', jsonError);
-          showToast('Respons Google Sheets bukan JSON valid (kemungkinan CORS/akses Web App).', 'error');
+          if (notifyUser) showToast('Respons Google Sheets bukan JSON valid (kemungkinan CORS/akses Web App).', 'error');
           return;
         }
 
