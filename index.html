@@ -237,6 +237,7 @@
       position: relative;
       box-sizing: border-box;
       width: 210mm;
+      min-height: 297mm;
       padding: 8mm 10mm 12mm;
       background: #fff;
       break-inside: auto;
@@ -1406,7 +1407,7 @@
         <button type="button" onclick="closeTemplatePreview()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>
         <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Cetak / Simpan PDF</button>
       </div>
-      <div id="templatePrintSheet" class="bg-white w-[210mm] min-h-[297mm] my-4 p-[12mm] text-slate-900 shadow-xl"></div>
+      <div id="templatePrintSheet" class="box-border bg-white w-[210mm] min-h-[297mm] my-4 p-0 text-slate-900 shadow-xl"></div>
     </div>
 
     <!-- MODAL UPLOAD DESIGN 2D/3D -->
@@ -3026,6 +3027,28 @@ function doPost(e) {
       spk: { name:'Surat Perintah Kerja Produksi', icon:'🏭', prefix:'SPK/DCN', desc:'Instruksi produksi ringkas', fields:['Tanggal Masuk','Nama Pelanggan','Nama Komponen','Jumlah','Ref Invoice / SPH','Ref ACC','Deadline','Kontak Klien','Prioritas','Ukuran Jadi','Ukuran Cetak / Dieline','Toleransi Insheet','Warna / Skema Cetak','Ukuran Kertas Cetak','Jumlah Plat','Jumlah Warna','Jumlah Cetak (Lembar)','Mesin Cetak','Finishing Permukaan','Instruksi Pengemasan','Nomor Pisau'] }
     };
 
+    function templateDocumentNumberPrefix(key) {
+      const definition = TEMPLATE_DEFINITIONS[key];
+      if (!definition) throw new Error('Template dokumen tidak ditemukan.');
+      return `${definition.prefix}/`;
+    }
+
+    function templateDocumentNumberSuffix(key, number) {
+      const value = normalizeDocumentNumber(number);
+      const prefix = templateDocumentNumberPrefix(key);
+      if (value.toLowerCase().startsWith(prefix.toLowerCase())) return value.slice(prefix.length);
+      const knownPrefix = Object.values(TEMPLATE_DEFINITIONS)
+        .map(definition => `${definition.prefix}/`)
+        .find(candidate => value.toLowerCase().startsWith(candidate.toLowerCase()));
+      return knownPrefix ? value.slice(knownPrefix.length) : value;
+    }
+
+    function buildTemplateDocumentNumber(key, suffix) {
+      const prefix = templateDocumentNumberPrefix(key);
+      const cleanSuffix = templateDocumentNumberSuffix(key, suffix).trim().replace(/^\/+/, '');
+      return cleanSuffix ? `${prefix}${cleanSuffix}` : '';
+    }
+
     const TEMPLATE_CARD_ORDER = ['sph', 'acc', 'spk', 'invoice', 'kwitansi', 'sj', 'pr'];
     const TEMPLATE_ARCHIVE_LABELS = {
       sph: 'SPH',
@@ -4061,7 +4084,10 @@ function doPost(e) {
     function refreshTemplateAttachmentSelectors() {
       if (!['acc', 'spk'].includes(currentTemplateKey)) return;
       const data = collectTemplateForm();
-      const number = document.getElementById('templateEditingNumber')?.value || '';
+      const number = buildTemplateDocumentNumber(
+        currentTemplateKey,
+        document.getElementById('templateEditingNumber')?.value || ''
+      );
       const files = getSharedTemplateFiles(currentTemplateKey, data, number);
       const inputIds = currentTemplateKey === 'acc'
         ? ['tplAccDieline', 'tplAccDesign2d', 'tplAccDesign3d']
@@ -4084,6 +4110,7 @@ function doPost(e) {
       if (!def) return;
       const existing = editingTemplateId ? templateDocuments.find(doc => doc.Id === editingTemplateId) : null;
       const number = normalizeDocumentNumber(existing?.Number || '');
+      const numberSuffix = templateDocumentNumberSuffix(key, number);
       const data = existing?.Data || {};
       const sharedFiles = getSharedTemplateFiles(key, data, number);
       const canUploadDesign = hasPicPermission('design2d') || hasPicPermission('design3d');
@@ -4134,16 +4161,20 @@ function doPost(e) {
       container.innerHTML = `
         <section class="mx-auto max-w-6xl space-y-4 pb-8">
           <header class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0"><p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">Template Dokumen</p><h2 class="mt-1 text-lg font-extrabold text-slate-900">${existing ? 'Edit' : 'Buat'} ${escapeHtml(def.name)}</h2><p class="mt-1 text-xs text-slate-500">${key === 'spk' ? 'Pelanggan, komponen, dan jumlah wajib diisi.' : 'Nomor dokumen diisi manual dan harus unik.'}</p></div>
+            <div class="min-w-0"><p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">Template Dokumen</p><h2 class="mt-1 text-lg font-extrabold text-slate-900">${existing ? 'Edit' : 'Buat'} ${escapeHtml(def.name)}</h2><p class="mt-1 text-xs text-slate-500">${key === 'spk' ? 'Pelanggan, komponen, dan jumlah wajib diisi.' : `Prefix ${escapeHtml(def.prefix)}/ tetap; isi bagian nomor secara manual dan harus unik.`}</p></div>
             <button type="button" onclick="closeTemplateForm()" class="shrink-0 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-700">← Kembali ke Template</button>
           </header>
           <form id="templateForm" onsubmit="saveTemplateDocument(event)" class="template-form-grid grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div class="template-form-wide">
               <label for="templateEditingNumber" class="block text-xs font-bold mb-1">Nomor Dokumen *</label>
-              <input id="templateEditingNumber" type="text" required value="${escapeHtml(number)}"
-                placeholder="${escapeHtml(def.prefix)}/..."
-                class="w-full rounded-xl border border-slate-300 p-3 text-sm">
-              <p class="mt-1 text-[11px] text-slate-500">Isi nomor secara manual. Nomor tidak boleh sama dengan dokumen lain.</p>
+              <div class="flex min-w-0">
+                <span class="inline-flex shrink-0 items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-100 px-3 py-3 text-sm font-semibold text-slate-700">${escapeHtml(def.prefix)}/</span>
+                <input id="templateEditingNumber" type="text" required value="${escapeHtml(numberSuffix)}"
+                  aria-label="Bagian nomor dokumen setelah ${escapeHtml(def.prefix)}/"
+                  placeholder="2026/12/001"
+                  class="min-w-0 flex-1 rounded-r-xl border border-slate-300 p-3 text-sm">
+              </div>
+              <p class="mt-1 text-[11px] text-slate-500">Prefix ${escapeHtml(def.prefix)}/ tetap; ubah bagian nomor setelahnya. Nomor harus unik.</p>
             </div>
             ${fields}
             ${key === 'spk' ? '' : attachmentFields}
@@ -4416,7 +4447,10 @@ function doPost(e) {
           : 'Menyimpan...';
       }
       try {
-        const number = normalizeDocumentNumber(document.getElementById('templateEditingNumber').value);
+        const number = buildTemplateDocumentNumber(
+          currentTemplateKey,
+          document.getElementById('templateEditingNumber').value
+        );
         const previousTemplateNumber = editingTemplateId
           ? templateDocuments.find(doc => doc.Id === editingTemplateId)?.Number
           : '';
@@ -4479,7 +4513,7 @@ function doPost(e) {
             data[inputId] = sharedRecordToTemplateAttachment(sharedRecord);
             continue;
           }
-          const id = makeAttachmentId(document.getElementById('templateEditingNumber').value, inputId, 'template');
+          const id = makeAttachmentId(number, inputId, 'template');
           const uploaded = await uploadFileToSupabaseStorage(
             file,
             data['No SPK / SPH'] || data['No SPK / QT'] || data['Ref SPK']
@@ -4677,7 +4711,7 @@ function doPost(e) {
             <div class="mt-1 truncate text-[10px] text-slate-500">${escapeHtml(templateClientName(templateDocumentData(doc)) || 'Tanpa nama klien')}</div>
           </div>
           <div class="mt-2 flex flex-wrap gap-1.5">
-            <button type="button" onclick="openTemplateForm('${doc.Type}','${doc.Id}')" class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-700">Edit</button>
+              ${canAccessTab('template') ? `<button type="button" onclick="openTemplateForm('${doc.Type}','${doc.Id}')" class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-700">Edit</button>` : ''}
             <button type="button" onclick="openTemplatePreviewById('${doc.Id}')" class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white">Buka / Cetak</button>
             ${getCurrentAppRole() === 'admin' ? `<button type="button" onclick="openTemplateDeleteConfirm('${doc.Id}')" class="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[10px] font-bold text-rose-700">Hapus</button>` : ''}
           </div>
@@ -4698,7 +4732,7 @@ function doPost(e) {
     }
 
     function renderTemplateDocumentArchive() {
-      if (!canAccessTab('template')) return '';
+      if (!canViewTemplateArchive()) return '';
       const search = templateArchiveSearchQuery;
       const selectedType = selectedTemplateArchiveType;
       const selectedLabel = selectedType
@@ -5149,7 +5183,10 @@ function doPost(e) {
         showToast('Akun ini tidak memiliki izin membuka dokumen template.', 'error');
         return;
       }
-      const number = document.getElementById('templateEditingNumber').value;
+      const number = buildTemplateDocumentNumber(
+        currentTemplateKey,
+        document.getElementById('templateEditingNumber').value
+      );
       const doc = { Id: editingTemplateId || 'preview', Type: currentTemplateKey, Number: number, Data: collectTemplateForm(), Table: collectTemplateTable() };
       try {
         await prepareTemplateStoragePreview(doc);
@@ -5162,7 +5199,7 @@ function doPost(e) {
     }
 
     async function openTemplatePreviewById(id) {
-      if (!canAccessTab('template')) {
+      if (!canViewTemplateArchive()) {
         showToast('Akun ini tidak memiliki izin membuka dokumen template.', 'error');
         return;
       }
@@ -5962,6 +5999,10 @@ function doPost(e) {
       return false;
     }
 
+    function canViewTemplateArchive(role = getCurrentAppRole()) {
+      return role === 'owner' || canAccessTab('template', role);
+    }
+
     function getHomeTabForRole(role = getCurrentAppRole()) {
       return role === 'pic_documents' ? 'keuangan' : 'antrean';
     }
@@ -6566,7 +6607,7 @@ function doPost(e) {
       const heading = document.getElementById('sectionHeading');
       const counter = document.getElementById('orderCounter');
       heading.textContent = 'Dokumen';
-      const archiveCount = canAccessTab('template') ? templateDocuments.length : 0;
+      const archiveCount = canViewTemplateArchive() ? templateDocuments.length : 0;
       counter.textContent = `${archiveCount} Dokumen`;
       container.className = 'px-4 py-3 space-y-5 flex-1 finance-workspace';
       container.innerHTML = renderTemplateDocumentArchive();
