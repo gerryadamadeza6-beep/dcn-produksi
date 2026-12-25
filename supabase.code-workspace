@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../dcn-produksi/supabase"
+		},
+		{
+			"path": "../dcn-produksi/tests"
+		},
+		{
+			"path": "../dcn-produksi/src"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "supabase"
+	}
+}
