@@ -206,12 +206,12 @@
     @media (max-width: 767px) {
       #appShell { background: #f8fafc; }
       #orderStatsBar { margin-left: .75rem; margin-right: .75rem; }
-      #orderListContainer { padding-bottom: 7rem !important; }
+      #orderListContainer { padding-bottom: 9rem !important; }
       #bottomNavGrid {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       }
       #bottomNavGrid.hpp-admin-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       }
       #bottomNavGrid.role-nav-owner,
       #bottomNavGrid.role-nav-mixed { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
@@ -550,7 +550,7 @@
         margin: 0 !important;
         overflow: visible !important;
       }
-      #appShell {
+      html body #appShell {
         display: block !important;
         position: static !important;
         width: auto !important;
@@ -559,6 +559,9 @@
         max-height: none !important;
         max-width: none !important;
         margin: 0 !important;
+        margin-inline: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
         padding: 0 !important;
         overflow: visible !important;
         border: 0 !important;
@@ -806,6 +809,17 @@
       border-radius: 13px !important;
       background: #fff !important;
       box-shadow: 0 2px 8px rgba(15,23,42,.035) !important;
+    }
+    #orderListContainer.finance-workspace article.cashflow-balance-card {
+      border-color: #111827 !important;
+      background: #111827 !important;
+      color: #fff !important;
+    }
+    #orderListContainer.finance-workspace article.cashflow-balance-card p:first-child {
+      color: #d1d5db !important;
+    }
+    #orderListContainer.finance-workspace article.cashflow-balance-card p:last-child {
+      color: #fff !important;
     }
     #orderListContainer article:hover {
       border-color: #d7dbe3 !important;
@@ -1211,6 +1225,7 @@
       #navHpp > span:last-child::before { content: "05."; }
       #navPicManagement > span:last-child::before { content: "06."; }
       #navActivityArchive > span:last-child::before { content: "07."; }
+      #navCashflow > span:last-child::before { content: "08."; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1218,6 +1233,16 @@
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
+      }
+    }
+    @media print {
+      #appShell {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        margin-inline: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
       }
     }
   </style>
@@ -1342,7 +1367,7 @@
 
     <!-- ================= NAVIGASI BAWAH (BOTTOM NAV) ================= -->
     <nav id="bottomNav" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 bg-white border-t border-slate-200 px-2 py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-      <div id="bottomNavGrid" class="grid grid-cols-7 gap-1 items-end">
+      <div id="bottomNavGrid" class="grid grid-cols-8 gap-1 items-end">
         <button id="navTemplate" onclick="switchTab('template')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon"><img src="./assets/sidebar-icons/template.png" alt="" aria-hidden="true"></span><span>Template</span>
         </button>
@@ -1363,6 +1388,9 @@
         </button>
         <button id="navActivityArchive" onclick="switchTab('activityArchive')" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition" data-admin-only="true">
           <span class="bottom-nav-icon"><img src="./assets/sidebar-icons/archive.png" alt="" aria-hidden="true"></span><span>Arsip</span>
+        </button>
+        <button id="navCashflow" onclick="switchTab('cashflow')" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
+          <span class="bottom-nav-icon"><img src="./assets/sidebar-icons/finance.png" alt="" aria-hidden="true"></span><span>Keuangan</span>
         </button>
       </div>
     </nav>
@@ -2789,6 +2817,12 @@ function doPost(e) {
     let documentSourceAttachmentIds = {};
     let documentSourceStoragePaths = {};
     let activeTab = 'antrean'; // 'antrean' | 'selesai' | 'keuangan'
+    let financeTransactions = [];
+    let financePeriod = localDateKey().slice(0, 7);
+    let financeSubtab = 'incoming';
+    let financeExpenseFilter = 'all';
+    let financeTransactionLoading = false;
+    let financeTransactionRequest = 0;
     let financeType = 'all';
     let financeRelatedFilter = '';
     let activeStageFilter = 'ALL';
@@ -3078,6 +3112,47 @@ function doPost(e) {
       }
     ];
     const TEMPLATE_REFERENCE_MATCHES = new WeakMap();
+    const SPK_DIMENSION_FIELDS = new Set(['Ukuran Jadi', 'Ukuran Cetak / Dieline']);
+
+    function parseSpkDimensionParts(value) {
+      const text = String(value || '').trim();
+      const millimeterValue = /\bmm\b/i.test(text);
+      const parts = /[×x*]/i.test(text)
+        ? text.split(/[×x*]/i).slice(0, 3)
+        : (text.match(/-?\d+(?:[.,]\d+)?/g) || []).slice(0, 3);
+      const values = parts.map(part => {
+        const match = String(part).match(/-?\d+(?:[.,]\d+)?/);
+        if (!match) return '';
+        const numberText = match[0];
+        const number = Number(numberText.replace(',', '.')) * (millimeterValue ? 0.1 : 1);
+        return Number.isFinite(number) ? String(Number(number.toFixed(3))) : '';
+      });
+      return { values, legacyText: values.some(Boolean) ? '' : text };
+    }
+
+    function setSpkDimensionField(label, value) {
+      const id = fieldId('spk', label);
+      const container = document.querySelector(`[data-spk-dimension-field="${id}"]`);
+      if (!container) return;
+      const parsed = parseSpkDimensionParts(value);
+      ['length', 'width', 'height'].forEach((part, index) => {
+        const input = container.querySelector(`[data-dimension-part="${part}"]`);
+        if (input) input.value = parsed.values[index] || '';
+      });
+      container.dataset.legacyText = parsed.legacyText;
+    }
+
+    function collectSpkDimensionField(label) {
+      const id = fieldId('spk', label);
+      const container = document.querySelector(`[data-spk-dimension-field="${id}"]`);
+      if (!container) return '';
+      const values = ['length', 'width', 'height'].map(part =>
+        String(container.querySelector(`[data-dimension-part="${part}"]`)?.value || '').trim());
+      const lastFilledIndex = values.reduce((last, value, index) => value ? index : last, -1);
+      const dimensions = lastFilledIndex >= 0 ? values.slice(0, lastFilledIndex + 1).join(' × ') + ' cm' : '';
+      return dimensions || container.dataset.legacyText || '';
+    }
+
     const TEMPLATE_PRINT_LABELS = {
       'Nama Klien': 'Nama Pelanggan',
       Klien: 'Nama Pelanggan',
@@ -3185,280 +3260,53 @@ function doPost(e) {
     const STORAGE_KEY_TEMPLATE_EXAMPLES_PENDING = 'dcn_produksi_template_examples_pending_v1';
 
     function ensureExampleDocumentsAndActiveQueue() {
-      const seeded = localStorage.getItem(STORAGE_KEY_TEMPLATE_EXAMPLES_SEEDED) === '1';
-      const pending = localStorage.getItem(STORAGE_KEY_TEMPLATE_EXAMPLES_PENDING) === '1';
-      if (seeded && !pending) {
-        return { addedTemplates: [], addedOrders: [] };
-      }
+      const removedTemplates = templateDocuments.filter(record =>
+        String(record.Id || '').startsWith('tpl-sample-'));
+      const sampleSpkNumbers = new Set(removedTemplates
+        .filter(record => record.Type === 'spk')
+        .map(record => normalizeDocumentNumber(record.Number))
+        .filter(Boolean));
+      const removedOrders = orders.filter(order =>
+        sampleSpkNumbers.has(normalizeDocumentNumber(order.ID_SPK)));
 
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const nextDeadline = new Date(now);
-      nextDeadline.setDate(now.getDate() + 14);
-
-      const nextSpkNumber = (() => {
-        const base = `SPK/DCN/${year}/`;
-        const numbers = [...orders, ...templateDocuments]
-          .map(item => item.ID_SPK || item.Number || '')
-          .map(value => String(value))
-          .filter(value => value.startsWith(base));
-        const max = numbers.reduce((current, value) =>
-          Math.max(current, parseInt(value.slice(base.length), 10) || 0), 0);
-        return sequence => `${base}${String(max + sequence).padStart(3, '0')}`;
-      })();
-      const spkNumbers = [1, 2, 3].map((sequence, index) => {
-        const sampleId = `tpl-sample-spk-${year}-${month}${index ? `-${index + 1}` : ''}`;
-        const existing = templateDocuments.find(record => record.Id === sampleId);
-        return existing ? existing.Number : nextSpkNumber(sequence);
-      });
-
-      const samples = [
-        {
-          Type: 'sph',
-          Number: `SPH/DCN/${year}/${month}/001`,
-          Data: {
-            'Tanggal Penawaran': localDateKey(now),
-            'Nama Klien': 'PT Contoh Nusantara',
-            'No. Referensi / Kalkulasi': spkNumbers[0],
-            'Kontak Klien': 'Marketing PT Contoh Nusantara',
-            'Berlaku Sampai': localDateKey(nextDeadline),
-            'Diskon': '5%',
-            'PPN 11%': '11%',
-            'Syarat & Ketentuan': 'Pembayaran DP 50%, pelunasan sebelum pengiriman.'
-          },
-          Table: [
-            { 'Item / Jasa': 'Box kemasan custom', 'Spesifikasi': 'Full print offset', 'Qty': '500', 'Harga Satuan': '45000', 'Subtotal': '22500000' }
-          ]
-        },
-        {
-          Type: 'acc',
-          Number: `ACC/DCN/${year}/${month}/001`,
-          Data: {
-            'Ref SPK': spkNumbers[0],
-            'Nomor SPH / Referensi Order': `SPH/DCN/${year}/${month}/001`,
-            'Klien': 'PT Contoh Nusantara',
-            'Batas Waktu ACC': localDateKey(nextDeadline),
-            'Produk & Jenis Cetakan': 'Box kemasan custom',
-            'Revisi ke': 'Rev 0',
-            'Spesifikasi Ukuran/Bleed': '300 x 200 x 100 mm',
-            'Bahan & Finishing': 'Karton 310 gsm, laminasi doff',
-            'Nama File Final / Link': 'Desain Final - Opsi A',
-            'Persetujuan / ACC Pelanggan': 'Menunggu ACC',
-            'Catatan Revisi': 'Hasil cetak mengikuti proof yang disetujui.'
-          },
-          Table: []
-        },
-        {
-          Type: 'spk',
-          Number: spkNumbers[0],
-          Data: {
-            'Tanggal Masuk': localDateKey(now),
-            'Nama Pelanggan': 'PT Contoh Nusantara',
-            'Nama Komponen': 'Box Kemasan Custom',
-            'Disetujui PPIC (Perencanaan Produksi)': 'PPIC DCN',
-            'Ref Invoice / SPH': `SPH/DCN/${year}/${month}/001`,
-            'Ref ACC': `ACC/DCN/${year}/${month}/001`,
-            'Deadline': localDateKey(nextDeadline),
-            'PIC Marketing': 'Gerry',
-            'Kontak Klien': 'Marketing PT Contoh Nusantara',
-            'Prioritas': 'Normal',
-            'Lini Produksi': 'Lini Cetak 1',
-            'Ukuran Jadi': '300 x 200 x 100 mm',
-            'Ukuran Cetak / Dieline': '650 x 450 mm',
-            'Jumlah': '500',
-            'Toleransi Insheet': '3%',
-            'Warna / Skema Cetak': 'CMYK',
-            'Finishing Permukaan': 'Laminasi doff',
-            'Konstruksi': 'Box lipat dengan lem perekat',
-            'Instruksi Pengemasan': 'Pack per 50 pcs',
-            'Ukuran Kepala Mesin Cetak': '720 x 520 mm',
-            'Ukuran Kertas Cetak': '790 x 1090 mm',
-            'Jumlah Plat': '4',
-            'Jumlah Warna': '4',
-            'Jumlah Cetak (Lembar)': '150',
-            'Mesin Cetak': 'Heidelberg',
-            'Pengganda untuk Finishing': '1',
-            'Urutan Kerja Antar Mesin': 'Cetak, laminasi, potong, finishing',
-            'Status Otomatis / Manual': 'Manual',
-            'Catatan Komponen & Varian': 'Contoh SPK aktif untuk antrean produksi.',
-            'Instruksi Pengiriman Antar Mesin': 'Serahkan ke operator tahap berikutnya',
-            'Nomor Pisau': 'P-001',
-            'Sumber_Bahan': [{ Sumber: 1, JenisKertas: 'Karton Ivory 310 gsm', JumlahLembar: '150', UkuranPlano: '790 x 1090 mm' }]
-          },
-          Table: [
-            { 'Komponen': 'Box utama', 'Ukuran': '300 x 200 x 100 mm', 'Bahan': 'Karton Ivory 310 gsm', 'Jumlah': '500', 'Catatan': 'Laminasi doff' }
-          ]
-        },
-        {
-          Type: 'spk',
-          Id: `tpl-sample-spk-${year}-${month}-2`,
-          Number: spkNumbers[1],
-          Data: {
-            'Tanggal Masuk': localDateKey(now),
-            'Nama Pelanggan': 'CV Berkah Rasa',
-            'Nama Komponen': 'Dus Produk Makanan',
-            'Deadline': localDateKey(nextDeadline),
-            'Kontak Klien': 'Bagian Pembelian CV Berkah Rasa',
-            'Prioritas': 'Normal',
-            'Ukuran Jadi': '200 x 120 x 80 mm',
-            'Ukuran Cetak / Dieline': '520 x 360 mm',
-            'Jumlah': '1200',
-            'Toleransi Insheet': '3%',
-            'Warna / Skema Cetak': 'CMYK',
-            'Finishing Permukaan': 'Laminasi glossy',
-            'Instruksi Pengemasan': 'Pack per 100 pcs',
-            'Jumlah Plat': '4',
-            'Jumlah Warna': '4',
-            'Jumlah Cetak (Lembar)': '360',
-            'Mesin Cetak': 'Heidelberg',
-            'Nomor Pisau': 'P-002',
-            'Sumber_Bahan': [{ Sumber: 1, JenisKertas: 'Kraft 350 gsm', JumlahLembar: '360', UkuranPlano: '790 x 1090 mm' }]
-          },
-          Table: [
-            { 'Komponen': 'Dus produk makanan', 'Ukuran': '200 x 120 x 80 mm', 'Bahan': 'Kraft 350 gsm', 'Jumlah': '1200', 'Catatan': 'Laminasi glossy' }
-          ]
-        },
-        {
-          Type: 'spk',
-          Id: `tpl-sample-spk-${year}-${month}-3`,
-          Number: spkNumbers[2],
-          Data: {
-            'Tanggal Masuk': localDateKey(now),
-            'Nama Pelanggan': 'PT Sumber Sehat',
-            'Nama Komponen': 'Sleeve Kemasan Produk',
-            'Deadline': localDateKey(nextDeadline),
-            'Kontak Klien': 'Marketing PT Sumber Sehat',
-            'Prioritas': 'Tinggi',
-            'Ukuran Jadi': '180 x 90 x 45 mm',
-            'Ukuran Cetak / Dieline': '460 x 300 mm',
-            'Jumlah': '800',
-            'Toleransi Insheet': '3%',
-            'Warna / Skema Cetak': 'CMYK + spot color',
-            'Finishing Permukaan': 'Laminasi doff',
-            'Instruksi Pengemasan': 'Pack per 80 pcs',
-            'Jumlah Plat': '5',
-            'Jumlah Warna': '5',
-            'Jumlah Cetak (Lembar)': '250',
-            'Mesin Cetak': 'Heidelberg',
-            'Nomor Pisau': 'P-003',
-            'Sumber_Bahan': [{ Sumber: 1, JenisKertas: 'Ivory 300 gsm', JumlahLembar: '250', UkuranPlano: '790 x 1090 mm' }]
-          },
-          Table: [
-            { 'Komponen': 'Sleeve kemasan', 'Ukuran': '180 x 90 x 45 mm', 'Bahan': 'Ivory 300 gsm', 'Jumlah': '800', 'Catatan': 'CMYK + spot color' }
-          ]
-        },
-        {
-          Type: 'invoice',
-          Number: `INV/DCN/${year}/${month}/001`,
-          Data: {
-            'Tanggal Invoice': localDateKey(now),
-            'Jatuh Tempo': localDateKey(nextDeadline),
-            'No PO / SPK': spkNumbers[0],
-            'Ref SPH': `SPH/DCN/${year}/${month}/001`,
-            'Status Pembayaran': 'Belum Bayar',
-            'Bill To': 'PT Contoh Nusantara',
-            'Instruksi Rekening': 'Bank BCA a.n. DCN',
-            'Diskon': '5%',
-            'PPN 11%': '11%',
-            'Uang Muka DP': '50%',
-            'Catatan Retur': 'Retur diterima jika terdapat cacat cetak.'
-          },
-          Table: [
-            { 'Item / Jasa': 'Box kemasan custom', 'Qty': '500', 'Harga Satuan': '45000', 'Total Harga': '22500000' }
-          ]
-        },
-        {
-          Type: 'kwitansi',
-          Number: `KWT/DCN/${year}/${month}/001`,
-          Data: {
-            'Tanggal': localDateKey(now),
-            'Sudah Terima Dari': 'PT Contoh Nusantara',
-            'Untuk Pembayaran': 'Uang muka produksi box kemasan',
-            'Ref Invoice': `INV/DCN/${year}/${month}/001`,
-            'Ref SPK': spkNumbers[0],
-            'Metode Pembayaran': 'Transfer Bank',
-            'Total Order': '22500000',
-            'Pembayaran Sebelumnya': '0',
-            'Pembayaran Saat Ini': '11250000',
-            'Catatan': 'DP 50%.'
-          },
-          Table: []
-        },
-        {
-          Type: 'sj',
-          Number: `SJ/DCN/${year}/${month}/001`,
-          Data: {
-            'No SPK / Invoice': spkNumbers[0],
-            'Tanggal Kirim': localDateKey(nextDeadline),
-            'Klien': 'PT Contoh Nusantara',
-            'Kontak PIC': 'Marketing PT Contoh Nusantara',
-            'Armada / No Pol': 'Armada DCN',
-            'Alamat Tujuan': 'Jl. Contoh Industri No. 10',
-            'Metode Serah Terima': 'Diterima PIC Klien',
-            'Total Kemasan / Koli': '10 Koli',
-            'Lampiran / Bukti Serah Terima': 'Packing list',
-            'Nama Penerima / Tanda Terima': 'PIC PT Contoh Nusantara',
-            'Catatan Khusus': 'Jaga kemasan dari benturan.'
-          },
-          Table: [
-            { 'Item': 'Box kemasan custom', 'Jumlah': '500 pcs', 'Koli': '10', 'Kondisi': 'Baik' }
-          ]
-        },
-        {
-          Type: 'pr',
-          Number: `PR/DCN/${year}/${month}/001`,
-          Data: {
-            'Nama Pemohon': 'Gerry',
-            'Divisi': 'Produksi',
-            'Target Dibutuhkan': localDateKey(nextDeadline),
-            'Ref SPK': spkNumbers[0],
-            'Prioritas': 'Normal',
-            'Catatan Urgensi': 'Sediakan bahan sebelum tahap potong.',
-            'Rekomendasi Supplier': 'Supplier Karton Utama'
-          },
-          Table: [
-            { 'Nama Barang': 'Karton Ivory 310 gsm', 'Spesifikasi': '790 x 1090 mm', 'Jumlah': '150 lembar', 'Satuan': 'Lembar' }
-          ]
-        }
-      ];
-
-      const addedTemplates = [];
-      samples.forEach(sample => {
-        const record = {
-          Id: sample.Id || `tpl-sample-${sample.Type}-${year}-${month}`,
-          Type: sample.Type,
-          Number: sample.Number,
-          Data: sample.Data,
-          Table: sample.Table,
-          UpdatedAt: now.toISOString()
-        };
-        if (templateDocuments.some(doc =>
-          doc.Id === record.Id || (doc.Type === record.Type && doc.Number === record.Number)
-        )) return;
-        templateDocuments.unshift(record);
-        addedTemplates.unshift(record);
-      });
-
-      const addedOrders = [];
-      samples
-        .filter(sample => sample.Type === 'spk')
-        .map(sample => templateDocuments.find(record =>
-          record.Id === (sample.Id || `tpl-sample-${sample.Type}-${year}-${month}`)
-        ))
-        .filter(Boolean)
-        .forEach(spkRecord => {
-          if (orders.some(order => String(order.ID_SPK) === String(spkRecord.Number))) return;
-          const order = buildOrderFromSpkTemplate(spkRecord);
-          orders.unshift(order);
-          addedOrders.push(order);
-        });
-
+      templateDocuments = templateDocuments.filter(record =>
+        !String(record.Id || '').startsWith('tpl-sample-'));
+      orders = orders.filter(order =>
+        !sampleSpkNumbers.has(normalizeDocumentNumber(order.ID_SPK)));
       localStorage.setItem(STORAGE_KEY_TEMPLATE_DOCUMENTS, JSON.stringify(templateDocuments));
       saveOrdersToStorage();
-      if (addedTemplates.length) localStorage.setItem(STORAGE_KEY_TEMPLATE_EXAMPLES_PENDING, '1');
-      else if (!pending) localStorage.setItem(STORAGE_KEY_TEMPLATE_EXAMPLES_SEEDED, '1');
-      return { addedTemplates, addedOrders };
+      localStorage.setItem(STORAGE_KEY_TEMPLATE_EXAMPLES_SEEDED, '1');
+      localStorage.removeItem(STORAGE_KEY_TEMPLATE_EXAMPLES_PENDING);
+      return { addedTemplates: [], addedOrders: [], removedTemplates, removedOrders };
+    }
+
+    async function deleteExampleDataFromSupabase(exampleData) {
+      if (getCurrentAppRole() !== 'admin'
+        || (!exampleData.removedTemplates.length && !exampleData.removedOrders.length)) return;
+
+      try {
+        for (const order of exampleData.removedOrders) {
+          const result = await getSupabaseClient()
+            .from('tracking_produksi')
+            .delete()
+            .eq('id_spk', order.ID_SPK)
+            .select('id_spk');
+          checkSupabaseResult(result, 'menghapus SPK contoh');
+        }
+        for (const record of exampleData.removedTemplates) {
+          const result = await getSupabaseClient()
+            .from('dokumen')
+            .delete()
+            .eq('nomor_dokumen', record.Number)
+            .contains('data', { record_type: 'template', record: { Id: record.Id } })
+            .select('nomor_dokumen');
+          checkSupabaseResult(result, 'menghapus dokumen contoh');
+        }
+        showToast('Data contoh lama berhasil dihapus dari Supabase.', 'success');
+      } catch (error) {
+        console.error('Gagal menghapus data contoh lama dari Supabase:', error);
+        showToast(`Data contoh di browser sudah dibersihkan, tetapi penghapusan Supabase gagal: ${error.message || 'Periksa izin database.'}`, 'error');
+      }
     }
 
     function loadDesignRecordsFromStorage() {
@@ -3798,6 +3646,11 @@ function doPost(e) {
         Deadline: ['Deadline', 'Jatuh Tempo', 'Berlaku Sampai']
       };
       TEMPLATE_DEFINITIONS[currentTemplateKey].fields.forEach(label => {
+        const value = templateValueFromRecord(data, autoFillAliases[label] || [label]);
+        if (currentTemplateKey === 'spk' && SPK_DIMENSION_FIELDS.has(label)) {
+          if (value !== '') setSpkDimensionField(label, value);
+          return;
+        }
         const field = document.getElementById(fieldId(currentTemplateKey, label));
         if (!field) return;
         const referenceTypes = getTemplateReferenceTypes(label);
@@ -3805,7 +3658,6 @@ function doPost(e) {
           if (referenceTypes.includes(candidate.type)) field.value = candidate.number;
           return;
         }
-        const value = templateValueFromRecord(data, autoFillAliases[label] || [label]);
         if (value !== '') field.value = value;
       });
 
@@ -3856,7 +3708,7 @@ function doPost(e) {
       if (/bahan|material/i.test(label)) return ['Ivory', 'Art Carton', 'Duplex', 'Kraft', 'Corrugated'];
       if (/finishing/i.test(label)) return ['Doff', 'Glossy', 'Spot UV', 'Hotprint / Foil', 'Emboss', 'Tanpa Laminasi'];
       if (/palet warna/i.test(label)) return ['CMYK', 'Pantone', 'Warna brand'];
-      if (/armada/i.test(label)) return ['Pickup', 'Van', 'Blind Van', 'Truk'];
+      if (/armada/i.test(label) && !/no pol|nomor polisi/i.test(label)) return ['Pickup', 'Van', 'Blind Van', 'Truk'];
       return [];
     }
 
@@ -3886,7 +3738,8 @@ function doPost(e) {
       const choices = templateChoicesForField(label);
       const suggestions = templateSuggestionsForField(label);
       const textarea = /catatan|instruksi|syarat|keterangan|spesifikasi|ringkasan|konsep|pengemasan|alamat tujuan/i.test(label);
-      const referenceInput = /(SPK|Invoice|QT|Ref|Nomor|No )/i.test(label)
+      const standaloneIdentifier = /nomor pisau|armada\s*\/\s*no pol|kendaraan\s*\/\s*nomor polisi/i.test(label);
+      const referenceInput = !standaloneIdentifier && /(SPK|Invoice|QT|Ref|Nomor|No )/i.test(label)
         && !/No\. Referensi \/ Kalkulasi/i.test(label);
       const dateInput = /tanggal|deadline|jatuh tempo|berlaku sampai|target dibutuhkan/i.test(label);
       const numericInput = /qty|jumlah|nominal|harga|diskon|stok|revisi ke|koli|toleransi/i.test(label)
@@ -3904,6 +3757,21 @@ function doPost(e) {
       const defaultValue = dateInput && !value ? defaultDate : value;
       const autoDefaultDate = dateInput && !value && defaultDateOffset > 0;
       const inputClass = 'w-full p-3 rounded-xl border border-slate-300 text-sm';
+      if (key === 'spk' && SPK_DIMENSION_FIELDS.has(label)) {
+        const dimension = parseSpkDimensionParts(value);
+        const parts = [
+          ['length', 'Panjang (cm)'],
+          ['width', 'Lebar (cm)'],
+          ['height', 'Tinggi (cm)']
+        ];
+        return `<div class="min-w-0" data-spk-dimension-field="${id}" data-legacy-text="${escapeHtml(dimension.legacyText)}">
+          <span class="block text-xs font-bold mb-1">${escapeHtml(templateDisplayLabel(label))}</span>
+          <div class="grid grid-cols-3 gap-1.5">${parts.map(([part, partLabel], index) =>
+            `<label class="min-w-0 text-[10px] font-semibold text-slate-600">${partLabel}<input type="number" min="0" step="0.01" data-dimension-part="${part}" value="${escapeHtml(dimension.values[index] || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-2 py-2.5 text-sm" placeholder="cm"></label>`
+          ).join('')}</div>
+          ${dimension.legacyText ? `<p class="mt-1 text-[10px] text-amber-700">Ukuran lama dipertahankan. Isi ukuran terpisah dalam cm untuk memperbaruinya.</p>` : ''}
+        </div>`;
+      }
       const required = key === 'spk' && ['Nama Pelanggan', 'Nama Komponen', 'Jumlah'].includes(label);
       let control;
       if (choices.length) {
@@ -3924,7 +3792,9 @@ function doPost(e) {
         control = `<textarea id="${id}" rows="2" ${required ? 'required' : ''} class="${inputClass}">${escapeHtml(value)}</textarea>`;
       } else {
         const attrs = `${isNumericInput ? ' min="0" step="any"' : ''}${required ? ' required' : ''}`;
-        const placeholder = /diskon|uang muka dp/i.test(label) ? 'Nominal Rp atau persentase, contoh 5%' : '';
+        const placeholder = /nomor pisau/i.test(label)
+          ? 'Masukkan nomor pisau yang tersedia'
+          : /diskon|uang muka dp/i.test(label) ? 'Nominal Rp atau persentase, contoh 5%' : '';
         const autoDateAttr = autoDefaultDate ? ' data-auto-default-date="true"' : '';
         const listAttr = suggestions.length ? ` list="${listId}"` : '';
         const referenceAttrs = referenceInput
@@ -4352,6 +4222,10 @@ function doPost(e) {
       const def = TEMPLATE_DEFINITIONS[currentTemplateKey];
       const data = {};
       def.fields.forEach(label => {
+        if (currentTemplateKey === 'spk' && SPK_DIMENSION_FIELDS.has(label)) {
+          data[label] = collectSpkDimensionField(label);
+          return;
+        }
         const el = document.getElementById(fieldId(currentTemplateKey, label));
         data[label] = el ? el.value : '';
       });
@@ -4828,10 +4702,25 @@ function doPost(e) {
       return `<footer class="print-footer"><span>Duta Cetak Nusantara</span><span>Halaman ${pageNumber} dari ${pageCount}</span></footer>`;
     }
 
+    function isPrintCurrencyLabel(label) {
+      const normalized = templateDisplayLabel(label).toLowerCase();
+      return /(?:\bharga\b|\bnominal\b|\bsubtotal\b|\btotal\b|\bbiaya\b|\btarif\b|\brp\b)/.test(normalized)
+        && !/\b(?:pajak|ppn|jumlah|qty|kuantitas|stok|lembar)\b/.test(normalized);
+    }
+
+    function printCurrencyValue(label, value) {
+      const rawValue = String(value ?? '').trim();
+      if (!isPrintCurrencyLabel(label) || !rawValue || rawValue === '-' || rawValue === '—'
+        || /%\s*$/.test(rawValue) || !/\d/.test(rawValue)) {
+        return templatePrintValue(value);
+      }
+      return formatRupiah(parseTemplateAmount(rawValue));
+    }
+
     function printField(label, value, numeric = false) {
       const cleaned = String(value ?? '').trim();
       if (!cleaned || cleaned === '-' || cleaned === '—') return '';
-      return `<div class="print-field${numeric ? ' numeric' : ''}"><span class="print-label">${escapeHtml(templateDisplayLabel(label))}</span><span class="print-value">${escapeHtml(templatePrintValue(value))}</span></div>`;
+      return `<div class="print-field${numeric ? ' numeric' : ''}"><span class="print-label">${escapeHtml(templateDisplayLabel(label))}</span><span class="print-value">${escapeHtml(printCurrencyValue(label, value))}</span></div>`;
     }
 
     function printSignatures(labels, columns = labels.length) {
@@ -4866,16 +4755,26 @@ function doPost(e) {
       );
       if (!columns.length) return '';
       const bodyRows = printableRows.length ? printableRows : [Object.fromEntries(columns.map(column => [column, '']))];
-      return `<table class="print-table"><thead><tr>${columns.map(column =>
+      const columnWeights = columns.map(column => {
+        const label = templateDisplayLabel(column).toLowerCase();
+        if (isPrintCurrencyLabel(column)) return 1.35;
+        if (/\bsatuan\b/.test(label)) return 0.7;
+        if (/\b(?:jumlah|qty|kuantitas|lembar|stok)\b/.test(label)) return 0.8;
+        return 1.7;
+      });
+      const totalColumnWeight = columnWeights.reduce((total, weight) => total + weight, 0);
+      return `<table class="print-table"><colgroup>${columns.map((column, index) =>
+        `<col style="width:${(columnWeights[index] / totalColumnWeight * 100).toFixed(2)}%">`
+      ).join('')}</colgroup><thead><tr>${columns.map(column =>
         `<th>${escapeHtml(templateDisplayLabel(column))}</th>`
       ).join('')}</tr></thead><tbody>${bodyRows.map(row => `<tr>${columns.map(column => {
-        const numeric = /jumlah|kuantitas|harga|total|lembar|stok|nominal|perkiraan/i.test(templateDisplayLabel(column));
+        const numeric = isPrintCurrencyLabel(column) || /jumlah|kuantitas|qty|lembar|stok/i.test(templateDisplayLabel(column));
         let value = row[column];
         if (column === 'Satuan' && value) {
           const unit = String(value).trim().toLowerCase();
           value = ({ lbr: 'Lembar', lembar: 'Lembar', pcs: 'Pcs', rim: 'Rim', box: 'Box', set: 'Set' })[unit] || value;
         }
-        return `<td class="${numeric ? 'numeric' : ''}">${escapeHtml(templatePrintValue(value))}</td>`;
+        return `<td class="${numeric ? 'numeric' : ''}">${escapeHtml(printCurrencyValue(column, value))}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
     }
 
@@ -5988,8 +5887,8 @@ function doPost(e) {
     }
 
     function canAccessTab(tab, role = getCurrentAppRole()) {
-      if (role === 'admin') return ['antrean', 'selesai', 'keuangan', 'template', 'hpp', 'picSettings', 'activityArchive'].includes(tab);
-      if (role === 'owner') return ['antrean', 'selesai', 'keuangan'].includes(tab);
+      if (role === 'admin') return ['antrean', 'selesai', 'keuangan', 'cashflow', 'template', 'hpp', 'picSettings', 'activityArchive'].includes(tab);
+      if (role === 'owner') return ['antrean', 'selesai', 'keuangan', 'cashflow'].includes(tab);
       if (role === 'guest_view') return ['antrean', 'selesai'].includes(tab);
       if (role === 'pic_production' || role === 'pic_view') return ['antrean', 'selesai'].includes(tab);
       if (role === 'pic_mixed') return ['antrean', 'selesai', 'keuangan'].includes(tab) ||
@@ -6022,7 +5921,8 @@ function doPost(e) {
         navSelesai: 'selesai',
         navDokumen: 'keuangan',
         navHpp: 'hpp',
-        navActivityArchive: 'activityArchive'
+        navActivityArchive: 'activityArchive',
+        navCashflow: 'cashflow'
       };
       Object.entries(navTabs).forEach(([id, tab]) => {
         document.getElementById(id)?.classList.toggle('hidden', !canAccessTab(tab, role));
@@ -6391,10 +6291,10 @@ function doPost(e) {
             <div class="mt-1 flex items-start gap-3 sm:gap-4">
               <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:h-28 sm:w-28">
                 ${box3dUrl
-                  ? `<img src="${escapeHtml(box3dUrl)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')" class="h-full w-full object-contain bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`
+                  ? `<img src="${escapeHtml(box3dUrl)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')" class="h-full w-full object-cover bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`
                   : box3dStoragePath && PHOTO_STORAGE_READ_ENABLED
-                    ? `<img data-storage-path="${escapeHtml(box3dStoragePath)}" class="h-full w-full object-contain bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`
-                  : `<img ${box3dAttachmentId ? `data-attachment-id="${escapeHtml(box3dAttachmentId)}"` : ''} class="hidden h-full w-full object-contain bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`}
+                    ? `<img data-storage-path="${escapeHtml(box3dStoragePath)}" class="h-full w-full object-cover bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`
+                  : `<img ${box3dAttachmentId ? `data-attachment-id="${escapeHtml(box3dAttachmentId)}"` : ''} class="hidden h-full w-full object-cover bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`}
                 <div class="${box3dUrl || (box3dStoragePath && PHOTO_STORAGE_READ_ENABLED) ? 'hidden' : ''} flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400">
                   <span class="text-2xl">🧊</span>
                   <span class="px-1 text-center text-[9px] font-bold">${box3dStoragePath && !PHOTO_STORAGE_READ_ENABLED ? 'Foto Storage tidak ditampilkan' : box3dAttachmentId ? 'Memuat desain 3D' : box3dUrl ? 'Preview tidak tersedia' : 'Tambah thumbnail'}</span>
@@ -6558,24 +6458,63 @@ function doPost(e) {
       if (!definition || !order) return [];
       const orderId = String(order.ID_SPK || '').trim().toLowerCase();
       const client = String(order.Nama_Klien || '').trim().toLowerCase();
-      return definition.records
+      const templateRecords = templateDocuments
+        .filter(doc => doc.Type === type)
+        .map(doc => {
+          const data = templateDocumentData(doc);
+          const related = type === 'invoice'
+            ? data.Related || data['No PO / SPK'] || data['Ref SPK'] || ''
+            : type === 'kwitansi'
+              ? data.Related || data['Ref Invoice'] || ''
+              : data.Related || data['Ref SPK'] || data.ID_SPK || '';
+          return {
+            ...data,
+            Id: doc.Id,
+            Type: doc.Type,
+            Number: doc.Number,
+            Related: related,
+            ID_SPK: related,
+            Nama_Klien: templateClientName(data),
+            Nama_Penyetor: data['Sudah Terima Dari'] || templateClientName(data),
+            [definition.number]: doc.Number,
+            [definition.date]: data['Tanggal Penawaran'] || data['Tanggal Invoice']
+              || data['Tanggal Terbit'] || data.Tanggal || doc.UpdatedAt || ''
+          };
+        });
+      const invoiceDocuments = type === 'kwitansi' ? getCashflowInvoiceDocuments() : [];
+      const relatedRows = [...definition.records, ...templateRecords]
         .filter(record => {
-          const related = String(record[definition.related] || '').trim().toLowerCase();
+          const relatedValues = [
+            record[definition.related], record.Related, record.ID_SPK,
+            record['No PO / SPK'], record['Ref SPK'], record['Ref Invoice']
+          ].map(value => String(value || '').trim().toLowerCase()).filter(Boolean);
           const relatedClient = type === 'sph'
             ? String(record.Nama_Klien || '').trim().toLowerCase()
             : type === 'po'
               ? String(record.Nama_Klien || '').trim().toLowerCase()
               : type === 'kwitansi'
                 ? String(record.Nama_Penyetor || '').trim().toLowerCase()
-                : '';
-          return related === orderId || related === client || relatedClient === client;
+                : String(record.Nama_Klien || record['Bill To'] || '').trim().toLowerCase();
+          const linkedInvoice = type === 'kwitansi'
+            ? invoiceDocuments.find(invoice => relatedValues.includes(invoice.Number.toLowerCase()))
+            : null;
+          const linkedReference = String(linkedInvoice?.Related || '').trim().toLowerCase();
+          return relatedValues.some(value => value === orderId || value === client)
+            || linkedReference === orderId
+            || relatedClient === client;
         })
         .sort((a, b) => {
-          const aRelated = String(a[definition.related] || '').trim().toLowerCase();
-          const bRelated = String(b[definition.related] || '').trim().toLowerCase();
+          const aRelated = String(a[definition.related] || a.Related || '').trim().toLowerCase();
+          const bRelated = String(b[definition.related] || b.Related || '').trim().toLowerCase();
           const exactOrderFirst = Number(bRelated === orderId) - Number(aRelated === orderId);
-          return exactOrderFirst || String(b[definition.date] || '').localeCompare(String(a[definition.date] || ''));
+          return exactOrderFirst || String(b[definition.date] || b.UpdatedAt || '').localeCompare(String(a[definition.date] || a.UpdatedAt || ''));
         });
+      const unique = new Map();
+      relatedRows.forEach(record => {
+        const number = String(record[definition.number] || record.Number || '').trim().toLowerCase();
+        if (number && !unique.has(number)) unique.set(number, record);
+      });
+      return [...unique.values()];
     }
 
     function openRelatedFinanceDocument(type, orderId) {
@@ -6592,6 +6531,10 @@ function doPost(e) {
       if (!record) {
         const labels = { sph: 'SPH', invoice: 'Invoice', po: 'PO', kwitansi: 'Kwitansi' };
         showToast(`Belum ada dokumen ${labels[type] || 'keuangan'} untuk order ini.`, 'error');
+        return;
+      }
+      if (record.Id && templateDocuments.some(doc => doc.Id === record.Id)) {
+        openTemplatePreviewById(record.Id);
         return;
       }
       const numberKey = { sph: 'Nomor_SPH', invoice: 'Nomor_Invoice', po: 'Nomor_PO', kwitansi: 'Nomor_Kwitansi' }[type];
@@ -6611,6 +6554,633 @@ function doPost(e) {
       counter.textContent = `${archiveCount} Dokumen`;
       container.className = 'px-4 py-3 space-y-5 flex-1 finance-workspace';
       container.innerHTML = renderTemplateDocumentArchive();
+    }
+
+    function requireCashflowAdmin(action) {
+      if (getCurrentAppRole() === 'admin') return true;
+      showToast(`${action} hanya tersedia untuk Admin.`, 'error');
+      return false;
+    }
+
+    function cashflowHandlerArg(value) {
+      return escapeHtml(JSON.stringify(String(value || '')));
+    }
+
+    function getCashflowInvoiceTotal(record) {
+      const directTotal = parseTemplateAmount(record?.Total_Tagihan);
+      if (directTotal > 0) return directTotal;
+      const data = record?.Data || {};
+      let subtotal = parseTemplateAmount(data.Total_Tagihan || data.Total || data['Total Order']);
+      if (!subtotal && Array.isArray(record?.Table)) {
+        subtotal = record.Table.reduce((total, row) =>
+          total + parseTemplateAmount(row?.['Total Harga'] || row?.Total), 0);
+      }
+      if (!subtotal) return 0;
+      const discount = parseTemplateAmountOrPercent(data.Diskon, subtotal);
+      const taxable = Math.max(0, subtotal - discount);
+      const ppn = ['ya', 'true', '11%', 'ppn 11%'].includes(String(data['PPN 11%'] || '').trim().toLowerCase());
+      return taxable + (ppn ? taxable * 0.11 : 0);
+    }
+
+    function getCashflowInvoiceDocuments() {
+      const records = [];
+      const seen = new Set();
+      invoiceRecords.forEach(record => {
+        const number = normalizeDocumentNumber(record.Nomor_Invoice);
+        if (!number || seen.has(number.toLowerCase())) return;
+        seen.add(number.toLowerCase());
+        const relatedOrder = orders.find(order =>
+          String(order.ID_SPK || '').toLowerCase() === String(record.Related || '').toLowerCase());
+        const total = getCashflowInvoiceTotal(record);
+        records.push({
+          Number: number,
+          Date: record.Tanggal_Terbit || '',
+          Client: record.Nama_Klien || record['Nama Klien'] || record['Bill To'] || relatedOrder?.Nama_Klien || '',
+          Type: /dp|uang muka/i.test(String(record.Termin_Pembayaran || ''))
+            ? 'INVOICE (DP)' : 'INVOICE',
+          Total: total,
+          Related: record.Related || '',
+          Record: record
+        });
+      });
+      templateDocuments.filter(doc => doc.Type === 'invoice').forEach(doc => {
+        const number = normalizeDocumentNumber(doc.Number);
+        if (!number || seen.has(number.toLowerCase())) return;
+        seen.add(number.toLowerCase());
+        const data = templateDocumentData(doc);
+        const total = getCashflowInvoiceTotal({ Data: data, Table: doc.Table });
+        const dpAmount = parseTemplateAmountOrPercent(data['Uang Muka DP'], total);
+        records.push({
+          Number: number,
+          Date: data['Tanggal Invoice'] || data['Tanggal Terbit'] || '',
+          Client: templateClientName(data) || '',
+          Type: /dp|uang muka/i.test(String(data['Termin Pembayaran'] || '')) || dpAmount > 0
+            ? 'INVOICE (DP)' : 'INVOICE',
+          Total: total,
+          Related: data['No PO / SPK'] || data['Ref SPK'] || '',
+          Record: doc
+        });
+      });
+      return records.sort((a, b) => String(b.Date || '').localeCompare(String(a.Date || '')));
+    }
+
+    function getCashflowInvoicePayment(invoiceNumber) {
+      return financeTransactions
+        .filter(item => item.tipe === 'masuk'
+          && String(item.ref_no_dokumen || '').trim().toLowerCase() === String(invoiceNumber || '').trim().toLowerCase())
+        .reduce((total, item) => total + Number(item.nominal || 0), 0);
+    }
+
+    function cashflowPeriodRows() {
+      return financeTransactions.filter(item => String(item.tanggal || '').slice(0, 7) === financePeriod);
+    }
+
+    function renderCashflowInvoiceTable(invoiceDocs) {
+      if (!invoiceDocs.length) {
+        return '<p class="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">Belum ada dokumen INVOICE pada periode ini.</p>';
+      }
+      return `<div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table class="min-w-[980px] w-full text-left text-xs">
+          <thead><tr>${['Tanggal', 'No. Dokumen', 'Jenis', 'Klien', 'Total Tagihan', 'Sudah Dibayar', 'Sisa Tagihan', 'Status', 'Aksi'].map(label => `<th class="whitespace-nowrap">${label}</th>`).join('')}</tr></thead>
+          <tbody>${invoiceDocs.map(invoice => {
+            const paid = getCashflowInvoicePayment(invoice.Number);
+            const balance = Math.max(0, invoice.Total - paid);
+            const status = paid >= invoice.Total && invoice.Total > 0 ? 'Lunas' : paid > 0 ? 'DP' : 'Belum Bayar';
+            const statusStyle = status === 'Lunas' ? 'bg-emerald-100 text-emerald-800'
+              : status === 'DP' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+            return `<tr class="border-t border-slate-100">
+              <td class="whitespace-nowrap">${escapeHtml(invoice.Date || '-')}</td>
+              <td class="font-bold">${escapeHtml(invoice.Number)}</td>
+              <td>${escapeHtml(invoice.Type)}</td>
+              <td>${escapeHtml(invoice.Client || '-')}</td>
+              <td class="whitespace-nowrap">${formatRupiah(invoice.Total)}</td>
+              <td class="whitespace-nowrap">${formatRupiah(paid)}</td>
+              <td class="whitespace-nowrap font-bold">${formatRupiah(balance)}</td>
+              <td><span class="whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-bold ${statusStyle}">${status}</span></td>
+              <td><div class="flex min-w-max items-center gap-1.5">${getCurrentAppRole() === 'admin'
+                ? `<button type="button" onclick="editCashflowInvoice(${cashflowHandlerArg(invoice.Number)})" class="whitespace-nowrap rounded-lg bg-amber-100 px-2.5 py-2 text-[10px] font-bold text-amber-900 hover:bg-amber-200">Edit</button>${balance > 0 ? `<button type="button" onclick="openCashflowPaymentModal(${cashflowHandlerArg(invoice.Number)})" class="whitespace-nowrap rounded-lg bg-red-600 px-2.5 py-2 text-[10px] font-bold text-white hover:bg-red-700">Catat Pembayaran</button>` : ''}`
+                : '<span class="text-slate-400">-</span>'}</div></td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>`;
+    }
+
+    function renderCashflowIncomingHistory(rows) {
+      const incoming = rows.filter(item => item.tipe === 'masuk')
+        .sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+      const legacyReceipts = receiptRecords
+        .filter(receipt => String(receipt.Tanggal_Terima_Dana || '').slice(0, 7) === financePeriod)
+        .filter(receipt => {
+          const receiptNumber = String(receipt.Nomor_Kwitansi || '').trim().toLowerCase();
+          const invoiceNumber = String(receipt.Related || '').trim().toLowerCase();
+          return !incoming.some(item =>
+            String(item.ref_dokumen_id || '').trim().toLowerCase() === receiptNumber
+            || String(item.ref_no_dokumen || '').trim().toLowerCase() === receiptNumber
+            || (invoiceNumber && String(item.ref_no_dokumen || '').trim().toLowerCase() === invoiceNumber));
+        });
+      if (!incoming.length && !legacyReceipts.length) {
+        return '<p class="rounded-xl bg-slate-50 p-3 text-center text-[11px] text-slate-500">Belum ada riwayat kas masuk pada periode ini.</p>';
+      }
+      const canEdit = getCurrentAppRole() === 'admin';
+      const transactionRows = incoming.map(item => `<tr class="border-t border-slate-100">
+        <td class="whitespace-nowrap">${escapeHtml(item.tanggal || '-')}</td>
+        <td>${escapeHtml(item.kategori || '-')}</td>
+        <td>${escapeHtml(item.keterangan || '-')}</td>
+        <td>${escapeHtml(item.ref_no_dokumen || '-')}</td>
+        <td>${escapeHtml(item.metode_bayar || '-')}</td>
+        <td class="whitespace-nowrap font-bold">${formatRupiah(item.nominal)}</td>
+        ${canEdit ? `<td class="whitespace-nowrap"><button type="button" onclick="openCashflowPaymentModal('', '${item.id}')" class="rounded-lg bg-amber-100 px-2 py-1.5 text-[10px] font-bold text-amber-900">Edit</button> <button type="button" onclick="deleteCashflowTransaction('${item.id}')" class="rounded-lg bg-rose-100 px-2 py-1.5 text-[10px] font-bold text-rose-800">Hapus</button></td>` : ''}
+      </tr>`);
+      const receiptRows = legacyReceipts.map(receipt => `<tr class="border-t border-slate-100 bg-amber-50/60">
+        <td class="whitespace-nowrap">${escapeHtml(receipt.Tanggal_Terima_Dana || '-')}</td>
+        <td>Kwitansi (histori dokumen)</td>
+        <td>${escapeHtml(receipt.Keterangan || 'Bukti pembayaran tersimpan')}</td>
+        <td>${escapeHtml(receipt.Related || receipt.Nomor_Kwitansi || '-')}</td>
+        <td>${escapeHtml(receipt.Metode_Pembayaran || '-')}</td>
+        <td class="whitespace-nowrap">${formatRupiah(receipt.Nominal_Diterima)}</td>
+        ${canEdit ? '<td>-</td>' : ''}
+      </tr>`);
+      return `<div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="min-w-[760px] w-full text-left text-xs">
+        <thead><tr>${['Tanggal', 'Sumber', 'Keterangan', 'Ref Dokumen', 'Metode', 'Nominal', ...(canEdit ? ['Aksi'] : [])].map(label => `<th class="whitespace-nowrap">${label}</th>`).join('')}</tr></thead>
+        <tbody>${transactionRows.concat(receiptRows).join('')}</tbody>
+      </table></div>${legacyReceipts.length ? '<p class="text-[10px] text-amber-700">Baris berwarna kuning adalah histori Kwitansi lama, ditampilkan sebagai dokumen dan tidak dihitung ke ringkasan kas sebelum dicatat sebagai transaksi.</p>' : ''}`;
+    }
+
+    function renderCashflowExpenseTable(rows) {
+      const roleAdmin = getCurrentAppRole() === 'admin';
+      const expenses = rows.filter(item => item.tipe === 'keluar')
+        .filter(item => financeExpenseFilter === 'all' || item.jenis_pengeluaran === financeExpenseFilter)
+        .sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+      if (!expenses.length) {
+        return '<p class="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">Belum ada pengeluaran pada filter ini.</p>';
+      }
+      return `<div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table class="min-w-[930px] w-full text-left text-xs">
+          <thead><tr>${['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Ref SPK/Invoice', 'Metode Bayar', 'Nominal', 'Foto Nota', ...(roleAdmin ? ['Aksi'] : [])].map(label => `<th class="whitespace-nowrap">${label}</th>`).join('')}</tr></thead>
+          <tbody>${expenses.map(item => `<tr class="border-t border-slate-100">
+            <td class="whitespace-nowrap">${escapeHtml(item.tanggal || '-')}</td>
+            <td>${item.jenis_pengeluaran === 'produksi' ? 'Biaya Produksi' : 'Operasional Harian'}</td>
+            <td>${escapeHtml(item.kategori || '-')}</td>
+            <td>${escapeHtml(item.keterangan || '-')}</td>
+            <td>${escapeHtml(item.ref_no_dokumen || '-')}</td>
+            <td>${escapeHtml(item.metode_bayar || '-')}</td>
+            <td class="whitespace-nowrap font-bold">${formatRupiah(item.nominal)}</td>
+            <td>${item.foto_nota_url ? `<button type="button" onclick="openCashflowNote(${cashflowHandlerArg(item.foto_nota_url)})" class="rounded-lg bg-slate-100 px-2 py-1.5 text-[10px] font-bold text-slate-700">Lihat Foto</button>` : '-'}</td>
+            ${roleAdmin ? `<td class="whitespace-nowrap"><button type="button" onclick="openCashflowExpenseModal('${item.id}')" class="rounded-lg bg-amber-100 px-2 py-1.5 text-[10px] font-bold text-amber-900">Edit</button> <button type="button" onclick="deleteCashflowExpense('${item.id}')" class="rounded-lg bg-rose-100 px-2 py-1.5 text-[10px] font-bold text-rose-800">Hapus</button></td>` : ''}
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    }
+
+    function renderCashflow() {
+      if (!canAccessTab('cashflow')) {
+        switchTab(getHomeTabForRole());
+        return;
+      }
+      const container = document.getElementById('orderListContainer');
+      const heading = document.getElementById('sectionHeading');
+      const counter = document.getElementById('orderCounter');
+      const rows = cashflowPeriodRows();
+      const incoming = rows.filter(item => item.tipe === 'masuk').reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+      const outgoing = rows.filter(item => item.tipe === 'keluar').reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const currentYear = new Date().getFullYear();
+      const [selectedYear, selectedMonth] = financePeriod.split('-').map(Number);
+      const years = Array.from(new Set([currentYear - 2, currentYear - 1, currentYear, currentYear + 1, selectedYear]))
+        .sort((a, b) => a - b);
+      const isAdmin = getCurrentAppRole() === 'admin';
+      const invoiceDocs = getCashflowInvoiceDocuments()
+        .filter(doc => String(doc.Date || '').slice(0, 7) === financePeriod);
+      heading.textContent = 'Keuangan';
+      counter.textContent = financeTransactionLoading ? 'Memuat...' : `${rows.length} Transaksi`;
+      container.className = 'px-3 py-3 space-y-4 flex-1 finance-workspace';
+      container.innerHTML = `
+        <section class="space-y-3">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div><p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">Kas & Pembayaran</p><h2 class="mt-1 text-base font-extrabold text-slate-900">Ringkasan Keuangan</h2></div>
+            <div class="flex gap-2">
+              <label class="text-[10px] font-bold text-slate-500">Bulan<select id="cashflowMonth" aria-label="Bulan periode keuangan" onchange="setCashflowPeriod(this.value, document.getElementById('cashflowYear').value)" class="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800">${months.map((month, index) => `<option value="${index + 1}" ${index + 1 === selectedMonth ? 'selected' : ''}>${month}</option>`).join('')}</select></label>
+              <label class="text-[10px] font-bold text-slate-500">Tahun<select id="cashflowYear" onchange="setCashflowPeriod(document.getElementById('cashflowMonth').value, this.value)" aria-label="Tahun periode keuangan" class="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800">${years.map(year => `<option value="${year}" ${year === selectedYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <article class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p class="text-[10px] font-bold text-emerald-800">TOTAL PEMASUKAN</p><p class="mt-1 text-lg font-extrabold text-emerald-900">${formatRupiah(incoming)}</p></article>
+            <article class="rounded-xl border border-rose-200 bg-rose-50 p-3"><p class="text-[10px] font-bold text-rose-800">TOTAL PENGELUARAN</p><p class="mt-1 text-lg font-extrabold text-rose-900">${formatRupiah(outgoing)}</p></article>
+            <article class="cashflow-balance-card rounded-xl border border-slate-300 bg-slate-900 p-3"><p class="text-[10px] font-bold text-slate-300">SALDO / ARUS KAS BERSIH</p><p class="mt-1 text-lg font-extrabold text-white">${formatRupiah(incoming - outgoing)}</p></article>
+          </div>
+        </section>
+        <div class="flex gap-2" role="tablist" aria-label="Bagian Keuangan">
+          <button type="button" onclick="setCashflowSubtab('incoming')" role="tab" aria-selected="${financeSubtab === 'incoming'}" class="rounded-xl px-3 py-2 text-[11px] font-bold ${financeSubtab === 'incoming' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'}">Kas Masuk & Tagihan</button>
+          <button type="button" onclick="setCashflowSubtab('outgoing')" role="tab" aria-selected="${financeSubtab === 'outgoing'}" class="rounded-xl px-3 py-2 text-[11px] font-bold ${financeSubtab === 'outgoing' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'}">Kas Keluar</button>
+        </div>
+        ${financeSubtab === 'incoming' ? `
+          <section class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-extrabold text-slate-900">Daftar Tagihan</h3><p class="text-[10px] text-slate-500">Status dan sisa tagihan dihitung dari transaksi masuk terkait nomor invoice.</p></div>
+              ${isAdmin ? '<button type="button" onclick="openCashflowPaymentModal()" class="rounded-xl bg-red-600 px-3 py-2 text-[11px] font-bold text-white">+ Catat Kas Masuk</button>' : ''}
+            </div>
+            ${renderCashflowInvoiceTable(invoiceDocs)}
+          </section>
+          <section class="space-y-2"><h3 class="text-sm font-extrabold text-slate-900">Riwayat Pembayaran Masuk</h3>${renderCashflowIncomingHistory(rows)}</section>
+        ` : `
+          <section class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-extrabold text-slate-900">Pengeluaran</h3><p class="text-[10px] text-slate-500">Biaya produksi dan operasional harian.</p></div>
+              ${isAdmin ? '<button type="button" onclick="openCashflowExpenseModal()" class="rounded-xl bg-red-600 px-3 py-2 text-[11px] font-bold text-white">+ Tambah Pengeluaran</button>' : ''}
+            </div>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filter pengeluaran">
+              ${[['all', 'Semua'], ['produksi', 'Biaya Produksi'], ['operasional', 'Operasional Harian']].map(([value, label]) => `<button type="button" onclick="setCashflowExpenseFilter('${value}')" aria-pressed="${financeExpenseFilter === value}" class="rounded-full border px-3 py-2 text-[10px] font-bold ${financeExpenseFilter === value ? 'border-red-600 bg-red-600 text-white' : 'border-slate-200 bg-white text-slate-600'}">${label}</button>`).join('')}
+            </div>
+            ${financeExpenseFilter === 'operasional' ? '' : renderCashflowPurchaseRequests()}
+            ${renderCashflowExpenseTable(rows)}
+          </section>
+        `}
+        ${financeTransactionLoading ? '<p class="text-center text-[10px] text-slate-500">Memuat transaksi dari Supabase...</p>' : ''}
+        <div id="cashflowModalRoot"></div>`;
+    }
+
+    async function loadFinanceTransactions() {
+      if (!canAccessTab('cashflow')) return;
+      const requestId = ++financeTransactionRequest;
+      financeTransactionLoading = true;
+      renderCashflow();
+      try {
+        const result = await getSupabaseClient()
+          .from('keuangan_transaksi')
+          .select('*')
+          .order('tanggal', { ascending: false })
+          .order('created_at', { ascending: false });
+        const rows = checkSupabaseResult(result, 'memuat transaksi keuangan') || [];
+        if (requestId !== financeTransactionRequest) return;
+        financeTransactions = rows;
+      } catch (error) {
+        if (requestId !== financeTransactionRequest) return;
+        console.error('Gagal memuat transaksi keuangan:', error);
+        showToast(`Gagal memuat transaksi keuangan: ${error.message || 'Periksa koneksi dan kebijakan Supabase.'}`, 'error');
+      } finally {
+        if (requestId === financeTransactionRequest) {
+          financeTransactionLoading = false;
+          if (activeTab === 'cashflow') renderCashflow();
+        }
+      }
+    }
+
+    function setCashflowPeriod(month, year) {
+      financePeriod = `${Number(year)}-${String(Number(month)).padStart(2, '0')}`;
+      renderCashflow();
+    }
+
+    function setCashflowSubtab(tab) {
+      financeSubtab = tab === 'outgoing' ? 'outgoing' : 'incoming';
+      renderCashflow();
+    }
+
+    function setCashflowExpenseFilter(filter) {
+      financeExpenseFilter = ['produksi', 'operasional'].includes(filter) ? filter : 'all';
+      renderCashflow();
+    }
+
+    function cashflowCategoryOptions(type, selected = '') {
+      const categories = type === 'produksi'
+        ? ['Bahan Baku / Kertas', 'Tinta & Plat', 'Finishing / Sub-Contract', 'Ongkir / Pengiriman', 'Lainnya (Produksi)']
+        : ['Konsumsi / Makan', 'Bensin / Transport', 'Listrik / Air / Internet', 'ATK & Packing', 'Servis / Perawatan Mesin', 'Lainnya (Operasional)'];
+      return categories.map(category => `<option value="${escapeHtml(category)}" ${category === selected ? 'selected' : ''}>${escapeHtml(category)}</option>`).join('');
+    }
+
+    function cashflowPurchaseRequestEstimate(request) {
+      return (Array.isArray(request?.Table) ? request.Table : []).reduce((sum, row) =>
+        sum + parseTemplateAmount(row['Jml Diminta']) * parseTemplateAmount(row['Est. Harga']), 0);
+    }
+
+    function getCashflowPurchaseRequests() {
+      return templateDocuments
+        .filter(doc => doc.Type === 'pr' && doc.Number)
+        .map(doc => {
+          const number = normalizeDocumentNumber(doc.Number);
+          const estimate = cashflowPurchaseRequestEstimate(doc);
+          const payments = financeTransactions.filter(item => item.tipe === 'keluar'
+            && String(item.ref_no_dokumen || '').trim().toLowerCase() === number.toLowerCase());
+          const paid = payments.reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+          return { document: doc, number, estimate, paid, payments };
+        })
+        .filter(item => !item.payments.length
+          || (item.estimate > 0 && item.paid < item.estimate))
+        .sort((a, b) => String(b.document.UpdatedAt || '').localeCompare(String(a.document.UpdatedAt || '')));
+    }
+
+    function cashflowPurchaseRequestDescription(request) {
+      const items = (Array.isArray(request?.Table) ? request.Table : [])
+        .map(row => row['Nama Bahan'] || row.Spesifikasi || row['Catatan / Keperluan'])
+        .filter(Boolean);
+      return (items.length
+        ? `Pembelian ${items.join(', ')}`
+        : `Pembelian sesuai ${request?.Number || 'PR'}`).slice(0, 500);
+    }
+
+    function renderCashflowPurchaseRequests() {
+      const requests = getCashflowPurchaseRequests();
+      if (!requests.length) return '';
+      const isAdmin = getCurrentAppRole() === 'admin';
+      return `<section class="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+        <div><h3 class="text-sm font-extrabold text-slate-900">Pembelian dari PR</h3><p class="text-[10px] text-slate-600">Estimasi PR belum otomatis mengurangi saldo. Konfirmasikan pengeluaran setelah pembayaran benar-benar dilakukan.</p></div>
+        <div class="space-y-2">${requests.map(item => {
+          const remaining = Math.max(0, item.estimate - item.paid);
+          return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-100 bg-white p-3">
+            <div class="min-w-0 flex-1"><p class="text-xs font-bold text-slate-800">${escapeHtml(item.number)}${templateClientName(templateDocumentData(item.document)) ? ` · ${escapeHtml(templateClientName(templateDocumentData(item.document)))}` : ''}</p>
+              <p class="mt-1 text-[10px] text-slate-600">Estimasi: ${formatRupiah(item.estimate)}${item.paid ? ` · Sudah dicatat: ${formatRupiah(item.paid)} · Sisa estimasi: ${formatRupiah(remaining)}` : ''}</p></div>
+            ${isAdmin ? `<button type="button" onclick="openCashflowExpenseModal('', ${cashflowHandlerArg(item.number)})" class="rounded-lg bg-red-600 px-3 py-2 text-[10px] font-bold text-white">Konfirmasi Pengeluaran</button>` : ''}
+          </div>`;
+        }).join('')}</div>
+      </section>`;
+    }
+
+    function getCashflowReferenceOptions(selected = '') {
+      const references = new Map();
+      orders.forEach(order => {
+        if (order.ID_SPK) references.set(String(order.ID_SPK), `SPK · ${order.ID_SPK}`);
+      });
+      templateDocuments.filter(doc => doc.Type === 'spk').forEach(doc => {
+        if (doc.Number) references.set(String(doc.Number), `SPK · ${doc.Number}`);
+      });
+      templateDocuments.filter(doc => doc.Type === 'pr').forEach(doc => {
+        if (doc.Number) references.set(String(doc.Number), `PR / Purchase Requisition · ${doc.Number}`);
+      });
+      getCashflowInvoiceDocuments().forEach(invoice =>
+        references.set(invoice.Number, `Invoice · ${invoice.Number}`));
+      if (selected && !references.has(selected)) {
+        references.set(selected, `Referensi tersimpan · ${selected}`);
+      }
+      return `<option value="">Tanpa referensi</option>${Array.from(references, ([value, label]) =>
+        `<option value="${escapeHtml(value)}" ${value === selected ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}`;
+    }
+
+    function openCashflowExpenseModal(id = '', prNumber = '') {
+      if (!requireCashflowAdmin('Tambah/edit pengeluaran')) return;
+      const existing = id ? financeTransactions.find(item => item.id === id && item.tipe === 'keluar') : null;
+      if (id && !existing) {
+        showToast('Transaksi pengeluaran tidak ditemukan.', 'error');
+        return;
+      }
+      const purchaseRequest = prNumber
+        ? templateDocuments.find(doc => doc.Type === 'pr' && normalizeDocumentNumber(doc.Number) === normalizeDocumentNumber(prNumber))
+        : null;
+      if (prNumber && !purchaseRequest) {
+        showToast('Purchase Requisition tidak ditemukan.', 'error');
+        return;
+      }
+      const prEstimate = purchaseRequest ? cashflowPurchaseRequestEstimate(purchaseRequest) : 0;
+      const prPaid = purchaseRequest
+        ? financeTransactions.filter(item => item.tipe === 'keluar'
+          && String(item.ref_no_dokumen || '').trim().toLowerCase() === normalizeDocumentNumber(purchaseRequest.Number).toLowerCase())
+          .reduce((sum, item) => sum + Number(item.nominal || 0), 0)
+        : 0;
+      const prRemaining = Math.max(0, prEstimate - prPaid);
+      const modalRoot = document.getElementById('cashflowModalRoot');
+      if (!modalRoot) return;
+      const type = existing?.jenis_pengeluaran || 'produksi';
+      const category = existing?.kategori || (purchaseRequest ? 'Lainnya (Produksi)' : '');
+      const description = existing?.keterangan || (purchaseRequest ? cashflowPurchaseRequestDescription(purchaseRequest) : '');
+      const amount = existing
+        ? Number(existing.nominal).toLocaleString('id-ID')
+        : purchaseRequest && prRemaining > 0 ? prRemaining.toLocaleString('id-ID') : '';
+      modalRoot.innerHTML = `<div class="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 sm:items-center sm:px-4" onclick="if(event.target===this)this.remove()">
+        <section class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+          <header class="mb-4 flex items-center justify-between"><div><p class="text-[10px] font-extrabold uppercase tracking-wider text-red-700">Kas Keluar</p><h3 class="text-lg font-extrabold text-slate-900">${existing ? 'Edit Pengeluaran' : 'Tambah Pengeluaran'}</h3></div><button type="button" onclick="document.getElementById('cashflowModalRoot').replaceChildren()" aria-label="Tutup" class="rounded-lg bg-slate-100 px-3 py-2 font-bold">✕</button></header>
+          <form onsubmit="saveCashflowExpense(event, '${existing?.id || ''}')" class="space-y-3">
+            <label class="block text-xs font-bold text-slate-700">Tanggal Transaksi<input id="cashflowExpenseDate" type="date" required value="${escapeHtml(existing?.tanggal || localDateKey())}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"></label>
+            <label class="block text-xs font-bold text-slate-700">Jenis Pengeluaran<select id="cashflowExpenseType" onchange="updateCashflowCategoryOptions(this.value)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="produksi" ${type === 'produksi' ? 'selected' : ''}>Biaya Produksi</option><option value="operasional" ${type === 'operasional' ? 'selected' : ''}>Operasional Harian</option></select></label>
+            <label class="block text-xs font-bold text-slate-700">Kategori<select id="cashflowExpenseCategory" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">${cashflowCategoryOptions(type, category)}</select></label>
+            <label class="block text-xs font-bold text-slate-700">Keterangan / Catatan<input id="cashflowExpenseDescription" required maxlength="500" value="${escapeHtml(description)}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" placeholder="Contoh: Pembelian kertas untuk SPK"></label>
+            <label class="block text-xs font-bold text-slate-700">Nominal (Rp)<input id="cashflowExpenseAmount" type="text" inputmode="numeric" required oninput="formatCashflowAmountField(this)" value="${escapeHtml(amount)}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" placeholder="0"><span class="mt-1 block text-[10px] font-normal text-slate-500">${purchaseRequest ? `Estimasi sisa PR ${escapeHtml(purchaseRequest.Number)}: ${formatRupiah(prRemaining)}. Ubah ke nominal aktual yang dibayar.` : 'Masukkan nominal dalam Rupiah.'}</span></label>
+            <label class="block text-xs font-bold text-slate-700">Metode Pembayaran<select id="cashflowExpenseMethod" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="Transfer" ${existing?.metode_bayar !== 'Tunai' ? 'selected' : ''}>Transfer</option><option value="Tunai" ${existing?.metode_bayar === 'Tunai' ? 'selected' : ''}>Tunai</option></select></label>
+            <label class="block rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-slate-800">Referensi No. SPK / PR / Invoice (opsional)<select id="cashflowExpenseReference" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">${getCashflowReferenceOptions(existing?.ref_no_dokumen || prNumber)}</select><span class="mt-1 block text-[10px] font-normal text-slate-600">Utamakan diisi untuk biaya produksi.</span></label>
+            <label class="block text-xs font-bold text-slate-700">Foto Nota / Struk (opsional)<input id="cashflowExpensePhoto" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-xs"><span class="mt-1 block text-[10px] font-normal text-slate-500">Foto dikompres otomatis ke WebP maksimal 100 KB.</span></label>
+            ${existing?.foto_nota_url ? '<p class="text-[10px] text-slate-500">Foto nota tersimpan tetap digunakan jika tidak memilih foto baru.</p>' : ''}
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" onclick="document.getElementById('cashflowModalRoot').replaceChildren()" class="rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Batal</button><button type="submit" class="rounded-xl bg-red-600 py-3 text-sm font-bold text-white">${existing ? 'Simpan Perubahan' : 'Simpan Pengeluaran'}</button></div>
+          </form>
+        </section>
+      </div>`;
+    }
+
+    function updateCashflowCategoryOptions(type) {
+      const select = document.getElementById('cashflowExpenseCategory');
+      if (!select) return;
+      select.innerHTML = cashflowCategoryOptions(type);
+    }
+
+    function formatCashflowAmountField(input) {
+      const digits = String(input.value || '').replace(/[^\d]/g, '');
+      input.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    async function saveCashflowExpense(event, id = '') {
+      event.preventDefault();
+      if (!requireCashflowAdmin(id ? 'Edit pengeluaran' : 'Tambah pengeluaran')) return;
+      const nominal = parseRupiah(document.getElementById('cashflowExpenseAmount')?.value);
+      if (!Number.isFinite(nominal) || nominal <= 0) {
+        showToast('Nominal pengeluaran harus lebih besar dari Rp 0.', 'error');
+        return;
+      }
+      const type = document.getElementById('cashflowExpenseType').value;
+      const category = document.getElementById('cashflowExpenseCategory').value;
+      const existing = id ? financeTransactions.find(item => item.id === id) : null;
+      const file = document.getElementById('cashflowExpensePhoto')?.files?.[0] || null;
+      const saveButton = event.submitter;
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Menyimpan...';
+      }
+      try {
+        let photoPath = existing?.foto_nota_url || null;
+        if (file) {
+          const uploaded = await uploadFileToSupabaseStorage(file, 'KEUANGAN', 'foto nota', 'photo');
+          photoPath = uploaded.path;
+        }
+        const payload = {
+          tanggal: document.getElementById('cashflowExpenseDate').value,
+          tipe: 'keluar',
+          jenis_pengeluaran: type,
+          kategori: category,
+          keterangan: document.getElementById('cashflowExpenseDescription').value.trim(),
+          nominal,
+          metode_bayar: document.getElementById('cashflowExpenseMethod').value,
+          ref_dokumen_id: document.getElementById('cashflowExpenseReference').value || null,
+          ref_no_dokumen: document.getElementById('cashflowExpenseReference').value || null,
+          nama_klien: null,
+          foto_nota_url: photoPath,
+          created_by: existing?.created_by || activeLoginAccount?.Username || null
+        };
+        const request = existing
+          ? getSupabaseClient().from('keuangan_transaksi').update(payload).eq('id', id).select('*').maybeSingle()
+          : getSupabaseClient().from('keuangan_transaksi').insert(payload).select('*').maybeSingle();
+        const saved = checkSupabaseResult(await request, 'menyimpan pengeluaran');
+        if (!saved) throw new Error('Supabase tidak mengembalikan transaksi yang tersimpan.');
+        await loadFinanceTransactions();
+        document.getElementById('cashflowModalRoot')?.replaceChildren();
+        showToast(existing ? 'Pengeluaran berhasil diperbarui.' : 'Pengeluaran berhasil ditambahkan.', 'success');
+      } catch (error) {
+        console.error('Gagal menyimpan pengeluaran:', error);
+        showToast(`Gagal menyimpan pengeluaran: ${error.message || 'Periksa izin Supabase.'}`, 'error');
+        if (saveButton?.isConnected) {
+          saveButton.disabled = false;
+          saveButton.textContent = existing ? 'Simpan Perubahan' : 'Simpan Pengeluaran';
+        }
+      }
+    }
+
+    async function deleteCashflowExpense(id) {
+      return deleteCashflowTransaction(id);
+    }
+
+    async function deleteCashflowTransaction(id) {
+      if (!requireCashflowAdmin('Menghapus transaksi')) return;
+      if (!window.confirm('Hapus transaksi ini?')) return;
+      try {
+        const result = await getSupabaseClient().from('keuangan_transaksi')
+          .delete().eq('id', id).select('id');
+        const deleted = checkSupabaseResult(result, 'menghapus transaksi');
+        if (!deleted?.length) throw new Error('Transaksi tidak ditemukan atau tidak dapat dihapus.');
+        financeTransactions = financeTransactions.filter(item => item.id !== id);
+        renderCashflow();
+        showToast('Transaksi berhasil dihapus.', 'success');
+      } catch (error) {
+        console.error('Gagal menghapus transaksi keuangan:', error);
+        showToast(`Gagal menghapus transaksi: ${error.message || 'Periksa izin Supabase.'}`, 'error');
+      }
+    }
+
+    function openCashflowNote(path) {
+      if (!path) return;
+      openSupabaseStorageFile(path, 'nota-keuangan.webp').catch(error => {
+        console.error('Gagal membuka foto nota:', error);
+        showToast(`Foto nota tidak dapat dibuka: ${error.message || 'Periksa izin Storage.'}`, 'error');
+      });
+    }
+
+    function editCashflowInvoice(invoiceNumber) {
+      if (!requireCashflowAdmin('Mengedit invoice')) return;
+      const template = templateDocuments.find(doc =>
+        doc.Type === 'invoice' && normalizeDocumentNumber(doc.Number) === invoiceNumber);
+      if (template) return openTemplateForm('invoice', template.Id);
+      return openEditFinance('invoice', invoiceNumber);
+    }
+
+    function openCashflowPaymentModal(invoiceNumber = '', transactionId = '') {
+      if (!requireCashflowAdmin('Mencatat kas masuk')) return;
+      const invoiceDocs = getCashflowInvoiceDocuments();
+      const existing = transactionId
+        ? financeTransactions.find(item => item.id === transactionId && item.tipe === 'masuk')
+        : null;
+      if (transactionId && !existing) {
+        showToast('Transaksi kas masuk tidak ditemukan.', 'error');
+        return;
+      }
+      const selectedNumber = existing?.ref_no_dokumen || invoiceNumber;
+      const selectedInvoice = invoiceDocs.find(item => item.Number === selectedNumber) || null;
+      const existingPaidForInvoice = existing && selectedInvoice
+        ? getCashflowInvoicePayment(selectedInvoice.Number) - Number(existing.nominal || 0)
+        : 0;
+      const selectedOutstanding = selectedInvoice
+        ? Math.max(0, selectedInvoice.Total - (existing ? existingPaidForInvoice : getCashflowInvoicePayment(selectedInvoice.Number)))
+        : 0;
+      const modalRoot = document.getElementById('cashflowModalRoot');
+      if (!modalRoot) return;
+      modalRoot.innerHTML = `<div class="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 sm:items-center sm:px-4" onclick="if(event.target===this)this.remove()">
+        <section class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+          <header class="mb-4 flex items-center justify-between"><div><p class="text-[10px] font-extrabold uppercase tracking-wider text-red-700">Kas Masuk</p><h3 class="text-lg font-extrabold text-slate-900">${existing ? 'Edit Transaksi Kas Masuk' : 'Catat Pembayaran'}</h3></div><button type="button" onclick="document.getElementById('cashflowModalRoot').replaceChildren()" aria-label="Tutup" class="rounded-lg bg-slate-100 px-3 py-2 font-bold">✕</button></header>
+          <form onsubmit="saveCashflowPayment(event)" class="space-y-3">
+            <input id="cashflowPaymentId" type="hidden" value="${escapeHtml(existing?.id || '')}">
+            <label class="block text-xs font-bold text-slate-700">Tanggal Bayar<input id="cashflowPaymentDate" type="date" required value="${escapeHtml(existing?.tanggal || localDateKey())}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"></label>
+            <label class="block text-xs font-bold text-slate-700">Sumber / Referensi Dokumen<select id="cashflowPaymentReference" onchange="updateCashflowPaymentDocument()" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="">Kas masuk manual</option>${selectedNumber && !selectedInvoice ? `<option value="${escapeHtml(selectedNumber)}" selected>Referensi tersimpan · ${escapeHtml(selectedNumber)}</option>` : ''}${invoiceDocs.map(invoice => `<option value="${escapeHtml(invoice.Number)}" ${invoice.Number === selectedNumber ? 'selected' : ''}>${escapeHtml(invoice.Type)} · ${escapeHtml(invoice.Number)} · ${escapeHtml(invoice.Client || 'Tanpa klien')}</option>`).join('')}</select></label>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="block text-xs font-bold text-slate-700">Nama Klien<input id="cashflowPaymentClient" maxlength="200" value="${escapeHtml(existing?.nama_klien || selectedInvoice?.Client || '')}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"></label><label class="block text-xs font-bold text-slate-700">No. Dokumen<input id="cashflowPaymentDocument" readonly value="${escapeHtml(selectedInvoice?.Number || existing?.ref_no_dokumen || '')}" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"></label></div>
+            <label class="block text-xs font-bold text-slate-700">Nominal Diterima (Rp)<input id="cashflowPaymentAmount" type="text" inputmode="numeric" required oninput="formatCashflowAmountField(this)" value="${existing ? escapeHtml(Number(existing.nominal).toLocaleString('id-ID')) : selectedInvoice ? selectedOutstanding.toLocaleString('id-ID') : ''}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" placeholder="0"></label>
+            <label class="block text-xs font-bold text-slate-700">Metode Pembayaran<select id="cashflowPaymentMethod" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="Transfer" ${existing?.metode_bayar !== 'Tunai' ? 'selected' : ''}>Transfer</option><option value="Tunai" ${existing?.metode_bayar === 'Tunai' ? 'selected' : ''}>Tunai</option></select></label>
+            <label class="block text-xs font-bold text-slate-700">Catatan (opsional)<input id="cashflowPaymentNote" maxlength="500" value="${escapeHtml(existing?.keterangan || '')}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" placeholder="Contoh: DP 50% atau Pelunasan via BCA"></label>
+            <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" onclick="document.getElementById('cashflowModalRoot').replaceChildren()" class="rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Batal</button><button type="submit" class="rounded-xl bg-red-600 py-3 text-sm font-bold text-white">${existing ? 'Simpan Perubahan' : 'Simpan Pembayaran'}</button></div>
+          </form>
+        </section>
+      </div>`;
+    }
+
+    function updateCashflowPaymentDocument() {
+      const number = document.getElementById('cashflowPaymentReference')?.value || '';
+      const invoice = getCashflowInvoiceDocuments().find(item => item.Number === number);
+      const existingId = document.getElementById('cashflowPaymentId')?.value || '';
+      const existing = financeTransactions.find(item => item.id === existingId);
+      const paid = invoice
+        ? getCashflowInvoicePayment(invoice.Number)
+          - (existing && String(existing.ref_no_dokumen || '').toLowerCase() === invoice.Number.toLowerCase()
+            ? Number(existing.nominal || 0) : 0)
+        : 0;
+      const docInput = document.getElementById('cashflowPaymentDocument');
+      const clientInput = document.getElementById('cashflowPaymentClient');
+      const amountInput = document.getElementById('cashflowPaymentAmount');
+      if (!docInput || !clientInput || !amountInput) return;
+      docInput.value = invoice?.Number || number;
+      clientInput.value = invoice?.Client || existing?.nama_klien || '';
+      amountInput.value = invoice
+        ? Math.max(0, invoice.Total - paid).toLocaleString('id-ID')
+        : '';
+    }
+
+    async function saveCashflowPayment(event) {
+      event.preventDefault();
+      if (!requireCashflowAdmin('Mencatat kas masuk')) return;
+      const transactionId = document.getElementById('cashflowPaymentId')?.value || '';
+      const existing = transactionId ? financeTransactions.find(item => item.id === transactionId) : null;
+      const number = document.getElementById('cashflowPaymentReference').value || '';
+      const invoice = number ? getCashflowInvoiceDocuments().find(item => item.Number === number) : null;
+      const nominal = parseRupiah(document.getElementById('cashflowPaymentAmount')?.value);
+      if (!Number.isFinite(nominal) || nominal <= 0) {
+        showToast('Nominal pembayaran harus lebih besar dari Rp 0.', 'error');
+        return;
+      }
+      const paidExcludingCurrent = invoice
+        ? getCashflowInvoicePayment(invoice.Number)
+          - (existing && String(existing.ref_no_dokumen || '').toLowerCase() === invoice.Number.toLowerCase()
+            ? Number(existing.nominal || 0) : 0)
+        : 0;
+      const outstanding = invoice ? Math.max(0, invoice.Total - paidExcludingCurrent) : null;
+      if (invoice && nominal > outstanding) {
+        showToast(`Pembayaran melebihi sisa tagihan ${formatRupiah(outstanding)}.`, 'error');
+        return;
+      }
+      const saveButton = event.submitter;
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Menyimpan...';
+      }
+      try {
+        const payload = {
+          tanggal: document.getElementById('cashflowPaymentDate').value,
+          tipe: 'masuk',
+          jenis_pengeluaran: null,
+          kategori: invoice ? 'Pembayaran Invoice' : 'Kas Masuk Manual',
+          keterangan: document.getElementById('cashflowPaymentNote').value.trim()
+            || (invoice ? `Pembayaran ${invoice.Type} ${invoice.Number}` : 'Kas masuk manual'),
+          nominal,
+          metode_bayar: document.getElementById('cashflowPaymentMethod').value,
+          ref_dokumen_id: invoice?.Number || null,
+          ref_no_dokumen: invoice?.Number || null,
+          nama_klien: document.getElementById('cashflowPaymentClient').value.trim() || invoice?.Client || null,
+          foto_nota_url: null,
+          created_by: activeLoginAccount?.Username || null
+        };
+        const request = existing
+          ? getSupabaseClient().from('keuangan_transaksi').update(payload).eq('id', transactionId).select('*').maybeSingle()
+          : getSupabaseClient().from('keuangan_transaksi').insert(payload).select('*').maybeSingle();
+        const saved = checkSupabaseResult(await request, existing ? 'memperbarui kas masuk' : 'mencatat pembayaran masuk');
+        if (!saved) throw new Error('Supabase tidak mengembalikan transaksi pembayaran.');
+        await loadFinanceTransactions();
+        document.getElementById('cashflowModalRoot')?.replaceChildren();
+        showToast(existing ? 'Transaksi kas masuk diperbarui.' : 'Pembayaran berhasil dicatat. Status tagihan diperbarui otomatis.', 'success');
+      } catch (error) {
+        console.error('Gagal mencatat pembayaran:', error);
+        showToast(`Gagal mencatat pembayaran: ${error.message || 'Periksa izin Supabase.'}`, 'error');
+        if (saveButton?.isConnected) {
+          saveButton.disabled = false;
+          saveButton.textContent = existing ? 'Simpan Perubahan' : 'Simpan Pembayaran';
+        }
+      }
     }
 
     function parseRupiah(value) {
@@ -7642,7 +8212,8 @@ function doPost(e) {
         navDokumen: 'keuangan',
         navHpp: 'hpp',
         navPicManagement: 'picSettings',
-        navActivityArchive: 'activityArchive'
+        navActivityArchive: 'activityArchive',
+        navCashflow: 'cashflow'
       };
       Object.entries(navTabs).forEach(([id, navTab]) => {
         const button = document.getElementById(id);
@@ -7650,7 +8221,7 @@ function doPost(e) {
         button.classList.remove('bottom-nav-active');
         button.classList.toggle('hidden', !canAccessTab(navTab, role));
       });
-      const activeNav = tab === 'antrean' ? 'navAntrean' : tab === 'selesai' ? 'navSelesai' : tab === 'template' ? 'navTemplate' : tab === 'hpp' ? 'navHpp' : tab === 'picSettings' ? 'navPicManagement' : tab === 'activityArchive' ? 'navActivityArchive' : 'navDokumen';
+      const activeNav = tab === 'antrean' ? 'navAntrean' : tab === 'selesai' ? 'navSelesai' : tab === 'template' ? 'navTemplate' : tab === 'hpp' ? 'navHpp' : tab === 'picSettings' ? 'navPicManagement' : tab === 'activityArchive' ? 'navActivityArchive' : tab === 'cashflow' ? 'navCashflow' : 'navDokumen';
       const activeButton = document.getElementById(activeNav);
       if (activeButton && !activeButton.classList.contains('hidden')) activeButton.classList.add('bottom-nav-active');
 
@@ -7666,6 +8237,14 @@ function doPost(e) {
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
         renderTemplateTab();
+        if (refreshData) syncFromSupabase(false, true);
+        return;
+      } else if (tab === 'cashflow') {
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace');
+        filterBar.classList.add('hidden');
+        statsBar?.classList.add('hidden');
+        renderCashflow();
+        loadFinanceTransactions();
         if (refreshData) syncFromSupabase(false, true);
         return;
       } else if (tab === 'hpp') {
@@ -7734,6 +8313,7 @@ function doPost(e) {
         clearBtn.classList.add('hidden');
       }
       if (activeTab === 'keuangan') renderFinanceList();
+      else if (activeTab === 'cashflow') renderCashflow();
       else if (activeTab === 'template') {
         if (!currentTemplateKey) renderTemplateTab();
       }
@@ -10238,37 +10818,8 @@ function doPost(e) {
           .filter(row => row.payload.record_type === 'design_file')
           .map(row => row.payload.record)
           .filter(Boolean);
-        const exampleSeed = ensureExampleDocumentsAndActiveQueue();
-        if (getCurrentAppRole() === 'admin') {
-          let exampleSeedSynced = true;
-          for (const record of exampleSeed.addedTemplates) {
-            try {
-              const order = record.Type === 'spk'
-                ? exampleSeed.addedOrders.find(item => item.ID_SPK === record.Number) || null
-                : null;
-              await pushTemplateToSheets(record, order, !!order, true);
-            } catch (seedError) {
-              exampleSeedSynced = false;
-              console.error(`Gagal menyinkronkan contoh template ${record.Type}:`, seedError);
-            }
-          }
-          for (const order of exampleSeed.addedOrders) {
-            const alreadyAddedWithTemplate = exampleSeed.addedTemplates.some(record =>
-              record.Type === 'spk' && record.Number === order.ID_SPK
-            );
-            if (alreadyAddedWithTemplate) continue;
-            try {
-              await upsertSupabaseOrder(order);
-            } catch (seedError) {
-              exampleSeedSynced = false;
-              console.error(`Gagal menyinkronkan SPK aktif ${order.ID_SPK}:`, seedError);
-            }
-          }
-          if (exampleSeedSynced) {
-            localStorage.setItem(STORAGE_KEY_TEMPLATE_EXAMPLES_SEEDED, '1');
-            localStorage.removeItem(STORAGE_KEY_TEMPLATE_EXAMPLES_PENDING);
-          }
-        }
+        const exampleData = ensureExampleDocumentsAndActiveQueue();
+        await deleteExampleDataFromSupabase(exampleData);
         accountsSourceReady = true;
         validateActiveSession();
         applyRoleAccess();
