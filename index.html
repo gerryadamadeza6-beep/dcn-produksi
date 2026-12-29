@@ -139,8 +139,10 @@
     #bottomNav {
       --tw-shadow-color: rgba(220,38,38,.18);
     }
-    #bottomNav button { min-height: 48px; transition: transform .15s ease, background .15s ease, color .15s ease; }
-    #bottomNav button:active { transform: scale(.95); }
+    #bottomNav button,
+    #bottomNav a { min-height: 48px; transition: transform .15s ease, background .15s ease, color .15s ease; }
+    #bottomNav button:active,
+    #bottomNav a:active { transform: scale(.95); }
     #bottomNavGrid { align-items: end; }
     #bottomNavGrid .bottom-nav-icon {
       display: flex;
@@ -487,7 +489,8 @@
         gap: .5rem !important;
         align-content: start;
       }
-      #bottomNavGrid button {
+      #bottomNavGrid button,
+      #bottomNavGrid a {
         min-height: 48px !important;
         flex-direction: row !important;
         justify-content: flex-start !important;
@@ -899,13 +902,15 @@
       border-bottom-color: var(--dcn-border) !important;
       letter-spacing: .045em !important;
     }
-    #bottomNavGrid button {
+    #bottomNavGrid button,
+    #bottomNavGrid a {
       color: #626d7d !important;
       border-radius: 9px !important;
       font-weight: 600 !important;
       transition: color .15s ease, background .15s ease;
     }
-    #bottomNavGrid button:hover {
+    #bottomNavGrid button:hover,
+    #bottomNavGrid a:hover {
       color: var(--dcn-red) !important;
       background: #fff7f7 !important;
     }
@@ -1253,25 +1258,6 @@
     }
     #bottomNavGrid .bottom-nav-icon img {
       filter: saturate(2.4) contrast(1.06);
-    }
-    @media (min-width: 768px) {
-      #bottomNavGrid button > span:last-child::before,
-      #bottomNavGrid a > span:last-child::before {
-        display: inline-block;
-        width: 2.25rem;
-        color: #9ca3af;
-        font-size: .65rem;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: .02em;
-      }
-      #navTemplate > span:last-child::before { content: "01."; }
-      #navAntrean > span:last-child::before { content: "02."; }
-      #navSelesai > span:last-child::before { content: "03."; }
-      #navDokumen > span:last-child::before { content: "04."; }
-      #navPicManagement > span:last-child::before { content: "05."; }
-      #navActivityArchive > span:last-child::before { content: "06."; }
-      #navCashflow > span:last-child::before { content: "07."; }
-      #navHpp > span:last-child::before { content: "08."; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
