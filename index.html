@@ -84,6 +84,18 @@
         opacity: 1;
       }
     }
+
+    function resolveActivityOrderId(reference) {
+      const value = String(reference || '').trim().toLowerCase();
+      if (!value) return '';
+      const directOrder = orders.find(order => String(order.ID_SPK || '').trim().toLowerCase() === value);
+      if (directOrder) return directOrder.ID_SPK;
+      const invoice = getCashflowInvoiceDocuments().find(item =>
+        String(item.Number || '').trim().toLowerCase() === value);
+      const linkedOrder = orders.find(order =>
+        String(order.ID_SPK || '').trim().toLowerCase() === String(invoice?.Related || '').trim().toLowerCase());
+      return linkedOrder?.ID_SPK || '';
+    }
     .animate-slide-up {
       animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
@@ -189,6 +201,44 @@
     #orderListContainer article h3 { letter-spacing: -.02em; font-size: 1.05rem !important; }
     #orderListContainer article [class*="bg-rose-600"] { box-shadow: 0 8px 18px rgba(225,29,72,.18); }
     #orderListContainer article [class*="rounded-full"][class*="border"] { letter-spacing: .01em; }
+    #orderListContainer .template-document-number-control {
+      display: flex;
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: .75rem !important;
+      background: #fff !important;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    #orderListContainer .template-document-number-control:focus-within {
+      border-color: var(--dcn-red) !important;
+      box-shadow: 0 0 0 3px rgba(215,25,32,.1);
+    }
+    #orderListContainer .template-document-number-prefix {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      border-right: 1px solid #cbd5e1 !important;
+      background: #f1f5f9 !important;
+      padding: .75rem;
+      color: #334155 !important;
+      font-size: .875rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    #orderListContainer .template-document-number-control > input {
+      display: block;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      padding: .75rem;
+      box-shadow: none !important;
+      outline: none;
+      color: #1f2937 !important;
+    }
     #detailModal > div,
     #newOrderModal > div {
       border: 1px solid rgba(226,232,240,.85);
@@ -730,13 +780,14 @@
       border-color: #f2c7c9 !important;
     }
     #appShell > header button[aria-label="Keluar"] {
-      color: #fff !important;
-      background: var(--dcn-red) !important;
-      border-color: var(--dcn-red) !important;
+      color: #465064 !important;
+      background: #fff !important;
+      border-color: var(--dcn-border) !important;
     }
     #appShell > header button[aria-label="Keluar"]:hover {
-      color: #fff !important;
-      background: var(--dcn-red-dark) !important;
+      color: var(--dcn-red) !important;
+      background: #fff7f7 !important;
+      border-color: #f2c7c9 !important;
     }
     #headerSearchWrap { max-width: 1100px; }
     #headerSearchWrap input {
@@ -1291,10 +1342,10 @@
             onclick="openPicSettingsModal()"
             class="px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-slate-200 text-xs font-semibold"
           >
-            <span id="picDesktopText">👥 Management</span>
+            <span id="picDesktopText">👥 Manajemen</span>
             <span id="picMobileIcon" class="hidden">👤</span>
           </button>
-          <button onclick="logoutApp()" aria-label="Keluar" class="col-span-1 px-2 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold min-h-11">Keluar</button>
+          <button onclick="logoutApp()" aria-label="Keluar" class="col-span-1 px-2 py-2 rounded-xl text-xs font-bold min-h-11">Keluar</button>
         </div>
       </div>
 
@@ -1384,7 +1435,7 @@
           <span class="bottom-nav-icon"><img src="./calculator.png" alt="" aria-hidden="true"></span><span>Kalkulator HPP</span>
         </button>
         <button id="navPicManagement" onclick="openPicSettingsModal()" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition" data-admin-only="true">
-          <span class="bottom-nav-icon"><img src="./management.png" alt="" aria-hidden="true"></span><span>Management</span>
+          <span class="bottom-nav-icon"><img src="./management.png" alt="" aria-hidden="true"></span><span>Manajemen</span>
         </button>
         <button id="navActivityArchive" onclick="switchTab('activityArchive')" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition" data-admin-only="true">
           <span class="bottom-nav-icon"><img src="./archive.png" alt="" aria-hidden="true"></span><span>Arsip</span>
@@ -2365,6 +2416,8 @@ function doPost(e) {
         : Array.from(root.querySelectorAll?.('input[type="password"]') || []);
       inputs.forEach(input => {
         if (input.parentElement?.dataset.passwordToggleWrapper === 'true') return;
+        const visibleInitially = input.autocomplete === 'new-password';
+        if (visibleInitially) input.type = 'text';
         const wrapper = document.createElement('div');
         wrapper.className = 'relative min-w-0 w-full';
         wrapper.dataset.passwordToggleWrapper = 'true';
@@ -2378,8 +2431,8 @@ function doPost(e) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'password-toggle-button absolute inset-y-0 right-0 z-10 inline-flex w-12 items-center justify-center rounded-r-xl bg-red-600 text-white hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500';
-        button.setAttribute('aria-label', 'Tampilkan password');
-        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', visibleInitially ? 'Sembunyikan password' : 'Tampilkan password');
+        button.setAttribute('aria-pressed', String(visibleInitially));
         if (input.id) button.setAttribute('aria-controls', input.id);
 
         const renderIcon = visible => {
@@ -2387,7 +2440,7 @@ function doPost(e) {
             ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9.5 7 9.5 7a17 17 0 01-3.1 3.9M6.2 6.2C3.8 7.9 2.5 12 2.5 12s3.5 7 9.5 7c1.1 0 2.1-.2 3-.6"/></svg>'
             : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="2.5"/></svg>';
         };
-        renderIcon(false);
+        renderIcon(visibleInitially);
         button.addEventListener('click', () => {
           const visible = input.type === 'password';
           input.type = visible ? 'text' : 'password';
@@ -2677,6 +2730,7 @@ function doPost(e) {
         Username: String(row.username || row.Username || ''),
         Access: String(row.access || row.Access || ''),
         AllowedTypes: row.allowed_types ?? row.AllowedTypes ?? [],
+        IsActive: row.is_active !== false && row.IsActive !== false,
         UpdatedAt: row.updated_at || row.UpdatedAt || ''
       };
     }
@@ -2688,6 +2742,7 @@ function doPost(e) {
         username: normalizeLoginUsername(account.Username),
         access: account.Access,
         allowed_types: normalizePicPermissions(account.AllowedTypes),
+        is_active: account.IsActive !== false,
         updated_at: new Date().toISOString()
       };
     }
@@ -2818,6 +2873,7 @@ function doPost(e) {
     let documentSourceStoragePaths = {};
     let activeTab = 'antrean'; // 'antrean' | 'selesai' | 'keuangan'
     let financeTransactions = [];
+    let financeInvoicePaymentStatuses = new Map();
     let financePeriod = localDateKey().slice(0, 7);
     let financeSubtab = 'incoming';
     let financeExpenseFilter = 'all';
@@ -3037,7 +3093,8 @@ function doPost(e) {
           Role: ['guest', 'tamu'].includes(String(row.Role || '').toLowerCase()) || ['guest', 'tamu'].includes(String(row.Access || '').toLowerCase())
             ? 'guest'
             : normalizePicRole(row.Access || row.Role),
-          AllowedTypes: normalizePicPermissions(row.AllowedTypes)
+          AllowedTypes: normalizePicPermissions(row.AllowedTypes),
+          IsActive: row.IsActive !== false
         };
       }).filter(account => account.Name && account.Username);
       pics = picAccounts.map(account => account.Name);
@@ -3112,7 +3169,11 @@ function doPost(e) {
       }
     ];
     const TEMPLATE_REFERENCE_MATCHES = new WeakMap();
-    const SPK_DIMENSION_FIELDS = new Set(['Ukuran Jadi', 'Ukuran Cetak / Dieline']);
+    const SPK_DIMENSION_FIELDS = new Map([
+      ['Ukuran Jadi', [['length', 'Panjang (cm)'], ['width', 'Lebar (cm)'], ['height', 'Tinggi (cm)']]],
+      ['Ukuran Cetak / Dieline', [['length', 'Panjang (cm)'], ['width', 'Lebar (cm)']]],
+      ['Ukuran Kertas Cetak', [['length', 'Panjang (cm)'], ['width', 'Lebar (cm)']]]
+    ]);
 
     function parseSpkDimensionParts(value) {
       const text = String(value || '').trim();
@@ -3135,7 +3196,7 @@ function doPost(e) {
       const container = document.querySelector(`[data-spk-dimension-field="${id}"]`);
       if (!container) return;
       const parsed = parseSpkDimensionParts(value);
-      ['length', 'width', 'height'].forEach((part, index) => {
+      SPK_DIMENSION_FIELDS.get(label).forEach(([part], index) => {
         const input = container.querySelector(`[data-dimension-part="${part}"]`);
         if (input) input.value = parsed.values[index] || '';
       });
@@ -3146,7 +3207,7 @@ function doPost(e) {
       const id = fieldId('spk', label);
       const container = document.querySelector(`[data-spk-dimension-field="${id}"]`);
       if (!container) return '';
-      const values = ['length', 'width', 'height'].map(part =>
+      const values = SPK_DIMENSION_FIELDS.get(label).map(([part]) =>
         String(container.querySelector(`[data-dimension-part="${part}"]`)?.value || '').trim());
       const lastFilledIndex = values.reduce((last, value, index) => value ? index : last, -1);
       const dimensions = lastFilledIndex >= 0 ? values.slice(0, lastFilledIndex + 1).join(' × ') + ' cm' : '';
@@ -3759,14 +3820,11 @@ function doPost(e) {
       const inputClass = 'w-full p-3 rounded-xl border border-slate-300 text-sm';
       if (key === 'spk' && SPK_DIMENSION_FIELDS.has(label)) {
         const dimension = parseSpkDimensionParts(value);
-        const parts = [
-          ['length', 'Panjang (cm)'],
-          ['width', 'Lebar (cm)'],
-          ['height', 'Tinggi (cm)']
-        ];
+        const parts = SPK_DIMENSION_FIELDS.get(label);
+        const gridColumns = parts.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
         return `<div class="min-w-0" data-spk-dimension-field="${id}" data-legacy-text="${escapeHtml(dimension.legacyText)}">
           <span class="block text-xs font-bold mb-1">${escapeHtml(templateDisplayLabel(label))}</span>
-          <div class="grid grid-cols-3 gap-1.5">${parts.map(([part, partLabel], index) =>
+          <div class="grid ${gridColumns} gap-1.5">${parts.map(([part, partLabel], index) =>
             `<label class="min-w-0 text-[10px] font-semibold text-slate-600">${partLabel}<input type="number" min="0" step="0.01" data-dimension-part="${part}" value="${escapeHtml(dimension.values[index] || '')}" class="mt-1 w-full rounded-xl border border-slate-300 px-2 py-2.5 text-sm" placeholder="cm"></label>`
           ).join('')}</div>
           ${dimension.legacyText ? `<p class="mt-1 text-[10px] text-amber-700">Ukuran lama dipertahankan. Isi ukuran terpisah dalam cm untuk memperbaruinya.</p>` : ''}
@@ -4037,12 +4095,12 @@ function doPost(e) {
           <form id="templateForm" onsubmit="saveTemplateDocument(event)" class="template-form-grid grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div class="template-form-wide">
               <label for="templateEditingNumber" class="block text-xs font-bold mb-1">Nomor Dokumen *</label>
-              <div class="flex min-w-0">
-                <span class="inline-flex shrink-0 items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-100 px-3 py-3 text-sm font-semibold text-slate-700">${escapeHtml(def.prefix)}/</span>
+              <div class="template-document-number-control">
+                <span class="template-document-number-prefix">${escapeHtml(def.prefix)}/</span>
                 <input id="templateEditingNumber" type="text" required value="${escapeHtml(numberSuffix)}"
                   aria-label="Bagian nomor dokumen setelah ${escapeHtml(def.prefix)}/"
                   placeholder="2026/12/001"
-                  class="min-w-0 flex-1 rounded-r-xl border border-slate-300 p-3 text-sm">
+                  class="min-w-0 flex-1 p-3 text-sm">
               </div>
               <p class="mt-1 text-[11px] text-slate-500">Prefix ${escapeHtml(def.prefix)}/ tetap; ubah bagian nomor setelahnya. Nomor harus unik.</p>
             </div>
@@ -4476,10 +4534,22 @@ function doPost(e) {
           renderFilterChips();
           closeTemplateForm();
           showToast(`SPK ${order.ID_SPK} berhasil disimpan dan ditambahkan ke antrean produksi.`, 'success');
+          await recordActivity(existingRecord ? 'document_updated' : 'document_created', {
+            module: 'dokumen',
+            referenceType: 'SPK',
+            referenceId: number,
+            orderId: order.ID_SPK
+          });
           switchTab('keuangan', false);
         } else {
           closeTemplateForm();
           showToast('Dokumen template tersimpan ke Supabase.', 'success');
+          await recordActivity(existingRecord ? 'document_updated' : 'document_created', {
+            module: 'dokumen',
+            referenceType: currentTemplateKey,
+            referenceId: number,
+            orderId: linkedSpk || ''
+          });
           switchTab('keuangan', false);
         }
       } catch (error) {
@@ -4537,6 +4607,12 @@ function doPost(e) {
       closeTemplateDeleteConfirm();
       if (activeTab === 'keuangan') renderFinanceList();
       showToast('Dokumen template dihapus dari Supabase.', 'success');
+      await recordActivity('document_deleted', {
+        module: 'dokumen',
+        referenceType: record.Type,
+        referenceId: record.Number,
+        orderId: getTemplateSpkReference(record.Type, templateDocumentData(record), record.Number) || ''
+      });
     }
 
     function templateDocumentData(doc) {
@@ -4608,7 +4684,9 @@ function doPost(e) {
     function renderTemplateDocumentArchive() {
       if (!canViewTemplateArchive()) return '';
       const search = templateArchiveSearchQuery;
-      const selectedType = selectedTemplateArchiveType;
+      const selectedType = selectedTemplateArchiveType
+        || TEMPLATE_CARD_ORDER.find(type => templateDocuments.some(doc => doc.Type === type))
+        || TEMPLATE_CARD_ORDER[0];
       const selectedLabel = selectedType
         ? TEMPLATE_ARCHIVE_LABELS[selectedType] || TEMPLATE_DEFINITIONS[selectedType].name
         : '';
@@ -4623,7 +4701,7 @@ function doPost(e) {
           <div>
             <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">Arsip Template</p>
             <h2 class="mt-1 text-base font-extrabold text-slate-900">Dokumen Tersimpan</h2>
-            <p class="mt-1 text-xs text-slate-500">Pilih bagian dokumen untuk melihat surat tersimpan.</p>
+            <p class="mt-1 text-xs text-slate-500">Cari dan buka dokumen tersimpan berdasarkan bagian.</p>
           </div>
           <div class="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Bagian dokumen">
             ${TEMPLATE_CARD_ORDER.map(type => {
@@ -4638,11 +4716,11 @@ function doPost(e) {
             }).join('')}
           </div>
           <form onsubmit="searchTemplateArchive(event)" class="flex gap-2">
-            <input id="templateArchiveSearch" type="search" value="${escapeHtml(search)}" ${selectedType ? '' : 'disabled'}
-              placeholder="${selectedType ? 'Cari nomor atau nama...' : 'Pilih bagian dokumen terlebih dahulu'}" aria-label="Cari dokumen tersimpan"
-              class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100 disabled:bg-slate-100 disabled:text-slate-400" />
-            <button type="submit" ${selectedType ? '' : 'disabled'}
-              class="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">Cari</button>
+            <input id="templateArchiveSearch" type="search" value="${escapeHtml(search)}"
+              placeholder="Cari nomor atau nama..." aria-label="Cari dokumen tersimpan"
+              class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100" />
+            <button type="submit"
+              class="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white">Cari</button>
           </form>
           ${selectedType ? `
             <section class="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -5124,7 +5202,9 @@ function doPost(e) {
     }
 
     function renderPicOptions() {
-      const options = pics.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      const options = pics
+        .filter(name => picAccounts.find(account => account.Name === name)?.IsActive !== false)
+        .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
       const selects = [document.getElementById('picSelect'), document.getElementById('inputPic')];
       selects.forEach(select => {
         if (!select) return;
@@ -5137,7 +5217,7 @@ function doPost(e) {
 
     function openPicSettingsModal() {
       if (getCurrentAppRole() !== 'admin') {
-        showToast('Management akun hanya tersedia untuk admin.', 'error');
+        showToast('Manajemen akun hanya tersedia untuk admin.', 'error');
         return;
       }
       switchTab('picSettings');
@@ -5153,23 +5233,21 @@ function doPost(e) {
         return;
       }
       const container = document.getElementById('orderListContainer');
-      document.getElementById('sectionHeading').textContent = 'Management';
-      document.getElementById('orderCounter').textContent = `${picAccounts.length} akun`;
+      document.getElementById('sectionHeading').textContent = 'Manajemen';
+      document.getElementById('orderCounter').textContent = `${centralAccounts.length} akun`;
       container.className = 'px-4 py-4 flex-1 pic-management-workspace min-w-0';
       container.innerHTML = `
         <div class="mx-auto max-w-7xl space-y-4 pb-8">
           <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
               <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">Pengaturan Admin</p>
-              <h2 class="mt-1 text-lg font-extrabold text-slate-900">Management Akun</h2>
+              <h2 class="mt-1 text-lg font-extrabold text-slate-900">Manajemen Akun</h2>
               <p class="mt-1 text-xs text-slate-500">Kelola akun tim dan jenis aksesnya.</p>
             </div>
-            <button type="button" onclick="switchTab('antrean')" class="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800">← Kembali ke Antrean</button>
           </section>
 
           <div class="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
             <div id="picCurrentAccount" class="min-w-0 rounded-xl border border-slate-200 bg-white p-3"></div>
-            <button type="button" onclick="logoutApp()" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">Keluar / Ganti Akun</button>
           </div>
 
           <div id="picAdminControls" class="space-y-4">
@@ -5232,10 +5310,18 @@ function doPost(e) {
             <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
               <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Daftar Akun</h3>
-                  <p class="mt-1 text-xs text-slate-500">Admin mengelola aplikasi; Owner hanya melihat; PIC bekerja sesuai izin; Tamu hanya melihat antrean dan order selesai. Admin dan Owner dikelola pada panel di atas.</p>
+                  <h3 class="text-sm font-extrabold text-slate-900">Semua Akun Terdaftar</h3>
+                  <p class="mt-1 text-xs text-slate-500">Termasuk Admin, Owner, PIC, dan akun nonaktif. Penonaktifan mencegah login tanpa menghapus akun.</p>
                 </div>
-                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">${picAccounts.length} akun</span>
+                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">${centralAccounts.length} akun</span>
+              </div>
+              <div id="allRegisteredAccounts" class="overflow-x-auto"></div>
+            </section>
+
+            <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+              <div class="mb-3">
+                <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Detail Akun PIC</h3>
+                <p class="mt-1 text-xs text-slate-500">Atur nama, username, kata sandi, dan izin fitur akun PIC.</p>
               </div>
               <div id="picSettingsList" class="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2"></div>
             </section>
@@ -5245,6 +5331,117 @@ function doPost(e) {
       applyRoleAccess();
       renderNewPicPermissions();
       renderPicSettingsList();
+      renderRegisteredAccounts();
+    }
+
+    function renderRegisteredAccounts() {
+      const container = document.getElementById('allRegisteredAccounts');
+      if (!container) return;
+      const permissions = allowedTypes => {
+        const labels = {
+          image: 'Foto & produksi',
+          document: 'Dokumen',
+          design: 'Desain',
+          sph: 'SPH',
+          invoice: 'Invoice',
+          po: 'PO',
+          kwitansi: 'Kwitansi',
+          order: 'Order',
+          pdf: 'PDF'
+        };
+        const selected = normalizePicPermissions(allowedTypes).map(type => labels[type] || type);
+        return selected.length ? selected.join(', ') : 'Lihat saja';
+      };
+      if (!centralAccounts.length) {
+        container.innerHTML = '<p class="p-4 text-center text-xs text-slate-500">Belum ada akun terdaftar.</p>';
+        return;
+      }
+      container.innerHTML = `<table class="min-w-[760px] w-full text-left text-xs">
+        <thead><tr>${['Nama', 'Username', 'Role / Hak Akses', 'Status', 'Aksi'].map(label => `<th>${label}</th>`).join('')}</tr></thead>
+        <tbody>${centralAccounts.map(account => {
+          const role = ['admin', 'owner'].includes(account.Role)
+            ? account.Role === 'admin' ? 'Admin · akses penuh' : 'Owner · lihat saja'
+            : `${normalizePicRole(account.Access || account.Role) === 'guest' ? 'Tamu' : 'PIC'} · ${permissions(account.AllowedTypes)}`;
+          const isActive = account.IsActive !== false;
+          const isSelf = normalizeLoginUsername(account.Username) === normalizeLoginUsername(activeLoginAccount?.Username);
+          const activeAdminCount = centralAccounts.filter(item => item.Role === 'admin' && item.IsActive !== false).length;
+          const canDeactivate = !isSelf && (isActive
+            ? account.Role !== 'admin' || activeAdminCount > 1
+            : true);
+          return `<tr class="border-t border-slate-100">
+            <td class="font-bold">${escapeHtml(account.Name || '-')}</td>
+            <td>${escapeHtml(account.Username)}</td>
+            <td>${escapeHtml(role)}</td>
+            <td><span class="rounded-full px-2 py-1 text-[10px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${isActive ? 'Aktif' : 'Nonaktif'}</span></td>
+            <td><div class="flex min-w-max gap-1.5">
+              <button type="button" onclick="editRegisteredAccount(${cashflowHandlerArg(account.Username)})" class="rounded-lg bg-blue-50 px-2.5 py-1.5 font-bold text-blue-700">Edit</button>
+              <button type="button" ${canDeactivate ? '' : 'disabled'} onclick="setRegisteredAccountActive(${cashflowHandlerArg(account.Username)}, ${!isActive})" class="rounded-lg border px-2.5 py-1.5 font-bold ${isActive ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'} disabled:cursor-not-allowed disabled:opacity-50">${isActive ? 'Nonaktifkan' : 'Aktifkan'}</button>
+            </div></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+    }
+
+    function editRegisteredAccount(username) {
+      const account = centralAccounts.find(item =>
+        normalizeLoginUsername(item.Username) === normalizeLoginUsername(username));
+      if (!account) {
+        showToast('Akun tidak ditemukan. Muat ulang data akun.', 'error');
+        return;
+      }
+      const target = account.Role === 'admin'
+        ? document.getElementById('adminAccountUsername')
+        : account.Role === 'owner'
+          ? document.getElementById('ownerAccountUsername')
+          : document.getElementById(`picEdit-${picAccounts.findIndex(item => item.Username === account.Username)}`);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target?.focus({ preventScroll: true });
+    }
+
+    async function setRegisteredAccountActive(username, isActive) {
+      if (getCurrentAppRole() !== 'admin') {
+        showToast('Hanya admin yang dapat mengubah status akun.', 'error');
+        return;
+      }
+      const account = centralAccounts.find(item =>
+        normalizeLoginUsername(item.Username) === normalizeLoginUsername(username));
+      if (!account) {
+        showToast('Akun tidak ditemukan. Muat ulang data akun.', 'error');
+        return;
+      }
+      if (normalizeLoginUsername(account.Username) === normalizeLoginUsername(activeLoginAccount?.Username)) {
+        showToast('Akun yang sedang digunakan tidak dapat dinonaktifkan.', 'error');
+        return;
+      }
+      if (!isActive && account.Role === 'admin'
+        && centralAccounts.filter(item => item.Role === 'admin' && item.IsActive !== false).length <= 1) {
+        showToast('Minimal satu akun Admin harus tetap aktif.', 'error');
+        return;
+      }
+      if (!isActive && !window.confirm(`Nonaktifkan akun ${account.Name || account.Username}? Akun ini tidak dapat login sampai diaktifkan kembali.`)) return;
+      try {
+        const result = await getSupabaseClient().from('app_users')
+          .update({ is_active: isActive, updated_at: new Date().toISOString() })
+          .eq('username', account.Username)
+          .select('username,is_active')
+          .maybeSingle();
+        const saved = checkSupabaseResult(result, 'mengubah status akun');
+        if (!saved) throw new Error('Supabase tidak mengembalikan status akun terbaru.');
+        centralAccounts = centralAccounts.map(item => item.Username === account.Username
+          ? { ...item, IsActive: isActive }
+          : item);
+        picAccounts = picAccounts.map(item => item.Username === account.Username
+          ? { ...item, IsActive: isActive }
+          : item);
+        pics = picAccounts.map(item => item.Name);
+        renderPicOptions();
+        renderPicSettingsList();
+        renderRegisteredAccounts();
+        showToast(`Akun ${account.Name || account.Username} ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.`, 'success');
+      } catch (error) {
+        console.error('Gagal mengubah status akun:', error);
+        showToast(error.message || 'Status akun belum tersimpan di Supabase.', 'error');
+      }
     }
 
     function toggleNewPicForm(forceOpen) {
@@ -5291,7 +5488,7 @@ function doPost(e) {
         <div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
             <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Akun tim</p>
-            <span class="rounded-full ${role === 'guest' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} px-2.5 py-1 text-[11px] font-bold">${role === 'guest' ? 'Tamu' : 'PIC'}</span>
+            <span class="rounded-full ${role === 'guest' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} px-2.5 py-1 text-[11px] font-bold">${role === 'guest' ? 'Tamu' : 'PIC'} · ${account.IsActive === false ? 'Nonaktif' : 'Aktif'}</span>
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="block text-xs font-semibold text-slate-700">Nama Tampilan / Lengkap
@@ -5314,7 +5511,6 @@ function doPost(e) {
           <p id="picRoleDescription-${index}" class="text-xs leading-relaxed text-slate-500">${getPicRoleDescription(role)} Admin dan Owner dikelola terpisah; Owner memiliki akses lihat saja.</p>
           <div class="flex items-center gap-3 border-t border-slate-100 pt-3">
             <button type="button" onclick="updatePicAccount(${index})" class="min-h-10 flex-1 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Simpan Akun</button>
-            <button type="button" onclick="removePic(${index})" class="min-h-10 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">Hapus</button>
           </div>
         </div>
       `}).join('');
@@ -5374,7 +5570,9 @@ function doPost(e) {
         Name: name,
         Username: username,
         Role: role,
-        AllowedTypes: allowedTypes
+        AllowedTypes: allowedTypes,
+        IsActive: currentAccount?.IsActive !== false,
+        PreviousUsername: currentAccount?.Username !== username ? currentAccount?.Username : ''
       };
       if (accountIndex >= 0) nextPicAccounts[accountIndex] = updatedAccount;
       else nextPicAccounts.push(updatedAccount);
@@ -5387,9 +5585,12 @@ function doPost(e) {
         return;
       }
       pics = nextPics;
-      picAccounts = nextPicAccounts;
+      picAccounts = nextPicAccounts.map(account => ({ ...account, PreviousUsername: '' }));
       renderPicOptions();
-      if (activeTab === 'picSettings') renderPicSettingsList();
+      if (activeTab === 'picSettings') {
+        renderPicSettingsList();
+        renderRegisteredAccounts();
+      }
       showToast('Pengaturan akun tersimpan di Supabase.', 'success');
     }
 
@@ -5431,7 +5632,8 @@ function doPost(e) {
         Name: name,
         Username: username,
         Role: role,
-        AllowedTypes: allowedTypes
+        AllowedTypes: allowedTypes,
+        IsActive: true
       }];
       try {
         await saveAccountsToSupabase(nextPicAccounts);
@@ -5447,35 +5649,9 @@ function doPost(e) {
       toggleNewPicForm(false);
       document.getElementById('newPicForm').reset();
       renderPicSettingsList();
-      document.getElementById('orderCounter').textContent = `${picAccounts.length} akun`;
+      renderRegisteredAccounts();
+      document.getElementById('orderCounter').textContent = `${centralAccounts.length} akun`;
       showToast(`Akun ${name} ditambahkan dan tersimpan ke Supabase.`, 'success');
-    }
-
-    async function removePic(index) {
-      if (getCurrentAppRole() !== 'admin') {
-        showToast('Hanya admin yang dapat menghapus akun.', 'error');
-        return;
-      }
-      if (pics.length <= 1) {
-        showToast('Minimal harus ada satu PIC.', 'error');
-        return;
-      }
-      const removed = pics[index];
-      const nextPics = pics.filter((_, picIndex) => picIndex !== index);
-      const nextPicAccounts = picAccounts.filter(account => account.Name !== removed);
-      try {
-        await saveAccountsToSupabase(nextPicAccounts);
-      } catch (error) {
-        console.error('Gagal menghapus akun dari Supabase:', error);
-        showToast(error.message || 'Akun belum terhapus dari Supabase.', 'error');
-        return;
-      }
-      pics = nextPics;
-      picAccounts = nextPicAccounts;
-      savePics();
-      renderPicSettingsList();
-      document.getElementById('orderCounter').textContent = `${picAccounts.length} akun`;
-      showToast(`Akun ${removed} dihapus dari Supabase.`, 'success');
     }
 
     // Memuat data pesanan dari localStorage (atau pakai data awal jika kosong)
@@ -5599,7 +5775,14 @@ function doPost(e) {
     function validateActiveSession() {
       if (localStorage.getItem(STORAGE_KEY_PIN_SESSION) !== 'active') return;
       const username = normalizeLoginUsername(localStorage.getItem('dcn_produksi_current_username_v1'));
-      activeLoginAccount = findLoginAccount(username)
+      const registeredAccount = findLoginAccount(username);
+      if (registeredAccount?.IsActive === false) {
+        clearLocalAuthSession();
+        restorePinSession();
+        showToast('Akun ini telah dinonaktifkan oleh admin.', 'error');
+        return;
+      }
+      activeLoginAccount = registeredAccount
         || (normalizeLoginUsername(appSessionUser?.username) === username
           ? accountFromSessionUser(appSessionUser)
           : null);
@@ -5682,6 +5865,7 @@ function doPost(e) {
       }
       adminAccount = nextAdminAccount;
       document.getElementById('adminAccountPassword').value = '';
+      renderRegisteredAccounts();
       showToast('Akun admin tersimpan di Supabase.', 'success');
     }
 
@@ -5711,7 +5895,8 @@ function doPost(e) {
       const nextOwnerAccount = {
         Name: ownerAccount?.Name || 'Owner',
         Username: username,
-        Role: 'owner'
+        Role: 'owner',
+        PreviousUsername: ownerAccount?.Username !== username ? ownerAccount?.Username : ''
       };
       try {
         await saveAccountsToSupabase(picAccounts, adminAccount, nextOwnerAccount);
@@ -5721,8 +5906,9 @@ function doPost(e) {
         showToast(error.message || 'Akun owner belum tersimpan ke Supabase.', 'error');
         return;
       }
-      ownerAccount = nextOwnerAccount;
+      ownerAccount = { ...nextOwnerAccount, PreviousUsername: '' };
       document.getElementById('ownerAccountPassword').value = '';
+      renderRegisteredAccounts();
       showToast('Akun owner tersimpan di Supabase.', 'success');
     }
 
@@ -6088,12 +6274,12 @@ function doPost(e) {
 
     function formatDateIndo(dateStr) {
       if (!dateStr) return '-';
-      const parts = String(dateStr).split('-');
-      if (parts.length !== 3) return dateStr;
+      const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!match) return String(dateStr);
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      const day = parseInt(parts[2], 10);
-      const month = months[parseInt(parts[1], 10) - 1] || parts[1];
-      return `${day} ${month} ${parts[0]}`;
+      const day = Number(match[3]);
+      const month = months[Number(match[2]) - 1];
+      return month ? `${day} ${month} ${match[1]}` : String(dateStr);
     }
 
     function formatNumber(num) {
@@ -6227,7 +6413,7 @@ function doPost(e) {
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center my-4">
+          <div class="mx-auto my-auto flex min-h-[50vh] w-full max-w-xl flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
             <div class="text-4xl mb-2">${isCompletedTab ? '📂' : '🎉'}</div>
             <h3 class="text-base font-extrabold text-slate-800">
               ${isCompletedTab ? 'Belum ada pesanan selesai' : 'Tidak ada antrean yang cocok'}
@@ -6303,7 +6489,7 @@ function doPost(e) {
               </div>
               <div class="min-w-0 flex-1">
                 <h3 class="text-base font-extrabold leading-snug text-slate-900">${escapeHtml(order.Nama_Klien)}</h3>
-                ${renderPaymentBadge(order.Status_Pembayaran)}
+                ${renderPaymentBadge(getOrderPaymentStatus(order))}
                 <p class="text-xs font-semibold text-slate-600 mt-0.5">
                   ${escapeHtml(order.Jenis_Box)} • <span class="text-emerald-700 font-extrabold">${formatNumber(order.Qty)} Pcs</span>
                 </p>
@@ -6631,6 +6817,34 @@ function doPost(e) {
         .reduce((total, item) => total + Number(item.nominal || 0), 0);
     }
 
+    function getOrderPaymentStatus(order) {
+      const orderId = String(order?.ID_SPK || '').trim().toLowerCase();
+      const client = String(order?.Nama_Klien || '').trim().toLowerCase();
+      if (!orderId && !client) return 'Belum Bayar';
+      const invoices = getCashflowInvoiceDocuments().filter(invoice => {
+        const reference = String(invoice.Related || '').trim().toLowerCase();
+        if (reference === orderId) return true;
+        const referenceMatchesAnotherOrder = reference
+          && orders.some(item => String(item.ID_SPK || '').trim().toLowerCase() === reference);
+        return !referenceMatchesAnotherOrder
+          && client
+          && String(invoice.Client || '').trim().toLowerCase() === client;
+      });
+      if (!invoices.length) return 'Belum Bayar';
+      if (!canAccessTab('cashflow')) {
+        const statuses = invoices.map(invoice =>
+          financeInvoicePaymentStatuses.get(String(invoice.Number || '').trim().toLowerCase())
+        );
+        if (statuses.length && statuses.every(status => status === 'Lunas')) return 'Lunas';
+        if (statuses.some(status => status === 'Lunas' || status === 'DP')) return 'DP Diterima';
+        return 'Belum Bayar';
+      }
+      const total = invoices.reduce((sum, invoice) => sum + Math.max(0, Number(invoice.Total) || 0), 0);
+      const paid = invoices.reduce((sum, invoice) => sum + getCashflowInvoicePayment(invoice.Number), 0);
+      if (total > 0 && paid >= total) return 'Lunas';
+      return paid > 0 ? 'DP Diterima' : 'Belum Bayar';
+    }
+
     function cashflowPeriodRows() {
       return financeTransactions.filter(item => String(item.tanggal || '').slice(0, 7) === financePeriod);
     }
@@ -6649,7 +6863,7 @@ function doPost(e) {
             const statusStyle = status === 'Lunas' ? 'bg-emerald-100 text-emerald-800'
               : status === 'DP' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
             return `<tr class="border-t border-slate-100">
-              <td class="whitespace-nowrap">${escapeHtml(invoice.Date || '-')}</td>
+              <td class="whitespace-nowrap">${escapeHtml(formatDateIndo(invoice.Date))}</td>
               <td class="font-bold">${escapeHtml(invoice.Number)}</td>
               <td>${escapeHtml(invoice.Type)}</td>
               <td>${escapeHtml(invoice.Client || '-')}</td>
@@ -6684,7 +6898,7 @@ function doPost(e) {
       }
       const canEdit = getCurrentAppRole() === 'admin';
       const transactionRows = incoming.map(item => `<tr class="border-t border-slate-100">
-        <td class="whitespace-nowrap">${escapeHtml(item.tanggal || '-')}</td>
+        <td class="whitespace-nowrap">${escapeHtml(formatDateIndo(item.tanggal))}</td>
         <td>${escapeHtml(item.kategori || '-')}</td>
         <td>${escapeHtml(item.keterangan || '-')}</td>
         <td>${escapeHtml(item.ref_no_dokumen || '-')}</td>
@@ -6693,7 +6907,7 @@ function doPost(e) {
         ${canEdit ? `<td class="whitespace-nowrap"><button type="button" onclick="openCashflowPaymentModal('', '${item.id}')" class="rounded-lg bg-amber-100 px-2 py-1.5 text-[10px] font-bold text-amber-900">Edit</button> <button type="button" onclick="deleteCashflowTransaction('${item.id}')" class="rounded-lg bg-rose-100 px-2 py-1.5 text-[10px] font-bold text-rose-800">Hapus</button></td>` : ''}
       </tr>`);
       const receiptRows = legacyReceipts.map(receipt => `<tr class="border-t border-slate-100 bg-amber-50/60">
-        <td class="whitespace-nowrap">${escapeHtml(receipt.Tanggal_Terima_Dana || '-')}</td>
+        <td class="whitespace-nowrap">${escapeHtml(formatDateIndo(receipt.Tanggal_Terima_Dana))}</td>
         <td>Kwitansi (histori dokumen)</td>
         <td>${escapeHtml(receipt.Keterangan || 'Bukti pembayaran tersimpan')}</td>
         <td>${escapeHtml(receipt.Related || receipt.Nomor_Kwitansi || '-')}</td>
@@ -6719,7 +6933,7 @@ function doPost(e) {
         <table class="min-w-[930px] w-full text-left text-xs">
           <thead><tr>${['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Ref SPK/Invoice', 'Metode Bayar', 'Nominal', 'Foto Nota', ...(roleAdmin ? ['Aksi'] : [])].map(label => `<th class="whitespace-nowrap">${label}</th>`).join('')}</tr></thead>
           <tbody>${expenses.map(item => `<tr class="border-t border-slate-100">
-            <td class="whitespace-nowrap">${escapeHtml(item.tanggal || '-')}</td>
+            <td class="whitespace-nowrap">${escapeHtml(formatDateIndo(item.tanggal))}</td>
             <td>${item.jenis_pengeluaran === 'produksi' ? 'Biaya Produksi' : 'Operasional Harian'}</td>
             <td>${escapeHtml(item.kategori || '-')}</td>
             <td>${escapeHtml(item.keterangan || '-')}</td>
@@ -6812,6 +7026,7 @@ function doPost(e) {
         const rows = checkSupabaseResult(result, 'memuat transaksi keuangan') || [];
         if (requestId !== financeTransactionRequest) return;
         financeTransactions = rows;
+        if (activeTab === 'antrean' || activeTab === 'selesai') renderOrderList();
       } catch (error) {
         if (requestId !== financeTransactionRequest) return;
         console.error('Gagal memuat transaksi keuangan:', error);
@@ -6820,6 +7035,7 @@ function doPost(e) {
         if (requestId === financeTransactionRequest) {
           financeTransactionLoading = false;
           if (activeTab === 'cashflow') renderCashflow();
+          else if (activeTab === 'antrean' || activeTab === 'selesai') renderOrderList();
         }
       }
     }
@@ -7017,6 +7233,13 @@ function doPost(e) {
         await loadFinanceTransactions();
         document.getElementById('cashflowModalRoot')?.replaceChildren();
         showToast(existing ? 'Pengeluaran berhasil diperbarui.' : 'Pengeluaran berhasil ditambahkan.', 'success');
+        await recordActivity(existing ? 'transaction_updated' : 'transaction_created', {
+          module: 'keuangan',
+          referenceType: 'pengeluaran',
+          referenceId: saved.id,
+          orderId: resolveActivityOrderId(payload.ref_no_dokumen),
+          details: { nominal: payload.nominal, kategori: payload.kategori }
+        });
       } catch (error) {
         console.error('Gagal menyimpan pengeluaran:', error);
         showToast(`Gagal menyimpan pengeluaran: ${error.message || 'Periksa izin Supabase.'}`, 'error');
@@ -7034,6 +7257,7 @@ function doPost(e) {
     async function deleteCashflowTransaction(id) {
       if (!requireCashflowAdmin('Menghapus transaksi')) return;
       if (!window.confirm('Hapus transaksi ini?')) return;
+      const deletedTransaction = financeTransactions.find(item => item.id === id);
       try {
         const result = await getSupabaseClient().from('keuangan_transaksi')
           .delete().eq('id', id).select('id');
@@ -7042,6 +7266,13 @@ function doPost(e) {
         financeTransactions = financeTransactions.filter(item => item.id !== id);
         renderCashflow();
         showToast('Transaksi berhasil dihapus.', 'success');
+        await recordActivity('transaction_deleted', {
+          module: 'keuangan',
+          referenceType: deletedTransaction?.tipe === 'masuk' ? 'pembayaran' : 'pengeluaran',
+          referenceId: deletedTransaction?.ref_no_dokumen || id,
+          orderId: resolveActivityOrderId(deletedTransaction?.ref_no_dokumen),
+          details: { nominal: deletedTransaction?.nominal || 0 }
+        });
       } catch (error) {
         console.error('Gagal menghapus transaksi keuangan:', error);
         showToast(`Gagal menghapus transaksi: ${error.message || 'Periksa izin Supabase.'}`, 'error');
@@ -7173,6 +7404,13 @@ function doPost(e) {
         await loadFinanceTransactions();
         document.getElementById('cashflowModalRoot')?.replaceChildren();
         showToast(existing ? 'Transaksi kas masuk diperbarui.' : 'Pembayaran berhasil dicatat. Status tagihan diperbarui otomatis.', 'success');
+        await recordActivity(existing ? 'transaction_updated' : 'transaction_created', {
+          module: 'keuangan',
+          referenceType: 'pembayaran',
+          referenceId: saved.id,
+          orderId: resolveActivityOrderId(payload.ref_no_dokumen),
+          details: { nominal: payload.nominal, invoice: payload.ref_no_dokumen || '' }
+        });
       } catch (error) {
         console.error('Gagal mencatat pembayaran:', error);
         showToast(`Gagal mencatat pembayaran: ${error.message || 'Periksa izin Supabase.'}`, 'error');
@@ -7918,6 +8156,7 @@ function doPost(e) {
             <div class="flex flex-col items-start gap-2 sm:items-end">
               <input id="hppMasterFileInput" type="file" accept=".xlsx,.xls" class="hidden" onchange="importHppMasterFile(event)" />
               <label for="hppMasterFileInput" class="flex min-h-11 cursor-pointer items-center rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">⬆ Upload Master Harga (Excel)</label>
+              <button type="button" onclick="downloadHppTemplateExcel()" class="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">↓ Download Template Excel</button>
               <p class="text-[11px] text-slate-500">File disimpan di browser ini; upload ulang di perangkat lain.</p>
             </div>
           </div>
@@ -7986,6 +8225,90 @@ function doPost(e) {
           </div>
         </section>`;
       calculateHpp();
+    }
+
+    function downloadHppTemplateExcel() {
+      if (!window.XLSX) {
+        showToast('Pembuat file Excel belum siap. Muat ulang halaman lalu coba lagi.', 'error');
+        return;
+      }
+      const rows = [];
+      const addInput = (label, value = '') => {
+        const row = rows.length + 1;
+        rows.push([label, value]);
+        return `B${row}`;
+      };
+      const addFormula = (label, formula) => {
+        rows.push([label, { f: formula }]);
+        return `B${rows.length}`;
+      };
+      addInput('Nama Klien', 'Contoh Klien');
+      addInput('Jenis Box', 'Folding Box');
+      const panjang = addInput('Panjang Jadi', 12);
+      const lebar = addInput('Lebar Jadi', 8);
+      const tinggi = addInput('Tinggi Jadi', 3);
+      addInput('Jenis Kertas', 'KRT-001');
+      addInput('Jenis Cetak', 'CET-001');
+      addInput('Finishing Laminasi', 'FIN-001');
+      addInput('Spot UV', '');
+      addInput('Hotprint / Foil', '');
+      addInput('Emboss', '');
+      const waste = addInput('Insheet Waste (%)', 5);
+      const margin = addInput('Markup (%)', 30);
+      addInput('Override Isi per Plano', '');
+      const qtys = [
+        addInput('Qty Tier 1', 1000),
+        addInput('Qty Tier 2', 3000),
+        addInput('Qty Tier 3', 5000)
+      ];
+      const newDie = addInput('Pisau Pond Baru', false);
+      const dieTransport = addInput('Ongkos Jalan Pond', false);
+      const glue = addInput('Lem Rakit', false);
+      const packing = addInput('Packing Wrap', false);
+      const prices = {
+        paper: addInput('Harga Kertas', 1250),
+        print: addInput('Harga Cetak', 450),
+        lamination: addInput('Harga Laminasi', 180),
+        spotUv: addInput('Harga Spot UV', 120),
+        foil: addInput('Harga Foil', 90),
+        emboss: addInput('Harga Emboss', 110),
+        newDie: addInput('Harga Pisau Pond Baru', 250000),
+        transport: addInput('Harga Ongkos Jalan Pond', 50000),
+        glue: addInput('Harga Lem Rakit', 150),
+        packing: addInput('Harga Packing Wrap', 100)
+      };
+      const panjangBentangan = addFormula('Panjang Bentangan', `=${panjang}+2*${tinggi}`);
+      const lebarBentangan = addFormula('Lebar Bentangan', `=${lebar}+2*${tinggi}`);
+      addFormula('Plano Efektif Panjang', '=65');
+      addFormula('Plano Efektif Lebar', '=100');
+      const normal = addFormula('Isi Plano Normal', `=MAX(1,INT(6500/(${panjangBentangan}*${lebarBentangan})))`);
+      const putar = addFormula('Isi Plano Putar', `=MAX(1,INT(6500/(${lebarBentangan}*${panjangBentangan})))`);
+      const isi = addFormula('Isi Dipakai', `=MAX(${normal},${putar})`);
+      qtys.forEach((qty, index) => {
+        const planoBersih = addFormula('Plano Bersih', `=CEILING(${qty}/${isi},1)`);
+        const planoWaste = addFormula('Plano Waste', `=CEILING(${qty}*${waste}/100/${isi},1)`);
+        const totalPlano = addFormula('Total Plano', `=${planoBersih}+${planoWaste}`);
+        const totalHpp = addFormula('Total HPP', `=${totalPlano}*${prices.paper}+${qty}*(${prices.print}+${prices.lamination}+${prices.spotUv}+${prices.foil}+${prices.emboss}+${prices.glue}+${prices.packing})+IF(${newDie},${prices.newDie},0)+IF(${dieTransport},${prices.transport},0)`);
+        addFormula('HPP per Pcs', `=${totalHpp}/${qty}`);
+        const hargaJualTotal = addFormula('Harga Jual Total', `=${totalHpp}*(1+${margin}/100)`);
+        addFormula('Harga Jual per Pcs', `=${hargaJualTotal}/${qty}`);
+        rows.push([`Catatan Tier ${index + 1}`, 'Rumus contoh; sesuaikan dengan proses dan harga DCN.']);
+      });
+      const masterRows = [
+        ['Kode_Item', 'Kategori', 'Nama_Item', 'Spesifikasi_Ukuran', 'Satuan', 'Harga_Satuan_Rp', 'Keterangan'],
+        ['KRT-001', 'Bahan Kertas', 'Ivory 300 gsm', '65 x 100 cm', 'lembar', 1250, 'Contoh harga'],
+        ['CET-001', 'Cetak Offset', 'Cetak 4/0', 'Per pcs', 'pcs', 450, 'Contoh harga'],
+        ['FIN-001', 'Finishing', 'Laminasi Doff', 'Per pcs', 'pcs', 180, 'Contoh harga'],
+        ['FIN-002', 'Finishing Spot UV', 'Spot UV', 'Per pcs', 'pcs', 120, 'Contoh harga'],
+        ['FIN-003', 'Finishing Hot Foil', 'Hot Foil', 'Per pcs', 'pcs', 90, 'Contoh harga'],
+        ['FIN-004', 'Finishing Emboss', 'Emboss', 'Per pcs', 'pcs', 110, 'Contoh harga'],
+        ['PARAM-WASTE', 'Parameter', 'Waste', '5%', '%', 5, 'Contoh parameter'],
+        ['PARAM-MARKUP', 'Parameter', 'Markup', '30%', '%', 30, 'Contoh parameter']
+      ];
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(masterRows), 'Master_HPP');
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), 'Kalkulator_HPP');
+      XLSX.writeFile(workbook, 'Template_HPP_DCN.xlsx');
     }
 
     function selectedHppItem(id) {
@@ -8177,6 +8500,12 @@ function doPost(e) {
       sphRecords.unshift(sph);
       saveFinanceToStorage();
       showToast(`Draft SPH ${sph.Nomor_SPH} tersimpan ke Supabase.`, 'success');
+      await recordActivity('document_created', {
+        module: 'keuangan',
+        referenceType: 'SPH',
+        referenceId: sph.Nomor_SPH,
+        orderId: resolveActivityOrderId(sph.ID_SPK || '')
+      });
     }
 
     // 5. NAVIGASI TAB & FILTER
@@ -8198,6 +8527,20 @@ function doPost(e) {
       const container = document.getElementById('orderListContainer');
       const searchWrap = document.getElementById('headerSearchWrap');
       const showHeaderSearch = ['antrean', 'selesai'].includes(tab);
+      const heading = document.getElementById('sectionHeading');
+      const headings = {
+        antrean: 'Antrean Produksi Aktif',
+        selesai: 'Riwayat Order Selesai',
+        keuangan: 'Dokumen',
+        hpp: 'Kalkulator HPP',
+        picSettings: 'Manajemen',
+        activityArchive: 'Rekap Arsip Aktivitas',
+        cashflow: 'Keuangan',
+        template: currentTemplateKey ? 'Template Dokumen' : 'Pilih Template Dokumen'
+      };
+      if (heading) heading.textContent = headings[tab] || 'DCN PRODUKSI';
+      const orderCounter = document.getElementById('orderCounter');
+      if (orderCounter && tab === 'hpp') orderCounter.textContent = 'Kalkulator';
       if (searchWrap) searchWrap.classList.toggle('hidden', !showHeaderSearch);
       if (!showHeaderSearch) {
         searchQuery = '';
@@ -8221,7 +8564,16 @@ function doPost(e) {
         button.classList.remove('bottom-nav-active');
         button.classList.toggle('hidden', !canAccessTab(navTab, role));
       });
-      const activeNav = tab === 'antrean' ? 'navAntrean' : tab === 'selesai' ? 'navSelesai' : tab === 'template' ? 'navTemplate' : tab === 'hpp' ? 'navHpp' : tab === 'picSettings' ? 'navPicManagement' : tab === 'activityArchive' ? 'navActivityArchive' : tab === 'cashflow' ? 'navCashflow' : 'navDokumen';
+      const activeNav = {
+        antrean: 'navAntrean',
+        selesai: 'navSelesai',
+        template: 'navTemplate',
+        hpp: 'navHpp',
+        picSettings: 'navPicManagement',
+        activityArchive: 'navActivityArchive',
+        cashflow: 'navCashflow',
+        keuangan: 'navDokumen'
+      }[tab];
       const activeButton = document.getElementById(activeNav);
       if (activeButton && !activeButton.classList.contains('hidden')) activeButton.classList.add('bottom-nav-active');
 
@@ -8505,19 +8857,67 @@ function doPost(e) {
         return `${entry.action === 'photo_uploaded' ? 'Foto' : 'Berkas'} diunggah${name ? `: ${name}` : ''}`;
       }
       if (entry.action === 'document_created' || entry.action === 'document_updated') {
-        return `Dokumen ${details.document_number || ''} ${entry.action === 'document_created' ? 'dibuat' : 'diperbarui'}`.trim();
+        return `Dokumen ${details.reference_type || ''} ${details.reference_id || details.document_number || ''} ${entry.action === 'document_created' ? 'dibuat' : 'diperbarui'}`.trim();
+      }
+      if (entry.action === 'document_deleted') {
+        return `Dokumen ${details.reference_type || ''} ${details.reference_id || details.document_number || ''} dihapus`.trim();
+      }
+      if (String(entry.action || '').startsWith('transaction_')) {
+        const action = entry.action === 'transaction_created' ? 'dicatat'
+          : entry.action === 'transaction_updated' ? 'diperbarui' : 'dihapus';
+        return `Transaksi ${details.reference_type || ''} ${details.reference_id || ''} ${action}`.trim();
       }
       return String(entry.action || 'Aktivitas').replace(/_/g, ' ');
     }
 
     function activityLogMarkup(entry) {
       const timestamp = entry.created_at ? new Date(entry.created_at).toLocaleString('id-ID') : '-';
+      const details = entry.details && typeof entry.details === 'object' ? entry.details : {};
+      const reference = [details.module, details.reference_type && details.reference_id
+        ? `${details.reference_type}: ${details.reference_id}`
+        : details.reference_id].filter(Boolean).join(' · ');
       return `
         <article class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
           <p class="font-bold text-slate-800">${escapeHtml(activityLogSummary(entry))}</p>
+          ${reference ? `<p class="mt-1 text-[10px] text-slate-500">${escapeHtml(reference)}</p>` : ''}
           <p class="mt-1 text-[10px] text-slate-500">${escapeHtml(entry.actor_name || entry.actor_username || 'Pengguna')} · ${escapeHtml(entry.actor_role || '-')} · ${escapeHtml(timestamp)}</p>
         </article>
       `;
+    }
+
+    async function recordActivity(action, { module, referenceType = '', referenceId = '', orderId = '', details = {} } = {}) {
+      const actor = activeLoginAccount || accountFromSessionUser(appSessionUser);
+      if (!actor?.Username) {
+        console.error('Aktivitas tidak dicatat karena identitas pengguna sesi tidak tersedia.');
+        showToast('Perubahan tersimpan, tetapi identitas aktivitas tidak tersedia untuk pencatatan.', 'error');
+        return false;
+      }
+      try {
+        const result = await getSupabaseClient()
+          .from('activity_logs')
+          .insert({
+            order_id: orderId || null,
+            action,
+            details: {
+              module,
+              reference_type: referenceType,
+              reference_id: referenceId,
+              ...details
+            },
+            actor_username: actor.Username,
+            actor_name: actor.Name || actor.Username,
+            actor_role: actor.Role || actor.Access || '-'
+          })
+          .select('id')
+          .maybeSingle();
+        const saved = checkSupabaseResult(result, 'mencatat aktivitas');
+        if (!saved) throw new Error('Supabase tidak mengembalikan catatan aktivitas.');
+        return true;
+      } catch (error) {
+        console.error('Gagal mencatat aktivitas:', error);
+        showToast(`Perubahan sudah tersimpan, tetapi aktivitas gagal dicatat: ${error.message || 'Periksa izin Supabase.'}`, 'error');
+        return false;
+      }
     }
 
     async function loadOrderActivityLogs(orderId) {
@@ -8700,6 +9100,12 @@ function doPost(e) {
       closeDeleteOrderConfirm();
       closeDetailModal();
       showToast('Order dihapus dari Supabase.', 'success');
+      await recordActivity('document_deleted', {
+        module: 'produksi',
+        referenceType: 'SPK',
+        referenceId: deletedId,
+        details: { order_id: deletedId }
+      });
     }
 
     async function compressImageFile(file) {
@@ -9347,6 +9753,7 @@ function doPost(e) {
       const order = cloneOrder(currentOrder);
       const nextStage = getNextStage(order.Tahap_Saat_Ini);
       if (!nextStage) return;
+      const previousStage = order.Tahap_Saat_Ini;
 
       const chosenPic = document.getElementById('picSelect').value;
       localStorage.setItem(STORAGE_KEY_LAST_PIC, chosenPic);
@@ -9397,6 +9804,13 @@ function doPost(e) {
       closeDetailModal();
 
       showToast(`✅ ${order.Nama_Klien} tersimpan di tahap: ${nextStage} (${chosenPic})`, 'success');
+      await recordActivity('order_status_changed', {
+        module: 'produksi',
+        referenceType: 'SPK',
+        referenceId: order.ID_SPK,
+        orderId: order.ID_SPK,
+        details: { from_stage: previousStage, to_stage: nextStage, operator: chosenPic }
+      });
     }
 
     async function revertOrderStage() {
@@ -9415,6 +9829,7 @@ function doPost(e) {
 
       const prevStage = getPrevStage(order.Tahap_Saat_Ini);
       if (!prevStage) return;
+      const previousStage = order.Tahap_Saat_Ini;
 
       const chosenPic = document.getElementById('picSelect').value;
       order.Tahap_Saat_Ini = prevStage;
@@ -9438,6 +9853,13 @@ function doPost(e) {
       closeDetailModal();
 
       showToast(`↩ Tahap dikembalikan ke ${prevStage} dan tersimpan di Supabase.`, 'success');
+      await recordActivity('order_status_changed', {
+        module: 'produksi',
+        referenceType: 'SPK',
+        referenceId: order.ID_SPK,
+        orderId: order.ID_SPK,
+        details: { from_stage: previousStage, to_stage: prevStage, operator: chosenPic }
+      });
     }
 
     // 7. MODAL TAMBAH ORDER BARU
@@ -9601,6 +10023,12 @@ function doPost(e) {
         showToast(pdfReference && !canEditOrder
           ? 'PDF SPK berhasil diperbarui di Supabase.'
           : 'Order berhasil diperbarui di Supabase.', 'success');
+        await recordActivity('document_updated', {
+          module: 'produksi',
+          referenceType: 'SPK',
+          referenceId: spkId,
+          orderId: spkId
+        });
         return;
       }
 
@@ -9641,6 +10069,12 @@ function doPost(e) {
       document.getElementById('newOrderForm').reset();
 
       showToast(`📦 Order ${newOrder.Nama_Klien} berhasil disimpan ke Supabase!`, 'success');
+      await recordActivity('document_created', {
+        module: 'produksi',
+        referenceType: 'SPK',
+        referenceId: newOrder.ID_SPK,
+        orderId: newOrder.ID_SPK
+      });
       } catch (error) {
         console.error('Gagal menyimpan order:', error);
         showToast(error.message || 'Order belum tersimpan ke Supabase.', 'error');
@@ -9851,6 +10285,13 @@ function doPost(e) {
       }
       if (!financeDeleteTarget) return;
       const { type, number } = financeDeleteTarget;
+      const deletedRecord = type === 'sph'
+        ? sphRecords.find(item => item.Nomor_SPH === number)
+        : type === 'invoice'
+          ? invoiceRecords.find(item => item.Nomor_Invoice === number)
+          : type === 'po'
+            ? poRecords.find(item => item.Nomor_PO === number)
+            : receiptRecords.find(item => item.Nomor_Kwitansi === number);
       try {
         const result = await getSupabaseClient()
           .from('dokumen')
@@ -9873,6 +10314,12 @@ function doPost(e) {
       closeFinanceDeleteConfirm();
       renderFinanceList();
       showToast('Dokumen keuangan dihapus dari Supabase.', 'success');
+      await recordActivity('document_deleted', {
+        module: 'keuangan',
+        referenceType: type,
+        referenceId: number,
+        orderId: resolveActivityOrderId(deletedRecord?.Related || deletedRecord?.ID_SPK || '')
+      });
     }
 
     function closeDocumentModal(type) {
@@ -10311,6 +10758,12 @@ function doPost(e) {
       documentSourceStoragePaths.sph = '';
       renderFinanceList();
       showToast('SPH tersimpan di Supabase.', 'success');
+      await recordActivity(oldIndex >= 0 ? 'document_updated' : 'document_created', {
+        module: 'keuangan',
+        referenceType: 'SPH',
+        referenceId: number,
+        orderId: order?.ID_SPK || ''
+      });
     }
 
     async function createOrderFromSph(sph, number) {
@@ -10371,10 +10824,8 @@ function doPost(e) {
         Pdf: documentSourceStoragePaths.invoice || '',
         Waktu_Input: getCurrentTimeLabel()
       };
-      const updatedOrder = getOrderWithPaymentStatus(invoice.Related, invoice.Status_Pembayaran);
       try {
         await pushDocumentToSheets('invoice', invoice, editingFinance?.type === 'invoice', {
-          order: updatedOrder,
           originalNumber: editingFinance?.type === 'invoice' ? editingFinance.number : number
         });
       } catch (error) {
@@ -10385,12 +10836,7 @@ function doPost(e) {
       const oldIndex = invoiceRecords.findIndex(item => item.Nomor_Invoice === editingFinance?.number);
       if (editingFinance?.type === 'invoice' && oldIndex >= 0) invoiceRecords[oldIndex] = invoice;
       else invoiceRecords.unshift(invoice);
-      if (updatedOrder) {
-        const orderIndex = orders.findIndex(item => item.ID_SPK === updatedOrder.ID_SPK);
-        if (orderIndex >= 0) Object.assign(orders[orderIndex], updatedOrder);
-      }
       saveFinanceToStorage();
-      if (updatedOrder) saveOrdersToStorage();
       closeDocumentModal('invoice');
       document.getElementById('invoiceForm').reset();
       documentSourceFiles.invoice = '';
@@ -10399,6 +10845,12 @@ function doPost(e) {
       renderFinanceList();
       renderOrderList();
       showToast('Invoice tersimpan di Supabase.', 'success');
+      await recordActivity(oldIndex >= 0 ? 'document_updated' : 'document_created', {
+        module: 'keuangan',
+        referenceType: 'Invoice',
+        referenceId: number,
+        orderId: resolveActivityOrderId(invoice.Related)
+      });
     }
 
     async function savePo(event) {
@@ -10447,6 +10899,12 @@ function doPost(e) {
       documentSourceStoragePaths.po = '';
       renderFinanceList();
       showToast('PO tersimpan di Supabase.', 'success');
+      await recordActivity(oldIndex >= 0 ? 'document_updated' : 'document_created', {
+        module: 'keuangan',
+        referenceType: 'PO',
+        referenceId: number,
+        orderId: resolveActivityOrderId(po.Related)
+      });
     }
 
     async function saveKwitansi(event) {
@@ -10480,14 +10938,8 @@ function doPost(e) {
         Waktu_Input: getCurrentTimeLabel()
       };
 
-      const updatedInvoice = currentInvoice ? { ...currentInvoice, Status_Pembayaran: paymentStatus } : null;
-      const updatedOrder = getOrderWithPaymentStatus(updatedInvoice ? updatedInvoice.Related : related, paymentStatus);
       try {
         await pushDocumentToSheets('kwitansi', receipt, editingFinance?.type === 'kwitansi', {
-          relatedDocuments: updatedInvoice
-            ? [{ documentType: 'invoice', document: updatedInvoice }]
-            : [],
-          order: updatedOrder,
           originalNumber: editingFinance?.type === 'kwitansi' ? editingFinance.number : number
         });
       } catch (error) {
@@ -10498,16 +10950,7 @@ function doPost(e) {
       const oldIndex = receiptRecords.findIndex(item => item.Nomor_Kwitansi === editingFinance?.number);
       if (editingFinance?.type === 'kwitansi' && oldIndex >= 0) receiptRecords[oldIndex] = receipt;
       else receiptRecords.unshift(receipt);
-      if (updatedInvoice) {
-        const invoiceIndex = invoiceRecords.findIndex(item => item.Nomor_Invoice === updatedInvoice.Nomor_Invoice);
-        if (invoiceIndex >= 0) invoiceRecords[invoiceIndex] = updatedInvoice;
-      }
-      if (updatedOrder) {
-        const orderIndex = orders.findIndex(item => item.ID_SPK === updatedOrder.ID_SPK);
-        if (orderIndex >= 0) Object.assign(orders[orderIndex], updatedOrder);
-      }
       saveFinanceToStorage();
-      if (updatedOrder) saveOrdersToStorage();
       closeDocumentModal('kwitansi');
       document.getElementById('kwitansiForm').reset();
       documentSourceFiles.kwitansi = '';
@@ -10516,19 +10959,13 @@ function doPost(e) {
       renderFinanceList();
       renderOrderList();
       showToast(`Kwitansi tersimpan di Supabase. Status pembayaran: ${paymentStatus}.`, 'success');
-    }
-
-    function getOrderWithPaymentStatus(related, status) {
-      const query = String(related || '').toLowerCase();
-      const order = orders.find(item =>
-        String(item.ID_SPK || '').toLowerCase() === query ||
-        String(item.Nama_Klien || '').toLowerCase().includes(query)
-      );
-      if (!order) return null;
-      const updatedOrder = cloneOrder(order);
-      updatedOrder.Status_Pembayaran = status;
-      updatedOrder.Waktu_Update = getCurrentTimeLabel();
-      return updatedOrder;
+      await recordActivity(oldIndex >= 0 ? 'document_updated' : 'document_created', {
+        module: 'keuangan',
+        referenceType: 'Kwitansi',
+        referenceId: number,
+        orderId: resolveActivityOrderId(related),
+        details: { invoice: related, nominal: amount }
+      });
     }
 
     async function pushDocumentToSheets(type, documentData, updateExisting = false, related = {}) {
@@ -10575,6 +11012,8 @@ function doPost(e) {
           Username: nextAdminAccount.Username,
           Access: 'full',
           AllowedTypes: [],
+          IsActive: centralAccounts.find(account => account.Role === 'admin'
+            && normalizeLoginUsername(account.Username) === normalizeLoginUsername(nextAdminAccount.Username))?.IsActive !== false,
           UpdatedAt: new Date().toISOString()
         }] : []),
         ...(nextOwnerAccount ? [{
@@ -10583,6 +11022,9 @@ function doPost(e) {
           Username: nextOwnerAccount.Username,
           Access: 'owner',
           AllowedTypes: [],
+          IsActive: centralAccounts.find(account => account.Role === 'owner'
+            && normalizeLoginUsername(account.Username) === normalizeLoginUsername(nextOwnerAccount.Username))?.IsActive !== false,
+          PreviousUsername: nextOwnerAccount.PreviousUsername || '',
           UpdatedAt: new Date().toISOString()
         }] : []),
         ...nextPicAccounts.map(account => ({
@@ -10593,13 +11035,31 @@ function doPost(e) {
             ? 'guest'
             : normalizePicRole(account.Role) === 'viewer' ? 'view' : 'upload',
           AllowedTypes: normalizePicPermissions(account.AllowedTypes),
+          IsActive: account.IsActive !== false,
+          PreviousUsername: account.PreviousUsername || '',
           UpdatedAt: new Date().toISOString()
         }))
       ];
+      const retainedUsernames = new Set(accounts.map(account => normalizeLoginUsername(account.Username)));
+      centralAccounts.filter(account => account.IsActive === false
+        && !retainedUsernames.has(normalizeLoginUsername(account.Username)))
+        .forEach(account => accounts.push(account));
       const client = getSupabaseClient();
       const existingResult = await client.from('app_users')
-        .select('username,role,name,access,allowed_types,updated_at');
+        .select('username,role,name,access,allowed_types,is_active,updated_at');
       const existing = checkSupabaseResult(existingResult, 'memuat akun');
+      const renamedUsernames = new Set();
+      for (const account of accounts.filter(item => item.PreviousUsername
+        && normalizeLoginUsername(item.PreviousUsername) !== normalizeLoginUsername(item.Username))) {
+        const updateResult = await client.from('app_users')
+          .update(accountToSupabaseRow(account))
+          .eq('username', normalizeLoginUsername(account.PreviousUsername))
+          .select('username')
+          .maybeSingle();
+        const updated = checkSupabaseResult(updateResult, 'memperbarui username akun');
+        if (!updated) throw new Error(`Akun lama ${account.PreviousUsername} tidak ditemukan untuk diperbarui.`);
+        renamedUsernames.add(normalizeLoginUsername(account.PreviousUsername));
+      }
       if (accounts.length) {
         const upsertResult = await client.from('app_users').upsert(
           accounts.map(accountToSupabaseRow),
@@ -10608,27 +11068,18 @@ function doPost(e) {
         checkSupabaseResult(upsertResult, 'menyimpan akun');
       }
       const retained = new Set(accounts.map(account => normalizeLoginUsername(account.Username)));
-      for (const row of existing || []) {
-        const username = String(row.username || '');
-        if (!retained.has(username.toLowerCase()) && String(row.role || '').toLowerCase() !== 'admin') {
-          const deleteResult = await client.from('app_users')
-            .delete()
-            .eq('username', username)
-            .select('username');
-          const deleted = checkSupabaseResult(deleteResult, 'menghapus akun');
-          if (!deleted?.length) throw new Error(`Akun ${username} tidak terhapus dari Supabase.`);
-        }
-      }
+      const preservedRows = (existing || []).filter(row =>
+        !retained.has(normalizeLoginUsername(row.username))
+        && !renamedUsernames.has(normalizeLoginUsername(row.username))
+      );
       applyCentralAccounts(accounts.map(account => ({
         role: account.Role,
         name: account.Name,
         username: account.Username,
         access: account.Access,
-        allowed_types: account.AllowedTypes
-      })).concat((existing || []).filter(row =>
-        String(row.role || '').toLowerCase() === 'admin'
-        && !retained.has(normalizeLoginUsername(row.username))
-      )));
+        allowed_types: account.AllowedTypes,
+        is_active: account.IsActive !== false
+      })).concat(preservedRows));
     }
 
     async function pushTemplateToSheets(
@@ -10759,7 +11210,7 @@ function doPost(e) {
     async function fetchSupabaseAccounts() {
       const result = await getSupabaseClient()
         .from('app_users')
-        .select('id,role,name,username,access,allowed_types,updated_at');
+        .select('id,role,name,username,access,allowed_types,is_active,updated_at');
       return checkSupabaseResult(result, 'memuat akun') || [];
     }
 
@@ -10779,18 +11230,26 @@ function doPost(e) {
       accountsSourceReady = Boolean(appSessionToken && activeLoginAccount);
       try {
         if (notifyUser) showToast('🔄 Menyinkronkan data dengan Supabase...', 'info');
-        const [accountResult, orderResult, documentResult, photoResult] = await Promise.all([
+        const canLoadFinanceTransactions = canAccessTab('cashflow');
+        const [accountResult, orderResult, documentResult, photoResult, transactionResult] = await Promise.all([
           getSupabaseClient()
             .from('app_users')
-            .select('id,role,name,username,access,allowed_types,updated_at'),
+            .select('id,role,name,username,access,allowed_types,is_active,updated_at'),
           getSupabaseClient().from('tracking_produksi').select('*'),
           getSupabaseClient().from('dokumen').select('*'),
-          getSupabaseClient().from('foto_progres').select('*').order('uploaded_at', { ascending: false })
+          getSupabaseClient().from('foto_progres').select('*').order('uploaded_at', { ascending: false }),
+          canLoadFinanceTransactions
+            ? getSupabaseClient().from('keuangan_transaksi').select('*')
+                .order('tanggal', { ascending: false }).order('created_at', { ascending: false })
+            : Promise.resolve(null)
         ]);
         const accounts = checkSupabaseResult(accountResult, 'memuat akun') || [];
         const orderRows = checkSupabaseResult(orderResult, 'memuat tracking produksi') || [];
         const documentRows = checkSupabaseResult(documentResult, 'memuat dokumen') || [];
         progressPhotos = checkSupabaseResult(photoResult, 'memuat foto progres') || [];
+        if (transactionResult) {
+          financeTransactions = checkSupabaseResult(transactionResult, 'memuat transaksi untuk status pembayaran') || [];
+        } else financeTransactions = [];
         if (requestId !== syncRequestSequence) return;
 
         applyCentralAccounts(accounts);
@@ -10814,6 +11273,23 @@ function doPost(e) {
         invoiceRecords = financeRecords.filter(row => row.payload.document_type === 'invoice').map(row => row.payload.record);
         poRecords = financeRecords.filter(row => row.payload.document_type === 'po').map(row => row.payload.record);
         receiptRecords = financeRecords.filter(row => row.payload.document_type === 'kwitansi').map(row => row.payload.record);
+        const invoiceNumbers = [...new Set(invoiceRecords.map(record =>
+          normalizeDocumentNumber(record.Nomor_Invoice || record.Number)
+        ).filter(Boolean))];
+        if (canLoadFinanceTransactions) {
+          financeInvoicePaymentStatuses = new Map();
+        } else if (invoiceNumbers.length) {
+          const paymentStatusResult = await getSupabaseClient().rpc('get_invoice_payment_statuses', {
+            p_invoice_numbers: invoiceNumbers
+          });
+          const paymentStatuses = checkSupabaseResult(paymentStatusResult, 'memuat status pembayaran invoice') || [];
+          financeInvoicePaymentStatuses = new Map(paymentStatuses.map(row => [
+            String(row.invoice_number || '').trim().toLowerCase(),
+            row.status_pembayaran
+          ]));
+        } else {
+          financeInvoicePaymentStatuses = new Map();
+        }
         designRecords = decoded
           .filter(row => row.payload.record_type === 'design_file')
           .map(row => row.payload.record)
