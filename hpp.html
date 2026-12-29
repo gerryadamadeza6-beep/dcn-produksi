@@ -5,32 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kalkulator HPP - Duta Cetak Nusantara</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS Client (opsional, otomatis aktif jika URL & KEY diisi) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      .print-full { width: 100% !important; max-width: 100% !important; grid-column: span 12 / span 12 !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #d4d4d4 !important; break-inside: avoid; }
+      .print-only-header { display: flex !important; }
+    }
+  </style>
 </head>
 <body class="bg-neutral-100 text-neutral-900 font-sans antialiased">
 
   <div class="max-w-7xl mx-auto p-4 md:p-6">
-    <!-- Header -->
-    <div class="bg-black text-white rounded-2xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-4 border-red-600 shadow-sm">
+    <!-- Header Normal -->
+    <div class="no-print bg-black text-white rounded-2xl p-5 mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b-4 border-red-600 shadow-sm">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center shrink-0">
-          <!-- Ikon Merah/Putih Kalkulator -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        <a href="index.html" title="Kembali ke DCN Produksi" class="w-10 h-10 rounded-xl bg-neutral-800 hover:bg-red-600 flex items-center justify-center shrink-0 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
-        </div>
+        </a>
         <div>
           <h1 class="text-xl font-bold tracking-tight">Kalkulator HPP Packaging</h1>
-          <p class="text-xs text-neutral-400">Duta Cetak Nusantara • Auto-Calculate Real-Time</p>
+          <p class="text-xs text-neutral-400">Duta Cetak Nusantara • <span id="syncStatus">Mode Lokal (Browser)</span></p>
         </div>
       </div>
-      <button onclick="resetDefault()" class="text-xs font-semibold bg-neutral-800 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition cursor-pointer">
-        Reset Contoh Excel
-      </button>
+
+      <!-- Tombol Aksi Header -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="simpanPreset()" class="text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 text-white px-3.5 py-2 rounded-lg transition cursor-pointer">
+          Simpan Preset
+        </button>
+        <button onclick="kirimKeSPH()" class="text-xs font-semibold bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-lg transition cursor-pointer">
+          Buat SPH
+        </button>
+        <button onclick="salinWhatsApp()" class="text-xs font-semibold bg-neutral-700 hover:bg-neutral-600 text-white px-3.5 py-2 rounded-lg transition cursor-pointer">
+          Salin WA / SPH
+        </button>
+        <button onclick="window.print()" class="text-xs font-semibold bg-white hover:bg-neutral-200 text-black px-3.5 py-2 rounded-lg transition cursor-pointer">
+          Cetak PDF A4
+        </button>
+        <button onclick="resetKeNol()" class="text-xs font-semibold border border-red-500 text-red-400 hover:bg-red-600 hover:text-white px-3.5 py-2 rounded-lg transition cursor-pointer">
+          Kosongkan (0)
+        </button>
+        <button onclick="resetDefault()" class="text-xs font-semibold border border-neutral-600 hover:bg-neutral-800 text-neutral-200 px-3.5 py-2 rounded-lg transition cursor-pointer">
+          Reset Contoh
+        </button>
+      </div>
+    </div>
+
+    <!-- Header Khusus Saat Print PDF -->
+    <div class="print-only-header hidden justify-between items-end border-b-2 border-black pb-3 mb-5">
+      <div>
+        <h1 class="text-xl font-extrabold text-black tracking-tight">ESTIMASI HPP PRODUKSI (INTERNAL)</h1>
+        <p class="text-xs text-neutral-600">Duta Cetak Nusantara — Custom Box &amp; Packaging</p>
+      </div>
+      <div class="text-right text-xs text-neutral-600">
+        <p>Produk: <strong id="printProdukNama" class="text-black">-</strong></p>
+        <p>Tanggal Cetak: <strong id="printTanggal" class="text-black">-</strong></p>
+      </div>
+    </div>
+
+    <!-- Panel Preset Produk Tersimpan -->
+    <div class="no-print bg-white rounded-2xl p-4 mb-6 shadow-sm border border-neutral-200">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-600 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-black"></span> Riwayat / Preset Produk Tersimpan
+        </h2>
+        <span id="presetSourceLabel" class="text-[11px] text-neutral-400">Otomatis tersimpan (setelah simpan, form kembali ke 0)</span>
+      </div>
+      <div id="listPreset" class="flex flex-wrap gap-2"></div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- KOLOM KIRI: INPUT -->
-      <div class="lg:col-span-7 space-y-5">
+      <div class="no-print lg:col-span-7 space-y-5">
 
         <!-- 1. Produk & Ukuran -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200">
@@ -51,7 +104,7 @@
               <input id="boxL" type="number" step="0.1" value="37.5" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-neutral-600 mb-1">Jumlah Order (Qty Box)</label>
+              <label class="block text-xs font-semibold text-neutral-600 mb-1">Jumlah Order Utama (Qty Box)</label>
               <input id="qty" type="number" step="1" value="10000" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-600" />
             </div>
           </div>
@@ -60,7 +113,7 @@
         <!-- 2. Kertas Plano -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200">
           <h2 class="text-sm font-bold uppercase tracking-wider text-red-600 mb-4 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-red-600"></span> 2. Spesifikasi Kertas Plano
+            <span class="w-2 h-2 rounded-full bg-red-600"></span> 2. Spesifikasi Kertas Plano &amp; Insheet
           </h2>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div>
@@ -79,12 +132,16 @@
               <label class="block text-xs font-semibold text-neutral-600 mb-1">Berat (gsm)</label>
               <input id="gsm" type="number" step="1" value="250" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
             </div>
-            <div class="col-span-2 sm:col-span-2">
+            <div>
               <label class="block text-xs font-semibold text-neutral-600 mb-1">Harga Kertas / Kg (Rp.)</label>
               <div class="relative">
                 <span class="absolute left-3 top-2 text-sm font-semibold text-neutral-500">Rp.</span>
                 <input id="hargaPerKg" type="number" step="100" value="13000" class="w-full border border-neutral-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
               </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-neutral-600 mb-1">Insheet / Waste (Lembar)</label>
+              <input id="insheet" type="number" step="1" value="100" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
             </div>
           </div>
         </div>
@@ -95,7 +152,7 @@
             <span class="w-2 h-2 rounded-full bg-red-600"></span> 3. Mesin Print &amp; Biaya Variabel
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="sm:col-span-2">
+            <div>
               <label class="block text-xs font-semibold text-neutral-600 mb-1">Pilih Mesin Print (per 2.000 helai)</label>
               <select id="mesinPrint" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
                 <option value="375000" selected>SM 74 — Rp. 375.000 / 2.000 helai</option>
@@ -103,8 +160,22 @@
               </select>
             </div>
             <div>
+              <label class="block text-xs font-semibold text-neutral-600 mb-1">Sisi Print / Cetak</label>
+              <select id="sisiPrint" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                <option value="1" selected>1 Sisi (×1)</option>
+                <option value="2">2 Sisi / Bolak-Balik (×2)</option>
+              </select>
+            </div>
+            <div>
               <label class="block text-xs font-semibold text-neutral-600 mb-1">Faktor Laminating</label>
               <input id="faktorLaminating" type="number" step="0.01" value="0.15" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-neutral-600 mb-1">Sisi Laminating</label>
+              <select id="sisiLaminating" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                <option value="1" selected>1 Sisi (×1)</option>
+                <option value="2">2 Sisi / Bolak-Balik (×2)</option>
+              </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-neutral-600 mb-1">Harga Pond / pcs (Rp.)</label>
@@ -127,21 +198,27 @@
                 <input id="tarifOngkir" type="number" step="1000" value="50000" class="w-full border border-neutral-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
               </div>
             </div>
+            <div>
+              <label class="block text-xs font-semibold text-neutral-600 mb-1">Biaya Lem / Gluing / pcs (Rp.)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2 text-sm font-semibold text-neutral-500">Rp.</span>
+                <input id="lemPerPcs" type="number" step="1" value="0" class="w-full border border-neutral-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+            </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-neutral-600 mb-1">Finishing / pcs (Rp.)</label>
               <div class="relative">
                 <span class="absolute left-3 top-2 text-sm font-semibold text-neutral-500">Rp.</span>
                 <input id="finishingPerPcs" type="number" step="1" value="50" class="w-full border border-neutral-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
               </div>
-              <p class="text-[11px] text-neutral-400 mt-1">Isi 0 jika tidak pakai finishing atau untuk menyamakan total dengan sel N24 Excel yang kosong.</p>
             </div>
           </div>
         </div>
 
-        <!-- 4. Biaya Tetap & Margin -->
+        <!-- 4. Biaya Tetap, Margin, Pembulatan & PPN -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-neutral-200">
           <h2 class="text-sm font-bold uppercase tracking-wider text-red-600 mb-4 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-red-600"></span> 4. Biaya Tetap &amp; Target Untung
+            <span class="w-2 h-2 rounded-full bg-red-600"></span> 4. Biaya Tetap, Untung &amp; Pajak
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -165,43 +242,60 @@
                 <input id="design" type="number" step="1000" value="300000" class="w-full border border-neutral-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
               </div>
             </div>
-            <div class="sm:col-span-3">
+
+            <div>
               <label class="block text-xs font-semibold text-neutral-600 mb-1">Margin Keuntungan (%)</label>
               <input id="marginPersen" type="number" step="1" value="40" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm font-bold text-red-600 focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-neutral-600 mb-1">Pembulatan Harga / Pcs</label>
+              <select id="pembulatanPcs" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                <option value="0" selected>Tidak dibulatkan (asli)</option>
+                <option value="50">Ke atas kelipatan Rp. 50</option>
+                <option value="100">Ke atas kelipatan Rp. 100</option>
+              </select>
+            </div>
+
+            <div class="flex items-end pb-1">
+              <label class="flex items-center gap-2 cursor-pointer select-none bg-neutral-50 border border-neutral-300 rounded-lg px-3 py-2 w-full">
+                <input id="pakaiPPN" type="checkbox" class="w-4 h-4 accent-red-600" />
+                <span class="text-xs font-bold text-neutral-800">Tambah PPN 11%</span>
+              </label>
             </div>
           </div>
         </div>
       </div>
 
       <!-- KOLOM KANAN: HASIL & RINGKASAN -->
-      <div class="lg:col-span-5 space-y-5">
-        <!-- Peringatan -->
+      <div class="print-full lg:col-span-5 space-y-5">
         <div id="warningBox" class="hidden bg-red-50 border border-red-400 text-red-700 rounded-xl p-4 text-sm font-semibold">
-          ⚠️ Ukuran box melebihi ukuran kertas plano! Cek kembali Panjang/Lebar.
+          ⚠️ Ukuran box belum diisi atau melebihi ukuran kertas plano! Cek kembali Panjang/Lebar.
         </div>
 
         <!-- Kartu Ringkasan -->
         <div class="grid grid-cols-2 gap-3">
-          <div class="bg-white rounded-2xl p-4 border border-neutral-200 shadow-sm">
+          <div class="print-card bg-white rounded-2xl p-4 border border-neutral-200 shadow-sm">
             <p class="text-[11px] font-semibold uppercase text-neutral-500">Total Modal</p>
             <p id="outTotalModal" class="text-lg font-extrabold text-black mt-1">Rp. 0</p>
           </div>
-          <div class="bg-white rounded-2xl p-4 border border-neutral-200 shadow-sm">
+          <div class="print-card bg-white rounded-2xl p-4 border border-neutral-200 shadow-sm">
             <p class="text-[11px] font-semibold uppercase text-neutral-500">Total Untung (<span id="outMarginLabel">40</span>%)</p>
             <p id="outUntung" class="text-lg font-extrabold text-red-600 mt-1">Rp. 0</p>
           </div>
-          <div class="bg-black text-white rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase text-neutral-400">Harga Jual Total</p>
+          <div class="print-card bg-black text-white rounded-2xl p-4 shadow-sm">
+            <p id="labelHargaJualTotal" class="text-[11px] font-semibold uppercase text-neutral-400">Harga Jual Total</p>
             <p id="outHargaJualTotal" class="text-lg font-extrabold text-white mt-1">Rp. 0</p>
+            <p id="infoPPNTotal" class="hidden text-[10px] text-neutral-400 mt-0.5">Termasuk PPN 11%: Rp. 0</p>
           </div>
-          <div class="bg-red-600 text-white rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase text-red-100">Harga Jual / Pcs</p>
+          <div class="print-card bg-red-600 text-white rounded-2xl p-4 shadow-sm">
+            <p id="labelHargaJualPcs" class="text-[11px] font-semibold uppercase text-red-100">Harga Jual / Pcs</p>
             <p id="outHargaJualPcs" class="text-xl font-extrabold text-white mt-1">Rp. 0</p>
           </div>
         </div>
 
         <!-- Info Teknis Plano -->
-        <div class="bg-white rounded-2xl p-4 border border-neutral-200 shadow-sm">
+        <div class="print-card bg-white rounded-2xl p-4 border border-neutral-200 shadow-sm">
           <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-3">Info Teknis Kertas Plano</h3>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="bg-neutral-50 rounded-xl p-2.5 border border-neutral-200">
@@ -210,9 +304,9 @@
               <p id="outArahPotong" class="text-[10px] text-red-600 font-medium">-</p>
             </div>
             <div class="bg-neutral-50 rounded-xl p-2.5 border border-neutral-200">
-              <p class="text-[10px] text-neutral-500 font-semibold">Kebutuhan</p>
+              <p class="text-[10px] text-neutral-500 font-semibold">Total Kebutuhan</p>
               <p id="outJumlahLembar" class="text-base font-bold text-black">-</p>
-              <p class="text-[10px] text-neutral-500">Lembar</p>
+              <p id="outInsheetInfo" class="text-[10px] text-neutral-500">Lembar</p>
             </div>
             <div class="bg-neutral-50 rounded-xl p-2.5 border border-neutral-200">
               <p class="text-[10px] text-neutral-500 font-semibold">Total Berat</p>
@@ -223,7 +317,7 @@
         </div>
 
         <!-- Tabel Rincian HPP -->
-        <div class="bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden">
+        <div class="print-card bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden">
           <div class="bg-black text-white px-4 py-3 flex justify-between items-center">
             <h3 class="text-xs font-bold uppercase tracking-wider">Rincian HPP</h3>
             <span id="outProdukBadge" class="text-[11px] bg-red-600 px-2 py-0.5 rounded font-semibold">Box Martabak AJAM</span>
@@ -237,9 +331,42 @@
                   <th class="text-right px-4 py-2.5 font-semibold">Harga / pcs</th>
                 </tr>
               </thead>
-              <tbody id="tabelHPP" class="divide-y divide-neutral-100 text-neutral-800">
-                <!-- Diisi otomatis oleh JavaScript -->
-              </tbody>
+              <tbody id="tabelHPP" class="divide-y divide-neutral-100 text-neutral-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Simulasi Harga 3 Tier Qty -->
+        <div class="print-card bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden">
+          <div class="bg-neutral-900 text-white px-4 py-3 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider">Simulasi Banding 3 Tier Qty</h3>
+            <span class="text-[10px] text-neutral-400">Untuk negosiasi klien</span>
+          </div>
+          <div class="no-print grid grid-cols-3 gap-2 p-3 bg-neutral-50 border-b border-neutral-200">
+            <div>
+              <label class="block text-[10px] font-semibold text-neutral-500 mb-0.5">Tier 1 (pcs)</label>
+              <input id="tier1" type="number" step="100" value="1000" class="w-full border border-neutral-300 rounded px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-600" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-neutral-500 mb-0.5">Tier 2 (pcs)</label>
+              <input id="tier2" type="number" step="100" value="3000" class="w-full border border-neutral-300 rounded px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-600" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-neutral-500 mb-0.5">Tier 3 (pcs)</label>
+              <input id="tier3" type="number" step="100" value="5000" class="w-full border border-neutral-300 rounded px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-600" />
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-neutral-100 text-neutral-600 uppercase border-b border-neutral-200">
+                <tr>
+                  <th class="text-left px-3 py-2 font-semibold">Qty Order</th>
+                  <th class="text-right px-3 py-2 font-semibold">Modal / pcs</th>
+                  <th class="text-right px-3 py-2 font-semibold">Harga Jual / pcs</th>
+                  <th class="text-right px-3 py-2 font-semibold">Total Jual</th>
+                </tr>
+              </thead>
+              <tbody id="tabelTier" class="divide-y divide-neutral-100 text-neutral-800"></tbody>
             </table>
           </div>
         </div>
@@ -247,7 +374,33 @@
     </div>
   </div>
 
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 bg-black text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border-l-4 border-red-600 opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    Tersalin!
+  </div>
+
   <script>
+    const SUPABASE_URL = 'https://dyoefikbvfbpdfmqqill.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_HPtMGpikaOW1zYOjWv9Vrg_meZjeTLF';
+    const SUPABASE_TABLE = 'hpp_presets';
+
+    const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const PRESET_KEY = 'dcn_hpp_presets_v1';
+    const FIELD_IDS = [
+      'namaProduk', 'boxP', 'boxL', 'qty', 'planoP', 'planoL',
+      'jenisKertas', 'gsm', 'hargaPerKg', 'insheet', 'mesinPrint', 'sisiPrint',
+      'faktorLaminating', 'sisiLaminating', 'hargaPond', 'upahPotong', 'tarifOngkir',
+      'lemPerPcs', 'finishingPerPcs', 'pisauPond', 'plate', 'design',
+      'marginPersen', 'pembulatanPcs', 'pakaiPPN', 'tier1', 'tier2', 'tier3'
+    ];
+
+    let cachedPresets = [];
+    let lastRingkasanWA = '';
+    let lastSPHParams = null;
+
     const formatRp = (angka) => {
       if (!isFinite(angka)) return 'Rp. 0';
       return 'Rp. ' + Math.round(angka).toLocaleString('id-ID');
@@ -260,8 +413,61 @@
 
     const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
 
+    function showToast(pesan) {
+      const toast = document.getElementById('toast');
+      toast.textContent = pesan;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2400);
+    }
+
+    function hitungUntukQty(targetQty, params) {
+      const jumlahKertasBersih = Math.ceil(targetQty / params.isiPerLembar);
+      const jumlahKertas = jumlahKertasBersih + params.insheet;
+      const totalBeratKg = jumlahKertas / params.lembarPerKg;
+      const biayaKertas = totalBeratKg * params.hargaPerKg;
+
+      // Print dikali jumlah sisi (1 atau 2)
+      const biayaPrintDasar = (jumlahKertas >= 2000) ? (jumlahKertas / 2000) * params.tarifMesin : params.tarifMesin;
+      const biayaPrint = biayaPrintDasar * params.sisiPrint;
+
+      // Laminating dikali jumlah sisi (1 atau 2)
+      const laminatingPerPcs = (params.boxP + 1) * (params.boxL + 1) * params.faktorLaminating * params.sisiLaminating;
+      const totalLaminating = laminatingPerPcs * targetQty;
+
+      const totalPond = params.hargaPond * targetQty;
+      const totalUpahPotong = jumlahKertas * params.upahPotong;
+      const totalOngkir = (params.tarifOngkir / 1000) * targetQty;
+      const totalLem = params.lemPerPcs * targetQty;
+      const totalFinishing = params.finishingPerPcs * targetQty;
+
+      const totalModalVariabel = biayaKertas + biayaPrint + totalLaminating + totalPond + totalUpahPotong + totalOngkir + totalLem + totalFinishing;
+      const totalBiayaTetap = params.pisauPond + params.plate + params.design;
+      const totalModal = totalModalVariabel + totalBiayaTetap;
+
+      const totalUntung = totalModal * (params.marginPersen / 100);
+      const subtotalHargaJual = totalModal + totalUntung;
+
+      const nilaiPPN = params.pakaiPPN ? subtotalHargaJual * 0.11 : 0;
+      let hargaJualTotal = subtotalHargaJual + nilaiPPN;
+      let hargaJualPcs = hargaJualTotal / targetQty;
+
+      if (params.pembulatanPcs > 0) {
+        hargaJualPcs = Math.ceil(hargaJualPcs / params.pembulatanPcs) * params.pembulatanPcs;
+        hargaJualTotal = hargaJualPcs * targetQty;
+      }
+
+      return {
+        jumlahKertas, totalBeratKg, biayaKertas, biayaPrint,
+        laminatingPerPcs, totalLaminating, totalPond, totalUpahPotong,
+        totalOngkir, totalLem, totalFinishing, totalModalVariabel,
+        totalBiayaTetap, totalModal, totalUntung, nilaiPPN,
+        hargaJualTotal, hargaJualPcs
+      };
+    }
+
     function hitungHPP() {
       const namaProduk = document.getElementById('namaProduk').value || '-';
+      const jenisKertas = document.getElementById('jenisKertas').value || '-';
       const boxP = getVal('boxP');
       const boxL = getVal('boxL');
       const qty = Math.max(0, getVal('qty'));
@@ -270,23 +476,32 @@
       const planoL = getVal('planoL');
       const gsm = getVal('gsm');
       const hargaPerKg = getVal('hargaPerKg');
+      const insheet = Math.max(0, getVal('insheet'));
 
       const tarifMesin = getVal('mesinPrint');
+      const sisiPrint = Math.max(1, getVal('sisiPrint'));
       const faktorLaminating = getVal('faktorLaminating');
+      const sisiLaminating = Math.max(1, getVal('sisiLaminating'));
       const hargaPond = getVal('hargaPond');
       const upahPotong = getVal('upahPotong');
       const tarifOngkir = getVal('tarifOngkir');
+      const lemPerPcs = getVal('lemPerPcs');
       const finishingPerPcs = getVal('finishingPerPcs');
 
       const pisauPond = getVal('pisauPond');
       const plate = getVal('plate');
       const design = getVal('design');
       const marginPersen = getVal('marginPersen');
+      const pembulatanPcs = getVal('pembulatanPcs');
+      const pakaiPPN = document.getElementById('pakaiPPN').checked;
 
       document.getElementById('outProdukBadge').textContent = namaProduk;
+      document.getElementById('printProdukNama').textContent = namaProduk;
+      document.getElementById('printTanggal').textContent = new Date().toLocaleDateString('id-ID', {
+        day: '2-digit', month: 'long', year: 'numeric'
+      });
       document.getElementById('outMarginLabel').textContent = marginPersen;
 
-      // Optimasi isi per lembar plano
       const opsi1 = (boxL > 0 && boxP > 0) ? Math.floor(planoP / boxL) * Math.floor(planoL / boxP) : 0;
       const opsi2 = (boxL > 0 && boxP > 0) ? Math.floor(planoL / boxL) * Math.floor(planoP / boxP) : 0;
       const isiPerLembar = Math.max(opsi1, opsi2);
@@ -298,63 +513,69 @@
         document.getElementById('outArahPotong').textContent = '-';
         document.getElementById('outJumlahLembar').textContent = '0';
         document.getElementById('outTotalKg').textContent = '0';
+        document.getElementById('outTotalModal').textContent = 'Rp. 0';
+        document.getElementById('outUntung').textContent = 'Rp. 0';
+        document.getElementById('outHargaJualTotal').textContent = 'Rp. 0';
+        document.getElementById('outHargaJualPcs').textContent = 'Rp. 0';
+        document.getElementById('tabelHPP').innerHTML = '';
+        document.getElementById('tabelTier').innerHTML = '';
+        lastSPHParams = null;
         return;
       } else {
         warningBox.classList.add('hidden');
       }
 
       const arahPotong = opsi1 >= opsi2 ? 'Arah Normal' : 'Putar 90°';
-
-      // Perhitungan Kertas
       const perKgFaktor = (planoP * planoL * gsm) / 20000 / 100;
       const lembarPerKg = 10 / perKgFaktor;
-      const jumlahKertas = Math.ceil(qty / isiPerLembar);
-      const totalBeratKg = jumlahKertas / lembarPerKg;
-      const biayaKertas = totalBeratKg * hargaPerKg;
 
-      // Perhitungan Print
-      const biayaPrint = (jumlahKertas >= 2000) ? (jumlahKertas / 2000) * tarifMesin : tarifMesin;
+      const params = {
+        isiPerLembar, lembarPerKg, boxP, boxL, insheet, hargaPerKg,
+        tarifMesin, sisiPrint, faktorLaminating, sisiLaminating, hargaPond, upahPotong, tarifOngkir,
+        lemPerPcs, finishingPerPcs, pisauPond, plate, design,
+        marginPersen, pembulatanPcs, pakaiPPN
+      };
 
-      // Laminating
-      const laminatingPerPcs = (boxP + 1) * (boxL + 1) * faktorLaminating;
-      const totalLaminating = laminatingPerPcs * qty;
-
-      // Pond, Potong, Ongkir, Finishing
-      const totalPond = hargaPond * qty;
-      const totalUpahPotong = jumlahKertas * upahPotong;
-      const totalOngkir = (tarifOngkir / 1000) * qty;
-      const totalFinishing = finishingPerPcs * qty;
-
-      // Modal Variabel, Tetap, Keseluruhan
-      const totalModalVariabel = biayaKertas + biayaPrint + totalLaminating + totalPond + totalUpahPotong + totalOngkir + totalFinishing;
-      const totalBiayaTetap = pisauPond + plate + design;
-      const totalModal = totalModalVariabel + totalBiayaTetap;
-
-      const totalUntung = totalModal * (marginPersen / 100);
-      const hargaJualTotal = totalModal + totalUntung;
-      const hargaJualPcs = hargaJualTotal / qty;
+      const hasil = hitungUntukQty(qty, params);
+      const hargaPcsText = pembulatanPcs > 0 ? formatRp(hasil.hargaJualPcs) : formatRpDesimal(hasil.hargaJualPcs);
 
       // Update Info Teknis
       document.getElementById('outIsiPerLembar').textContent = isiPerLembar + ' pcs';
       document.getElementById('outArahPotong').textContent = arahPotong;
-      document.getElementById('outJumlahLembar').textContent = jumlahKertas.toLocaleString('id-ID');
-      document.getElementById('outTotalKg').textContent = totalBeratKg.toFixed(2);
+      document.getElementById('outJumlahLembar').textContent = hasil.jumlahKertas.toLocaleString('id-ID');
+      document.getElementById('outInsheetInfo').textContent = insheet > 0 ? `(termasuk +${insheet} insheet)` : 'Lembar';
+      document.getElementById('outTotalKg').textContent = hasil.totalBeratKg.toFixed(2);
 
       // Update Kartu Ringkasan
-      document.getElementById('outTotalModal').textContent = formatRp(totalModal);
-      document.getElementById('outUntung').textContent = formatRp(totalUntung);
-      document.getElementById('outHargaJualTotal').textContent = formatRp(hargaJualTotal);
-      document.getElementById('outHargaJualPcs').textContent = formatRpDesimal(hargaJualPcs);
+      document.getElementById('outTotalModal').textContent = formatRp(hasil.totalModal);
+      document.getElementById('outUntung').textContent = formatRp(hasil.totalUntung);
+      document.getElementById('outHargaJualTotal').textContent = formatRp(hasil.hargaJualTotal);
+      document.getElementById('outHargaJualPcs').textContent = hargaPcsText;
 
-      // Render Tabel
+      const infoPPNEl = document.getElementById('infoPPNTotal');
+      const labelTotalEl = document.getElementById('labelHargaJualTotal');
+      const labelPcsEl = document.getElementById('labelHargaJualPcs');
+      if (pakaiPPN) {
+        infoPPNEl.classList.remove('hidden');
+        infoPPNEl.textContent = `Termasuk PPN 11%: ${formatRp(hasil.nilaiPPN)}`;
+        labelTotalEl.textContent = 'Harga Jual Total (+PPN)';
+        labelPcsEl.textContent = 'Harga Jual / Pcs (+PPN)';
+      } else {
+        infoPPNEl.classList.add('hidden');
+        labelTotalEl.textContent = 'Harga Jual Total';
+        labelPcsEl.textContent = 'Harga Jual / Pcs';
+      }
+
+      // Render Tabel Rincian HPP
       const rows = [
-        { nama: 'Kertas', total: biayaKertas, pcs: biayaKertas / qty },
-        { nama: 'Print / Cetak', total: biayaPrint, pcs: biayaPrint / qty },
-        { nama: 'Laminating', total: totalLaminating, pcs: laminatingPerPcs },
-        { nama: 'Pond', total: totalPond, pcs: totalPond / qty },
-        { nama: 'Upah Potong', total: totalUpahPotong, pcs: totalUpahPotong / qty },
-        { nama: 'Ongkir', total: totalOngkir, pcs: totalOngkir / qty },
-        { nama: 'Finishing', total: totalFinishing, pcs: totalFinishing / qty },
+        { nama: `Kertas (+${insheet} insheet)`, total: hasil.biayaKertas, pcs: hasil.biayaKertas / qty },
+        { nama: `Print / Cetak (${sisiPrint} Sisi)`, total: hasil.biayaPrint, pcs: hasil.biayaPrint / qty },
+        { nama: `Laminating (${sisiLaminating} Sisi)`, total: hasil.totalLaminating, pcs: hasil.laminatingPerPcs },
+        { nama: 'Pond', total: hasil.totalPond, pcs: hasil.totalPond / qty },
+        { nama: 'Upah Potong', total: hasil.totalUpahPotong, pcs: hasil.totalUpahPotong / qty },
+        { nama: 'Ongkir', total: hasil.totalOngkir, pcs: hasil.totalOngkir / qty },
+        { nama: 'Lem / Gluing', total: hasil.totalLem, pcs: lemPerPcs },
+        { nama: 'Finishing', total: hasil.totalFinishing, pcs: hasil.totalFinishing / qty },
       ];
 
       let html = rows.map(r => `
@@ -368,8 +589,8 @@
       html += `
         <tr class="bg-neutral-100 font-bold border-t border-neutral-300">
           <td class="px-4 py-2.5">Subtotal Modal Variabel</td>
-          <td class="px-4 py-2.5 text-right">${formatRp(totalModalVariabel)}</td>
-          <td class="px-4 py-2.5 text-right">${formatRpDesimal(totalModalVariabel / qty)}</td>
+          <td class="px-4 py-2.5 text-right">${formatRp(hasil.totalModalVariabel)}</td>
+          <td class="px-4 py-2.5 text-right">${formatRpDesimal(hasil.totalModalVariabel / qty)}</td>
         </tr>
         <tr>
           <td class="px-4 py-2 text-neutral-600">Pisau Pond (Tetap)</td>
@@ -388,12 +609,205 @@
         </tr>
         <tr class="bg-black text-white font-bold">
           <td class="px-4 py-3">TOTAL MODAL</td>
-          <td class="px-4 py-3 text-right">${formatRp(totalModal)}</td>
-          <td class="px-4 py-3 text-right">${formatRpDesimal(totalModal / qty)}</td>
+          <td class="px-4 py-3 text-right">${formatRp(hasil.totalModal)}</td>
+          <td class="px-4 py-3 text-right">${formatRpDesimal(hasil.totalModal / qty)}</td>
         </tr>
       `;
-
       document.getElementById('tabelHPP').innerHTML = html;
+
+      // Render Simulasi 3 Tier Qty
+      const tiers = [getVal('tier1'), getVal('tier2'), getVal('tier3')].filter(t => t > 0);
+      document.getElementById('tabelTier').innerHTML = tiers.map(tQty => {
+        const th = hitungUntukQty(tQty, params);
+        const thPcs = pembulatanPcs > 0 ? formatRp(th.hargaJualPcs) : formatRpDesimal(th.hargaJualPcs);
+        return `
+          <tr class="hover:bg-neutral-50">
+            <td class="px-3 py-2.5 font-bold text-black">${tQty.toLocaleString('id-ID')} pcs</td>
+            <td class="px-3 py-2.5 text-right text-neutral-500">${formatRpDesimal(th.totalModal / tQty)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-red-600">${thPcs}</td>
+            <td class="px-3 py-2.5 text-right font-semibold">${formatRp(th.hargaJualTotal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Teks WA / SPH
+      const labelPPN = pakaiPPN ? 'Sudah termasuk PPN 11%' : 'Belum termasuk PPN';
+      lastRingkasanWA = [
+        `*ESTIMASI PENAWARAN — DUTA CETAK NUSANTARA*`,
+        `Produk: *${namaProduk}*`,
+        `Ukuran 2D: ${boxP} x ${boxL} cm`,
+        `Bahan: ${jenisKertas} ${gsm} gsm`,
+        `Cetak / Laminating: ${sisiPrint} Sisi / ${sisiLaminating} Sisi`,
+        `Jumlah Order: *${qty.toLocaleString('id-ID')} pcs*`,
+        `Harga / pcs: *${hargaPcsText}*`,
+        `Total Estimasi: *${formatRp(hasil.hargaJualTotal)}*`,
+        `Catatan: ${labelPPN}.`
+      ].join('\n');
+
+      // Parameter URL untuk tombol "Buat SPH"
+      lastSPHParams = new URLSearchParams({
+        action: 'sph',
+        nama: namaProduk,
+        ukuran: `${boxP} x ${boxL} cm`,
+        bahan: `${jenisKertas} ${gsm} gsm`,
+        qty: String(qty),
+        harga_pcs: String(Math.round(hasil.hargaJualPcs)),
+        total: String(Math.round(hasil.hargaJualTotal)),
+        ppn: pakaiPPN ? '1' : '0'
+      });
+    }
+
+    function kirimKeSPH() {
+      if (!lastSPHParams) return showToast('Isi data HPP dulu sebelum buat SPH!');
+      window.location.href = `index.html?${lastSPHParams.toString()}`;
+    }
+
+    function salinWhatsApp() {
+      if (!lastRingkasanWA) return showToast('Lengkapi data terlebih dahulu!');
+      navigator.clipboard.writeText(lastRingkasanWA).then(() => {
+        showToast('Ringkasan WA / SPH berhasil disalin!');
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = lastRingkasanWA;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Ringkasan WA / SPH berhasil disalin!');
+      });
+    }
+
+    async function loadPresets() {
+      if (sb) {
+        const { data, error } = await sb
+          .from(SUPABASE_TABLE)
+          .select('id, nama, data, created_at')
+          .order('created_at', { ascending: false })
+          .limit(20);
+        if (!error && Array.isArray(data)) {
+          cachedPresets = data;
+          document.getElementById('syncStatus').textContent = 'Tersinkron ke Supabase';
+          renderPresets();
+          return;
+        }
+      }
+      try {
+        cachedPresets = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]');
+      } catch {
+        cachedPresets = [];
+      }
+      document.getElementById('syncStatus').textContent = 'Mode Lokal (Browser)';
+      renderPresets();
+    }
+
+    async function simpanPreset() {
+      const nama = (document.getElementById('namaProduk').value || '').trim();
+      if (!nama) return showToast('Isi Nama Produk dulu sebelum menyimpan!');
+
+      const data = {};
+      FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        data[id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+
+      if (sb) {
+        const { error } = await sb.from(SUPABASE_TABLE).upsert(
+          { nama, data },
+          { onConflict: 'nama' }
+        );
+        if (error) {
+          showToast('Gagal simpan ke Supabase: ' + error.message);
+          return;
+        }
+      } else {
+        const list = cachedPresets.filter(item => (item.nama || '').toLowerCase() !== nama.toLowerCase());
+        list.unshift({ nama, data, created_at: new Date().toISOString() });
+        cachedPresets = list.slice(0, 15);
+        localStorage.setItem(PRESET_KEY, JSON.stringify(cachedPresets));
+      }
+
+      await loadPresets();
+      resetKeNol();
+      showToast(`Preset "${nama}" disimpan & form direset ke 0!`);
+    }
+
+    function pakaiPreset(index) {
+      const item = cachedPresets[index];
+      if (!item || !item.data) return;
+
+      FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (item.data[id] !== undefined) {
+          if (el.type === 'checkbox') el.checked = Boolean(item.data[id]);
+          else el.value = item.data[id];
+        }
+      });
+      hitungHPP();
+      showToast(`Preset "${item.nama}" dimuat!`);
+    }
+
+    async function hapusPreset(index, event) {
+      event.stopPropagation();
+      const item = cachedPresets[index];
+      if (!item) return;
+
+      if (sb && item.id) {
+        const { error } = await sb.from(SUPABASE_TABLE).delete().eq('id', item.id);
+        if (error) return showToast('Gagal hapus: ' + error.message);
+      } else {
+        cachedPresets.splice(index, 1);
+        localStorage.setItem(PRESET_KEY, JSON.stringify(cachedPresets));
+      }
+
+      await loadPresets();
+      showToast(`Preset "${item.nama}" dihapus.`);
+    }
+
+    function renderPresets() {
+      const container = document.getElementById('listPreset');
+      if (cachedPresets.length === 0) {
+        container.innerHTML = `<p class="text-xs text-neutral-400 italic">Belum ada preset tersimpan. Klik <strong>"Simpan Preset"</strong> untuk menyimpan spesifikasi produk ini.</p>`;
+        return;
+      }
+
+      container.innerHTML = cachedPresets.map((item, idx) => `
+        <div onclick="pakaiPreset(${idx})" class="group flex items-center gap-2 bg-neutral-100 hover:bg-red-50 border border-neutral-300 hover:border-red-400 rounded-lg px-3 py-1.5 cursor-pointer transition">
+          <span class="text-xs font-semibold text-neutral-800 group-hover:text-red-700">${item.nama}</span>
+          <span class="text-[10px] text-neutral-400">(${item.data?.qty || 0} pcs)</span>
+          <button onclick="hapusPreset(${idx}, event)" title="Hapus preset" class="text-neutral-400 hover:text-red-600 text-xs font-bold ml-1 px-1">×</button>
+        </div>
+      `).join('');
+    }
+
+    function resetKeNol() {
+      document.getElementById('namaProduk').value = '';
+      document.getElementById('boxP').value = 0;
+      document.getElementById('boxL').value = 0;
+      document.getElementById('qty').value = 0;
+      document.getElementById('planoP').value = 0;
+      document.getElementById('planoL').value = 0;
+      document.getElementById('jenisKertas').value = '';
+      document.getElementById('gsm').value = 0;
+      document.getElementById('hargaPerKg').value = 0;
+      document.getElementById('insheet').value = 0;
+      document.getElementById('sisiPrint').value = '1';
+      document.getElementById('faktorLaminating').value = 0;
+      document.getElementById('sisiLaminating').value = '1';
+      document.getElementById('hargaPond').value = 0;
+      document.getElementById('upahPotong').value = 0;
+      document.getElementById('tarifOngkir').value = 0;
+      document.getElementById('lemPerPcs').value = 0;
+      document.getElementById('finishingPerPcs').value = 0;
+      document.getElementById('pisauPond').value = 0;
+      document.getElementById('plate').value = 0;
+      document.getElementById('design').value = 0;
+      document.getElementById('marginPersen').value = 0;
+      document.getElementById('pembulatanPcs').value = '0';
+      document.getElementById('pakaiPPN').checked = false;
+      document.getElementById('tier1').value = 0;
+      document.getElementById('tier2').value = 0;
+      document.getElementById('tier3').value = 0;
+      hitungHPP();
     }
 
     function resetDefault() {
@@ -406,26 +820,34 @@
       document.getElementById('jenisKertas').value = 'Ivory';
       document.getElementById('gsm').value = 250;
       document.getElementById('hargaPerKg').value = 13000;
+      document.getElementById('insheet').value = 100;
       document.getElementById('mesinPrint').value = '375000';
+      document.getElementById('sisiPrint').value = '1';
       document.getElementById('faktorLaminating').value = 0.15;
+      document.getElementById('sisiLaminating').value = '1';
       document.getElementById('hargaPond').value = 50;
       document.getElementById('upahPotong').value = 50;
       document.getElementById('tarifOngkir').value = 50000;
+      document.getElementById('lemPerPcs').value = 0;
       document.getElementById('finishingPerPcs').value = 50;
       document.getElementById('pisauPond').value = 300000;
       document.getElementById('plate').value = 300000;
       document.getElementById('design').value = 300000;
       document.getElementById('marginPersen').value = 40;
+      document.getElementById('pembulatanPcs').value = '0';
+      document.getElementById('pakaiPPN').checked = false;
+      document.getElementById('tier1').value = 1000;
+      document.getElementById('tier2').value = 3000;
+      document.getElementById('tier3').value = 5000;
       hitungHPP();
     }
 
-    // Jalankan otomatis setiap ada perubahan input
     document.querySelectorAll('input, select').forEach(el => {
       el.addEventListener('input', hitungHPP);
       el.addEventListener('change', hitungHPP);
     });
 
-    // Hitung pertama kali saat halaman dibuka
+    loadPresets();
     hitungHPP();
   </script>
 </body>

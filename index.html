@@ -5836,105 +5836,54 @@ function doPost(e) {
       container.className = 'px-4 py-4 flex-1 pic-management-workspace min-w-0';
       container.innerHTML = `
         <div class="mx-auto max-w-7xl space-y-4 pb-8">
-          <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0">
-              <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">Pengaturan Admin</p>
-              <h2 class="mt-1 text-lg font-extrabold text-slate-900">Manajemen Akun</h2>
-              <p class="mt-1 text-xs text-slate-500">Kelola akun tim dan jenis aksesnya.</p>
+          <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-red-700">Pengaturan Admin</p>
+              <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-slate-950">Manajemen Akun</h2>
+              <p class="mt-1 text-sm text-slate-500">Kelola pengguna, peran, hak akses, dan status akun dari satu tempat.</p>
             </div>
+            <button type="button" onclick="openAccountModal('add')" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-red-700">
+              <span aria-hidden="true">＋</span> Tambah Akun
+            </button>
+          </header>
+
+          <section id="accountStatsBar" class="grid grid-cols-2 gap-3 lg:grid-cols-4"></section>
+
+          <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div class="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Akun Terdaftar</h3>
+                <p class="mt-0.5 text-xs text-slate-500">Admin, Owner, PIC, dan akun nonaktif.</p>
+              </div>
+              <div class="flex flex-col gap-2 sm:flex-row">
+                <label class="relative block">
+                  <span class="sr-only">Cari akun</span>
+                  <input id="accountSearch" type="search" oninput="renderRegisteredAccounts()" placeholder="Cari nama atau username..." class="h-10 w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-slate-500 focus:bg-white sm:w-64" />
+                  <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
+                </label>
+                <select id="accountRoleFilter" onchange="renderRegisteredAccounts()" class="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-slate-500">
+                  <option value="all">Semua Role</option>
+                  <option value="admin">Admin</option>
+                  <option value="owner">Owner</option>
+                  <option value="pic">PIC</option>
+                </select>
+              </div>
+            </div>
+            <div id="allRegisteredAccounts" class="overflow-x-auto"></div>
           </section>
-
-          <div class="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
-            <div id="picCurrentAccount" class="min-w-0 rounded-xl border border-slate-200 bg-white p-3"></div>
-          </div>
-
-          <div id="picAdminControls" class="space-y-4">
-            <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
-              <section class="min-w-0 rounded-2xl border border-red-200 bg-red-50/70 p-4">
-                <h3 class="text-sm font-extrabold text-red-800">Akun Admin</h3>
-                <p class="mt-1 text-xs text-slate-600">Atur username dan password admin. Kosongkan password jika tidak ingin mengubahnya.</p>
-                <div class="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label class="min-w-0 text-xs font-semibold text-slate-700">Username
-                    <input id="adminAccountUsername" aria-label="Username admin" placeholder="Username admin" readonly class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-100 p-2.5 text-sm" />
-                  </label>
-                  <label class="min-w-0 text-xs font-semibold text-slate-700">Password baru
-                    <input id="adminAccountPassword" type="password" autocomplete="new-password" minlength="6" maxlength="256" aria-label="Password baru admin" placeholder="Password baru (opsional)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
-                  </label>
-                </div>
-                <button type="button" onclick="saveAdminAccount()" class="mt-3 w-full rounded-lg bg-red-600 py-2.5 text-xs font-bold text-white hover:bg-red-700">Simpan Akun Admin</button>
-              </section>
-
-              <section class="min-w-0 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-                <h3 class="text-sm font-extrabold text-amber-800">Akun Owner</h3>
-                <p class="mt-1 text-xs text-slate-600">Akun Owner memiliki akses lihat saja untuk memantau antrean, order selesai, dan keuangan. Password baru bersifat opsional.</p>
-                <div class="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label class="min-w-0 text-xs font-semibold text-slate-700">Username
-                    <input id="ownerAccountUsername" aria-label="Username owner" placeholder="Username owner" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
-                  </label>
-                  <label class="min-w-0 text-xs font-semibold text-slate-700">Password baru
-                    <input id="ownerAccountPassword" type="password" autocomplete="new-password" minlength="6" maxlength="256" aria-label="Password baru owner" placeholder="Password baru (opsional)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
-                  </label>
-                </div>
-                <button type="button" onclick="saveOwnerAccount()" class="mt-3 w-full rounded-lg bg-amber-600 py-2.5 text-xs font-bold text-white hover:bg-amber-700">Simpan Akun Owner</button>
-              </section>
-
-              <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
-                <h3 class="text-sm font-extrabold text-slate-900">Tambah Akun</h3>
-                <p class="mt-1 text-xs text-slate-500">Admin membuat username dan password awal. Kata sandi hanya disimpan sebagai hash.</p>
-                <button type="button" onclick="toggleNewPicForm()" class="mt-3 w-full rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700">＋ Tambah Akun</button>
-                <form id="newPicForm" onsubmit="addPic(event)" class="hidden mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                  <div class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-                    <input id="picNameInput" type="text" required placeholder="Nama" class="min-w-0 rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
-                    <input id="picUsernameInputNew" type="text" required placeholder="Username" class="min-w-0 rounded-lg border border-slate-300 bg-white p-2.5 text-sm" />
-                    <input id="picPasswordInputNew" type="password" autocomplete="new-password" minlength="6" maxlength="256" required placeholder="Password awal (min. 6 karakter)" class="min-w-0 rounded-lg border border-slate-300 bg-white p-2.5 text-sm sm:col-span-2" />
-                  </div>
-                  <label class="block text-xs font-bold text-slate-700">Hak Akses
-                    <select id="picRoleNew" onchange="toggleNewPicPermissionInputs()" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
-                      <option value="editor">PIC - Editor</option>
-                      <option value="viewer">PIC - Lihat saja</option>
-                      <option value="guest">Tamu - Lihat saja</option>
-                    </select>
-                  </label>
-                  <div id="newPicPermissions" class="grid min-w-0 grid-cols-1 gap-1 text-[11px] sm:grid-cols-3"></div>
-                  <p class="text-[11px] text-slate-500">PIC Editor mengikuti izin yang dicentang; PIC dengan akses lihat saja dan Tamu hanya dapat melihat. Akun Admin dan Owner dikelola terpisah; Owner memiliki akses lihat saja.</p>
-                  <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button type="button" onclick="toggleNewPicForm(false)" class="rounded-xl bg-slate-200 py-2.5 text-sm font-bold text-slate-700">Batal</button>
-                    <button type="submit" class="rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white">Simpan Akun</button>
-                  </div>
-                </form>
-              </section>
-            </div>
-
-            <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-              <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Semua Akun Terdaftar</h3>
-                  <p class="mt-1 text-xs text-slate-500">Termasuk Admin, Owner, PIC, dan akun nonaktif. Penonaktifan mencegah login tanpa menghapus akun.</p>
-                </div>
-                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">${centralAccounts.length} akun</span>
-              </div>
-              <div id="allRegisteredAccounts" class="overflow-x-auto"></div>
-            </section>
-
-            <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-              <div class="mb-3">
-                <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Detail Akun PIC</h3>
-                <p class="mt-1 text-xs text-slate-500">Atur nama, username, kata sandi, dan izin fitur akun PIC.</p>
-              </div>
-              <div id="picSettingsList" class="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2"></div>
-            </section>
-          </div>
+          <div id="accountModalRoot"></div>
         </div>
       `;
       applyRoleAccess();
-      renderNewPicPermissions();
-      renderPicSettingsList();
+      renderAccountStats();
       renderRegisteredAccounts();
     }
 
     function renderRegisteredAccounts() {
       const container = document.getElementById('allRegisteredAccounts');
       if (!container) return;
+      const search = String(document.getElementById('accountSearch')?.value || '').trim().toLowerCase();
+      const roleFilter = document.getElementById('accountRoleFilter')?.value || 'all';
       const permissions = allowedTypes => {
         const labels = {
           image: 'Foto & produksi',
@@ -5950,30 +5899,53 @@ function doPost(e) {
         const selected = normalizePicPermissions(allowedTypes).map(type => labels[type] || type);
         return selected.length ? selected.join(', ') : 'Lihat saja';
       };
-      if (!centralAccounts.length) {
-        container.innerHTML = '<p class="p-4 text-center text-xs text-slate-500">Belum ada akun terdaftar.</p>';
+      const visibleAccounts = centralAccounts.filter(account => {
+        const role = account.Role || account.Access || '';
+        const matchesRole = roleFilter === 'all'
+          || (roleFilter === 'pic' && !['admin', 'owner'].includes(role))
+          || role === roleFilter;
+        const haystack = `${account.Name || ''} ${account.Username || ''}`.toLowerCase();
+        return matchesRole && (!search || haystack.includes(search));
+      });
+      if (!visibleAccounts.length) {
+        container.innerHTML = '<div class="p-10 text-center"><p class="text-sm font-semibold text-slate-700">Akun tidak ditemukan</p><p class="mt-1 text-xs text-slate-500">Ubah kata pencarian atau filter role.</p></div>';
         return;
       }
-      container.innerHTML = `<table class="min-w-[760px] w-full text-left text-xs">
-        <thead><tr>${['Nama', 'Username', 'Role / Hak Akses', 'Status', 'Aksi'].map(label => `<th>${label}</th>`).join('')}</tr></thead>
-        <tbody>${centralAccounts.map(account => {
-          const role = ['admin', 'owner'].includes(account.Role)
-            ? account.Role === 'admin' ? 'Admin · akses penuh' : 'Owner · lihat saja'
-            : `${normalizePicRole(account.Access || account.Role) === 'guest' ? 'Tamu' : 'PIC'} · ${permissions(account.AllowedTypes)}`;
+      container.innerHTML = `<table class="min-w-[820px] w-full text-left text-sm">
+        <thead class="bg-slate-50 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+          <tr>${['Pengguna', 'Role & Hak Akses', 'Status', 'Aksi'].map(label => `<th class="px-5 py-3">${label}</th>`).join('')}</tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">${visibleAccounts.map(account => {
+          const roleValue = normalizePicRole(account.Access || account.Role);
+          const roleLabel = account.Role === 'admin'
+            ? 'Admin · akses penuh'
+            : account.Role === 'owner'
+              ? 'Owner · lihat saja'
+              : `${roleValue === 'guest' ? 'Tamu' : 'PIC'} · ${permissions(account.AllowedTypes)}`;
           const isActive = account.IsActive !== false;
           const isSelf = normalizeLoginUsername(account.Username) === normalizeLoginUsername(activeLoginAccount?.Username);
           const activeAdminCount = centralAccounts.filter(item => item.Role === 'admin' && item.IsActive !== false).length;
           const canDeactivate = !isSelf && (isActive
             ? account.Role !== 'admin' || activeAdminCount > 1
             : true);
-          return `<tr class="border-t border-slate-100">
-            <td class="font-bold">${escapeHtml(account.Name || '-')}</td>
-            <td>${escapeHtml(account.Username)}</td>
-            <td>${escapeHtml(role)}</td>
-            <td><span class="rounded-full px-2 py-1 text-[10px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${isActive ? 'Aktif' : 'Nonaktif'}</span></td>
-            <td><div class="flex min-w-max gap-1.5">
-              <button type="button" onclick="editRegisteredAccount(${cashflowHandlerArg(account.Username)})" class="rounded-lg bg-blue-50 px-2.5 py-1.5 font-bold text-blue-700">Edit</button>
-              <button type="button" ${canDeactivate ? '' : 'disabled'} onclick="setRegisteredAccountActive(${cashflowHandlerArg(account.Username)}, ${!isActive})" class="rounded-lg border px-2.5 py-1.5 font-bold ${isActive ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'} disabled:cursor-not-allowed disabled:opacity-50">${isActive ? 'Nonaktifkan' : 'Aktifkan'}</button>
+          const initials = String(account.Name || account.Username || '?').trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0).toUpperCase()).join('');
+          const roleClass = account.Role === 'admin'
+            ? 'bg-red-50 text-red-700'
+            : account.Role === 'owner'
+              ? 'bg-slate-800 text-white'
+              : 'bg-slate-100 text-slate-700';
+          return `<tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${account.Role === 'admin' ? 'bg-red-600' : 'bg-slate-900'} text-xs font-extrabold text-white">${escapeHtml(initials)}</span>
+                <div class="min-w-0"><p class="font-bold text-slate-900">${escapeHtml(account.Name || '-')}</p><p class="mt-0.5 text-xs text-slate-500">@${escapeHtml(account.Username)}</p></div>
+              </div>
+            </td>
+            <td class="px-5 py-4"><span class="inline-flex max-w-[320px] rounded-full px-2.5 py-1 text-[11px] font-bold ${roleClass}">${escapeHtml(roleLabel)}</span></td>
+            <td class="px-5 py-4"><span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}"><span class="h-1.5 w-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-slate-400'}"></span>${isActive ? 'Aktif' : 'Nonaktif'}</span></td>
+            <td class="px-5 py-4"><div class="flex min-w-max items-center gap-2">
+              <button type="button" onclick="editRegisteredAccount(${cashflowHandlerArg(account.Username)})" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100">Edit</button>
+              <button type="button" ${canDeactivate ? '' : 'disabled'} onclick="setRegisteredAccountActive(${cashflowHandlerArg(account.Username)}, ${!isActive})" class="rounded-lg px-3 py-1.5 text-xs font-bold ${isActive ? 'text-red-700 hover:bg-red-50' : 'text-emerald-700 hover:bg-emerald-50'} disabled:cursor-not-allowed disabled:opacity-40">${isActive ? 'Nonaktifkan' : 'Aktifkan'}</button>
             </div></td>
           </tr>`;
         }).join('')}</tbody>
@@ -5987,13 +5959,149 @@ function doPost(e) {
         showToast('Akun tidak ditemukan. Muat ulang data akun.', 'error');
         return;
       }
-      const target = account.Role === 'admin'
-        ? document.getElementById('adminAccountUsername')
-        : account.Role === 'owner'
-          ? document.getElementById('ownerAccountUsername')
-          : document.getElementById(`picEdit-${picAccounts.findIndex(item => item.Username === account.Username)}`);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      target?.focus({ preventScroll: true });
+      openAccountModal('edit', account);
+    }
+
+    function renderAccountStats() {
+      const container = document.getElementById('accountStatsBar');
+      if (!container) return;
+      const active = centralAccounts.filter(account => account.IsActive !== false).length;
+      const picCount = centralAccounts.filter(account => !['admin', 'owner'].includes(account.Role)).length;
+      const current = activeLoginAccount?.Name || activeLoginAccount?.Username || 'Pengguna aktif';
+      container.innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-bold text-slate-500">Total Akun</p><p class="mt-1 text-2xl font-extrabold text-slate-950">${centralAccounts.length}</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-bold text-slate-500">Akun Aktif</p><p class="mt-1 text-2xl font-extrabold text-emerald-600">${active}</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-bold text-slate-500">Role PIC</p><p class="mt-1 text-2xl font-extrabold text-slate-950">${picCount}</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-bold text-slate-500">Sedang Login</p><p class="mt-2 truncate text-sm font-extrabold text-slate-900" title="${escapeHtml(current)}">${escapeHtml(current)}</p>
+        </div>`;
+    }
+
+    function openAccountModal(mode, account = null) {
+      const root = document.getElementById('accountModalRoot');
+      if (!root) return;
+      const isEdit = mode === 'edit';
+      const role = account?.Role || 'pic';
+      const picRole = normalizePicRole(account?.Access || account?.Role || 'editor');
+      const roleOptions = role === 'admin'
+        ? '<option value="admin">Admin</option>'
+        : role === 'owner'
+          ? '<option value="owner">Owner</option>'
+          : '<option value="editor">PIC - Editor</option><option value="viewer">PIC - Lihat saja</option><option value="guest">Tamu - Lihat saja</option>';
+      const permissionBox = role === 'admin' || role === 'owner'
+        ? ''
+        : `<div id="accountPermissionBox" class="${picRole === 'editor' ? '' : 'hidden'}"><p class="mb-2 text-xs font-bold text-slate-700">Hak akses fitur</p><div id="accountPermissions" class="grid grid-cols-1 gap-2 sm:grid-cols-2">${PIC_PERMISSIONS.map(([permission, label]) => `<label class="flex items-start gap-2 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700"><input type="checkbox" class="newPicPermission mt-0.5" value="${permission}" ${normalizePicPermissions(account?.AllowedTypes).includes(permission) ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div>`;
+      const picIndex = isEdit ? picAccounts.findIndex(item => item.Username === account?.Username) : -1;
+      const nameId = !isEdit
+        ? 'picNameInput'
+        : role === 'admin'
+          ? 'adminAccountName'
+          : role === 'owner'
+            ? 'ownerAccountName'
+            : `picEdit-${picIndex}`;
+      const usernameId = !isEdit
+        ? 'picUsernameInputNew'
+        : role === 'admin'
+          ? 'adminAccountUsername'
+          : role === 'owner'
+            ? 'ownerAccountUsername'
+            : `picUsername-${picIndex}`;
+      const passwordId = !isEdit
+        ? 'picPasswordInputNew'
+        : role === 'admin'
+          ? 'adminAccountPassword'
+          : role === 'owner'
+            ? 'ownerAccountPassword'
+            : `picPassword-${picIndex}`;
+      const roleId = !isEdit
+        ? 'picRoleNew'
+        : role === 'admin' || role === 'owner'
+          ? 'accountRole'
+          : `picRole-${picIndex}`;
+      root.innerHTML = `
+        <div class="fixed inset-0 z-[110] flex justify-end bg-slate-950/50" onclick="if(event.target === this) closeAccountModal()">
+          <div class="flex h-full w-full max-w-md flex-col bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+            <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+              <div><p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-red-700">${isEdit ? 'Perbarui Pengguna' : 'Pengguna Baru'}</p><h3 id="accountModalTitle" class="mt-1 text-xl font-extrabold text-slate-950">${isEdit ? 'Edit Akun' : 'Tambah Akun'}</h3></div>
+              <button type="button" onclick="closeAccountModal()" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Tutup">✕</button>
+            </div>
+            <form id="${isEdit ? 'accountModalForm' : 'newPicForm'}" onsubmit="${isEdit ? 'submitAccountEdit(event)' : 'addPic(event)'}" class="flex min-h-0 flex-1 flex-col">
+              <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                <label class="block text-xs font-bold text-slate-700">Nama Lengkap
+                  <input id="${nameId}" type="text" required value="${escapeHtml(isEdit ? account?.Name || '' : '')}" ${role === 'admin' ? 'readonly' : ''} class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-slate-500 ${role === 'admin' ? 'bg-slate-100' : ''}" />
+                </label>
+                <label class="block text-xs font-bold text-slate-700">Username
+                  <input id="${usernameId}" type="text" required value="${escapeHtml(isEdit ? account?.Username || '' : '')}" ${role === 'admin' ? 'readonly' : ''} class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 ${role === 'admin' ? 'bg-slate-100' : ''}" />
+                </label>
+                <label class="block text-xs font-bold text-slate-700">Password baru ${isEdit ? '<span class="font-normal text-slate-400">(opsional)</span>' : '<span class="font-normal text-slate-400">(wajib)</span>'}
+                  <input id="${passwordId}" type="password" ${isEdit ? '' : 'required'} autocomplete="new-password" minlength="6" maxlength="256" placeholder="${isEdit ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter'}" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500" />
+                </label>
+                <label class="block text-xs font-bold text-slate-700">Role / Hak Akses
+                  <select id="${roleId}" ${role === 'admin' || role === 'owner' ? 'disabled' : ''} onchange="toggleAccountPermissionInputs()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-slate-500">${roleOptions}</select>
+                </label>
+                ${permissionBox}
+                <p class="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">Perubahan disimpan ke Supabase. Password hanya disimpan sebagai hash dan boleh dikosongkan saat edit.</p>
+              </div>
+              <div class="grid grid-cols-2 gap-3 border-t border-slate-200 px-6 py-4">
+                <button type="button" onclick="closeAccountModal()" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">Batal</button>
+                <button type="submit" class="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700">Simpan</button>
+              </div>
+            </form>
+          </div>
+        </div>`;
+      if (!isEdit) {
+        const roleSelect = document.getElementById('picRoleNew');
+        if (roleSelect) roleSelect.value = 'editor';
+      } else if (role !== 'admin' && role !== 'owner') {
+        const roleSelect = document.getElementById(roleId);
+        if (roleSelect) roleSelect.value = picRole;
+      }
+      window.accountModalContext = { mode, account, role };
+      enhancePasswordInputs(root);
+    }
+
+    function closeAccountModal() {
+      document.getElementById('accountModalRoot').innerHTML = '';
+      window.accountModalContext = null;
+    }
+
+    function toggleAccountPermissionInputs() {
+      const role = document.getElementById('picRoleNew')?.value || document.querySelector('[id^="picRole-"]')?.value;
+      const readOnly = role === 'viewer' || role === 'guest';
+      document.querySelectorAll('#accountPermissions .newPicPermission').forEach(input => {
+        input.disabled = readOnly;
+        input.checked = readOnly ? false : input.checked;
+      });
+      document.getElementById('accountPermissionBox')?.classList.toggle('hidden', readOnly);
+    }
+
+    async function submitAccountEdit(event) {
+      event.preventDefault();
+      const context = window.accountModalContext;
+      if (!context?.account) return;
+      const account = context.account;
+      try {
+        if (account.Role === 'admin') {
+          await saveAdminAccount();
+        } else if (account.Role === 'owner') {
+          await saveOwnerAccount();
+        } else {
+          const index = picAccounts.findIndex(item => item.Username === account.Username);
+          if (index >= 0) await updatePicAccount(index);
+        }
+        closeAccountModal();
+        renderAccountStats();
+        renderRegisteredAccounts();
+      } catch (error) {
+        console.error('Gagal menyimpan akun:', error);
+        showToast(error.message || 'Akun belum tersimpan.', 'error');
+      }
     }
 
     async function setRegisteredAccountActive(username, isActive) {
@@ -6034,6 +6142,7 @@ function doPost(e) {
         pics = picAccounts.map(item => item.Name);
         renderPicOptions();
         renderPicSettingsList();
+        renderAccountStats();
         renderRegisteredAccounts();
         showToast(`Akun ${account.Name || account.Username} ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.`, 'success');
       } catch (error) {
@@ -6155,11 +6264,19 @@ function doPost(e) {
       const role = normalizePicRole(document.getElementById(`picRole-${index}`).value);
       const currentAccount = picAccounts.find(account => account.Name === oldName);
       const oldRole = normalizePicRole(currentAccount?.Role);
+      const modalPermissions = Array.from(document.querySelectorAll('#accountPermissions .newPicPermission:checked')).map(input => input.value);
+      const hasModalPermissions = !!document.getElementById('accountPermissions');
+      if (role === 'editor' && hasModalPermissions && !modalPermissions.length) {
+        showToast('Pilih minimal satu izin untuk akun Editor.', 'error');
+        return;
+      }
       const allowedTypes = role === 'viewer' || role === 'guest'
         ? []
-        : oldRole === 'viewer'
-          ? ['image', 'document', 'design']
-          : normalizePicPermissions(currentAccount?.AllowedTypes);
+        : modalPermissions.length
+          ? modalPermissions
+          : oldRole === 'viewer'
+            ? ['image', 'document', 'design']
+            : normalizePicPermissions(currentAccount?.AllowedTypes);
       const nextPics = [...pics];
       nextPics[index] = name;
       const nextPicAccounts = [...picAccounts];
@@ -6247,6 +6364,8 @@ function doPost(e) {
       toggleNewPicForm(false);
       document.getElementById('newPicForm').reset();
       renderPicSettingsList();
+      closeAccountModal();
+      renderAccountStats();
       renderRegisteredAccounts();
       document.getElementById('orderCounter').textContent = `${centralAccounts.length} akun`;
       showToast(`Akun ${name} ditambahkan dan tersimpan ke Supabase.`, 'success');
