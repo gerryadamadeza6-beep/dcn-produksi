@@ -84,17 +84,6 @@
       }
     }
 
-    function resolveActivityOrderId(reference) {
-      const value = String(reference || '').trim().toLowerCase();
-      if (!value) return '';
-      const directOrder = orders.find(order => String(order.ID_SPK || '').trim().toLowerCase() === value);
-      if (directOrder) return directOrder.ID_SPK;
-      const invoice = getCashflowInvoiceDocuments().find(item =>
-        String(item.Number || '').trim().toLowerCase() === value);
-      const linkedOrder = orders.find(order =>
-        String(order.ID_SPK || '').trim().toLowerCase() === String(invoice?.Related || '').trim().toLowerCase());
-      return linkedOrder?.ID_SPK || '';
-    }
     .animate-slide-up {
       animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
@@ -9220,18 +9209,26 @@ function doPost(e) {
         </div>`;
       const frame = document.getElementById('hppFrame');
       if (frame) {
-        frame.srcdoc = HPP_EMBEDDED_HTML
-          .replace('</head>', '<style>html,body{width:100%!important;max-width:100%!important;margin:0!important;overflow-x:hidden!important}body{height:auto!important;overflow-y:hidden!important}a[title="Kembali ke DCN Produksi"]{display:none!important}</style></head>')
-          .replace('</body>', '<script>function notifyHppHeight(){parent.postMessage({type:"dcn-hpp-height",height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)}, "*")}window.addEventListener("load",notifyHppHeight);window.addEventListener("resize",notifyHppHeight);new MutationObserver(notifyHppHeight).observe(document.documentElement,{childList:true,subtree:true,attributes:true});notifyHppHeight();</script></body>');
+        frame.srcdoc = HPP_EMBEDDED_HTML.replace(
+          '</head>',
+          '<style>html,body{width:100%!important;max-width:100%!important;margin:0!important;overflow-x:hidden!important}body{height:auto!important;overflow-y:hidden!important}a[title="Kembali ke DCN Produksi"]{display:none!important}</style></head>'
+        );
+        frame.onload = function () {
+          const resizeFrame = () => {
+            const doc = frame.contentDocument;
+            if (!doc) return;
+            frame.style.height = `${Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight)}px`;
+          };
+          resizeFrame();
+          frame.contentWindow.addEventListener('resize', resizeFrame);
+          new frame.contentWindow.MutationObserver(resizeFrame).observe(frame.contentDocument.documentElement, {
+            childList: true,
+            subtree: true,
+            attributes: true
+          });
+        };
       }
     }
-
-    window.addEventListener('message', function (event) {
-      const frame = document.getElementById('hppFrame');
-      if (!frame || event.source !== frame.contentWindow || event.data?.type !== 'dcn-hpp-height') return;
-      const height = Number(event.data.height);
-      if (Number.isFinite(height) && height > 0) frame.style.height = `${Math.ceil(height)}px`;
-    });
 
     // 5. NAVIGASI TAB & FILTER
     function switchTab(tab, refreshData = true) {
