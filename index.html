@@ -612,9 +612,10 @@
     }
     #orderListContainer.dashboard-workspace .dashboard-date-filter {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: center;
       width: min(100%, 560px);
+      min-width: 0;
       gap: .75rem;
     }
     #orderListContainer.dashboard-workspace .dashboard-date-filter label {
@@ -638,12 +639,7 @@
       font-weight: 700;
     }
     #orderListContainer.dashboard-workspace .dashboard-date-filter > span {
-      display: flex;
-      height: 38px;
-      align-self: end;
-      align-items: center;
-      color: #94a3b8;
-      font-size: 12px;
+      display: none;
     }
     #orderListContainer.dashboard-workspace .dashboard-kpi-text {
       color: #ffffff !important;
@@ -660,6 +656,18 @@
       #orderListContainer.dashboard-workspace {
         padding: .75rem .75rem 8.5rem !important;
       }
+      #orderStatsBar {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      #orderStatsBar > button:last-child {
+        grid-column: 1 / -1;
+      }
+      #orderListContainer.dashboard-workspace > section.grid:first-of-type {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      #orderListContainer.dashboard-workspace > section.grid:first-of-type > *:last-child {
+        grid-column: 1 / -1;
+      }
       #orderListContainer.dashboard-workspace article.dashboard-card,
       #orderListContainer.dashboard-workspace article.dashboard-kpi {
         padding: 1rem !important;
@@ -668,12 +676,26 @@
         width: 100%;
         flex-wrap: wrap;
       }
+      #orderListContainer.dashboard-workspace .dashboard-header {
+        align-items: stretch !important;
+      }
+      #orderListContainer.dashboard-workspace .dashboard-header > div:first-child,
+      #orderListContainer.dashboard-workspace .dashboard-header > div:last-child {
+        width: 100%;
+      }
       #orderListContainer.dashboard-workspace .dashboard-date-filter {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: .5rem;
+        align-items: end;
+        width: 100%;
+        min-width: 0;
       }
       #orderListContainer.dashboard-workspace .dashboard-date-filter > span {
         display: none;
+      }
+      #orderListContainer.dashboard-workspace .dashboard-date-filter > p {
+        grid-column: 1 / -1;
       }
       #orderListContainer.dashboard-workspace .dashboard-date-filter label {
         width: 100%;
@@ -2146,7 +2168,7 @@
         <button id="navDokumen" onclick="switchTab('keuangan')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon"><img src="./documents.png" alt="" aria-hidden="true"></span><span>Dokumen</span>
         </button>
-        <button id="navHpp" onclick="switchTab('hpp')" aria-label="Kalkulator HPP" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition" data-admin-only="true">
+        <button id="navHpp" onclick="switchTab('hpp')" aria-label="Kalkulator HPP" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon"><img src="./calculator.png" alt="" aria-hidden="true"></span><span>Kalkulator HPP</span>
         </button>
         <button id="navCashflow" onclick="switchTab('cashflow')" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
@@ -2163,13 +2185,13 @@
         <button id="mobileNavDashboard" type="button" onclick="switchTab('dashboard')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon"><img src="./management.png" alt="" aria-hidden="true"></span><span>Dashboard</span>
         </button>
-        <button type="button" onclick="openMobileNavGroup('produksi')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
+        <button type="button" onclick="toggleMobileNavGroup('produksi')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon"><img src="./queue.png" alt="" aria-hidden="true"></span><span>Produksi</span>
         </button>
-        <button type="button" onclick="openMobileNavGroup('dokumen')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
+        <button type="button" onclick="toggleMobileNavGroup('dokumen')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon"><img src="./documents.png" alt="" aria-hidden="true"></span><span>Dokumen</span>
         </button>
-        <button type="button" onclick="openMobileNavGroup('lainnya')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
+        <button type="button" onclick="toggleMobileNavGroup('lainnya')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" class="h-[22px] w-[22px] text-slate-500"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span><span>Lainnya</span>
         </button>
       </div>
@@ -3874,9 +3896,12 @@ function doPost(e) {
     }
 
     const PIC_PERMISSIONS = [
-      ['image', 'Upload foto & progres'],
-      ['document', 'Edit dokumen'],
-      ['design', 'Upload design']
+      ['order', 'Buat & edit order'],
+      ['stage', 'Update tahap produksi'],
+      ['image', 'Upload & hapus foto progres'],
+      ['issue', 'Lapor & selesaikan kendala'],
+      ['design', 'Kelola desain & revisi'],
+      ['document', 'Lihat/cetak Template & Dokumen']
     ];
     function normalizePicRole(role) {
       const value = String(role || '').trim().toLowerCase();
@@ -3896,7 +3921,10 @@ function doPost(e) {
       if (!Array.isArray(values)) values = [];
       values = values.map(value => String(value).trim().toLowerCase());
       const normalized = [];
-      if (values.some(value => ['image', 'production'].includes(value))) normalized.push('image');
+      if (values.some(value => ['order'].includes(value))) normalized.push('order');
+      if (values.some(value => ['stage', 'production'].includes(value))) normalized.push('stage');
+      if (values.some(value => ['image'].includes(value))) normalized.push('image');
+      if (values.some(value => ['issue', 'kendala'].includes(value))) normalized.push('issue');
       if (values.some(value => ['document', 'pdf', 'sph', 'invoice', 'po', 'kwitansi'].includes(value))) normalized.push('document');
       if (values.some(value => ['design', 'design2d', 'design3d'].includes(value))) normalized.push('design');
       return normalized;
@@ -5708,6 +5736,10 @@ function doPost(e) {
         showToast('Akun ini tidak memiliki izin Edit Dokumen.', 'error');
         return;
       }
+      if (getCurrentAppRole() === 'owner') {
+        showToast('Owner hanya dapat melihat dan mencetak Template/Dokumen.', 'error');
+        return;
+      }
       templateSubmitInProgress = true;
       const saveButton = document.getElementById('templateSaveButton');
       if (saveButton) {
@@ -7106,6 +7138,7 @@ function doPost(e) {
         input.disabled = readOnly;
         if (readOnly) input.checked = false;
       });
+      document.getElementById('newPicPermissions')?.classList.toggle('hidden', readOnly);
     }
 
     function isAccountUsernameAvailable(username, exceptPicName = '', excludeAdmin = false) {
@@ -7420,12 +7453,33 @@ function doPost(e) {
         logoutApp();
         return;
       }
+      const requestedHashTab = location.hash.replace(/^#/, '');
+      if (requestedHashTab === 'hpp' && !['admin', 'owner'].includes(appRole)) {
+        showToast('Akses Kalkulator HPP hanya untuk Admin dan Owner.', 'error');
+        activeTab = getHomeTabForRole(appRole);
+        history.replaceState(null, '', `${location.pathname}${location.search}`);
+      }
+      if (activeTab === 'hpp' && !['admin', 'owner'].includes(appRole)) {
+        showToast('Akses Kalkulator HPP hanya untuk Admin dan Owner.', 'error');
+        activeTab = getHomeTabForRole(appRole);
+        history.replaceState(null, '', `${location.pathname}${location.search}`);
+      }
       if (!canAccessTab(activeTab, appRole)) activeTab = getHomeTabForRole(appRole);
       gate.classList.add('hidden');
       app.classList.remove('hidden');
       applyRoleAccess();
       switchTab(activeTab, false);
     }
+
+    window.addEventListener('hashchange', () => {
+      const role = getCurrentAppRole();
+      if (location.hash.replace(/^#/, '') !== 'hpp') return;
+      if (!['admin', 'owner'].includes(role)) {
+        showToast('Akses Kalkulator HPP hanya untuk Admin dan Owner.', 'error');
+        history.replaceState(null, '', `${location.pathname}${location.search}`);
+        switchTab(getHomeTabForRole(role), false);
+      }
+    });
 
     function validateActiveSession() {
       if (localStorage.getItem(STORAGE_KEY_PIN_SESSION) !== 'active') return;
@@ -7691,27 +7745,18 @@ function doPost(e) {
     }
 
     function canManageProgressPhotos() {
-      const username = normalizeLoginUsername(activeLoginAccount?.Username);
-      const role = String(activeLoginAccount?.Role || '').toLowerCase();
-      const access = normalizePicRole(activeLoginAccount?.Access || role);
-      return (username === 'arfan' && access === 'editor')
-        || role === 'admin';
+      return hasPicPermission('image');
     }
 
     function hasPicPermission(permissionKey) {
       const role = getCurrentAppRole();
-      const username = normalizeLoginUsername(activeLoginAccount?.Username);
-      const photoPermission = permissionKey === 'image';
-      if (photoPermission && !PHOTO_WRITES_ENABLED) return false;
-      if (photoPermission && !canManageProgressPhotos()) return false;
       if (role === 'admin') return true;
-      if (['guest_view', 'pic_view', 'unauthorized'].includes(role)) return false;
-      if (permissionKey === 'production') return role === 'pic_production' || role === 'pic_mixed';
+      if (role === 'owner') return permissionKey === 'document';
+      if (!['pic_production', 'pic_mixed', 'pic_documents', 'pic_view'].includes(role)) return false;
       const permissions = normalizePicPermissions(getCurrentPicAccount()?.AllowedTypes || []);
-      if (photoPermission) return username === 'arfan' && (role === 'pic_production' || role === 'pic_mixed');
-      if (['document', 'pdf', 'sph', 'invoice', 'po', 'kwitansi'].includes(permissionKey)) return permissions.includes('document');
-      if (['design', 'design2d', 'design3d'].includes(permissionKey)) return permissions.includes('design');
-      return false;
+      if (permissionKey === 'image') return PHOTO_WRITES_ENABLED && permissions.includes('image');
+      if (permissionKey === 'production') return permissions.includes('stage');
+      return permissions.includes(permissionKey);
     }
 
     function hasAnyPicPermission(permissionKeys) {
@@ -7721,10 +7766,10 @@ function doPost(e) {
     function getCurrentAppRole() {
       if (!activeLoginAccount) return 'unauthorized';
       const username = normalizeLoginUsername(activeLoginAccount.Username);
-      if (['mika', 'adit', 'tomi'].includes(username)) return 'guest_view';
       const role = String(activeLoginAccount.Role || '').toLowerCase();
       if (role === 'admin') return 'admin';
       if (role === 'owner') return 'owner';
+      if (role === 'guest') return 'guest_view';
       const picRole = normalizePicRole(activeLoginAccount.Role || activeLoginAccount.Access);
       if (picRole === 'guest') return 'guest_view';
       if (picRole === 'viewer') return 'pic_view';
@@ -7737,12 +7782,12 @@ function doPost(e) {
 
     function canAccessTab(tab, role = getCurrentAppRole()) {
       if (role === 'admin') return ['dashboard', 'antrean', 'selesai', 'keuangan', 'cashflow', 'template', 'picSettings', 'activityArchive', 'hpp'].includes(tab);
-      if (role === 'owner') return ['dashboard', 'antrean', 'selesai', 'keuangan', 'cashflow'].includes(tab);
+      if (role === 'owner') return ['dashboard', 'antrean', 'selesai', 'keuangan', 'cashflow', 'template', 'hpp'].includes(tab);
+      if (role === 'pic_documents') return tab === 'keuangan' ||
+        (tab === 'template' && hasPicPermission('document'));
       if (role === 'guest_view') return ['antrean', 'selesai'].includes(tab);
       if (role === 'pic_production' || role === 'pic_view') return ['antrean', 'selesai'].includes(tab);
       if (role === 'pic_mixed') return ['antrean', 'selesai', 'keuangan'].includes(tab) ||
-        (tab === 'template' && hasPicPermission('document'));
-      if (role === 'pic_documents') return tab === 'keuangan' ||
         (tab === 'template' && hasPicPermission('document'));
       return false;
     }
@@ -7788,6 +7833,18 @@ function doPost(e) {
         if (role === 'pic_documents') grid.classList.add('role-nav-documents');
         if (role === 'pic_mixed') grid.classList.add('role-nav-mixed');
       }
+        const mobileNav = document.getElementById('mobileBottomNav');
+        if (mobileNav) {
+          mobileNav.classList.remove('role-nav-owner', 'role-nav-production', 'role-nav-view', 'role-nav-documents', 'role-nav-mixed');
+          if (role === 'owner') mobileNav.classList.add('role-nav-owner');
+          if (role === 'guest_view') mobileNav.classList.add('role-nav-view');
+          if (role === 'pic_production') mobileNav.classList.add('role-nav-production');
+          if (role === 'pic_view') mobileNav.classList.add('role-nav-view');
+          if (role === 'pic_documents') mobileNav.classList.add('role-nav-documents');
+          if (role === 'pic_mixed') mobileNav.classList.add('role-nav-mixed');
+        }
+      const mobileOther = document.querySelector('#mobileBottomNav button[onclick="toggleMobileNavGroup(\'lainnya\')"]');
+      if (mobileOther) mobileOther.classList.toggle('hidden', role !== 'admin' && role !== 'owner');
     }
 
     function closePinSettingsModal() {
@@ -9506,16 +9563,15 @@ function doPost(e) {
       const activeThisMonth = orders.filter(order =>
         String(dashboardOrderDate(order)).startsWith(monthPrefix) && order.Tahap_Saat_Ini !== 'Selesai').length;
       container.innerHTML = `
-        <section class="dashboard-header mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <section class="dashboard-header mb-4 flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,0.9fr)] lg:items-end lg:justify-between">
           <div><h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Dashboard</h1><p class="mt-1 text-sm text-slate-500">DCN Produksi • Tracking Custom Box</p></div>
-          <div class="dashboard-date-filter rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-            <label>DARI<input id="dashboardDateStart" type="date" value="${escapeHtml(dashboardDateStart)}" onchange="dashboardDateChanged()" class="rounded-lg border border-slate-200 px-2 py-1.5"></label>
-            <span class="text-slate-300">—</span>
-            <label>SAMPAI<input id="dashboardDateEnd" type="date" value="${escapeHtml(dashboardDateEnd)}" onchange="dashboardDateChanged()" class="rounded-lg border border-slate-200 px-2 py-1.5"></label>
+          <div class="dashboard-date-filter min-w-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+            <label>DARI<input id="dashboardDateStart" type="date" value="${escapeHtml(dashboardDateStart)}" onchange="dashboardDateChanged()" class="w-full rounded-lg border border-slate-200 px-2 py-1.5"></label>
+            <label>SAMPAI<input id="dashboardDateEnd" type="date" value="${escapeHtml(dashboardDateEnd)}" onchange="dashboardDateChanged()" class="w-full rounded-lg border border-slate-200 px-2 py-1.5"></label>
             <p class="mt-1 text-[9px] text-slate-400">Filter berlaku pada arus kas dan grafik periode. Pilihan mode grafik mengubah format label, bukan rentang data.</p>
           </div>
         </section>
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <section class="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <article class="dashboard-kpi dcn-kpi-red rounded-2xl p-4 lg:p-5">
             <div class="flex items-center gap-3"><span class="dashboard-kpi-icon flex h-11 w-11 items-center justify-center rounded-full text-lg" style="background: rgba(255,255,255,.2); color:#ffffff;">◫</span><div><p class="dashboard-kpi-text text-[10px] font-bold uppercase tracking-wider">Order Aktif</p><p class="dashboard-kpi-text text-2xl font-extrabold">${activeOrders.length}</p></div></div>
             <p class="dashboard-kpi-text-muted mt-3 text-[11px]">${monitoringRows.inProduction.length} sedang produksi • ${monitoringRows.newOrders.length} baru • ${monitoringRows.completed.length} selesai</p>
@@ -9702,8 +9758,20 @@ function doPost(e) {
     }
 
     function renderHppTab() {
+      if (!['admin', 'owner'].includes(getCurrentAppRole())) {
+        showToast('Akses Kalkulator HPP hanya untuk Admin dan Owner.', 'error');
+        switchTab(getHomeTabForRole());
+        return;
+      }
       const container = document.getElementById('orderListContainer');
       if (!container) return;
+      if (getCurrentAppRole() === 'owner') {
+        container.dataset.hppReadonly = 'true';
+        container.setAttribute('aria-readonly', 'true');
+      }
+      const hppReadonlyMessage = getCurrentAppRole() === 'owner'
+        ? '<div class="mx-3 mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">Mode simulasi hanya-baca untuk Owner.</div>'
+        : '';
       const parsed = new DOMParser().parseFromString(HPP_EMBEDDED_HTML, 'text/html');
       const hppAlreadyInitialized = Boolean(window.dcnHppInitialized);
       parsed.querySelectorAll('head style').forEach(style => {
@@ -9715,7 +9783,13 @@ function doPost(e) {
           document.head.appendChild(hppStyle);
         }
       });
-      container.innerHTML = parsed.body.innerHTML;
+      container.innerHTML = hppReadonlyMessage + parsed.body.innerHTML;
+      if (getCurrentAppRole() === 'owner') {
+        container.querySelectorAll('input, select, textarea, button[type="submit"], button:not([type])').forEach(element => {
+          element.disabled = true;
+          element.setAttribute('aria-disabled', 'true');
+        });
+      }
       container.querySelectorAll('a[title="Kembali ke DCN Produksi"]').forEach(link => link.remove());
       container.querySelectorAll('button').forEach(button => {
         button.classList.add('shrink-0');
@@ -9756,6 +9830,11 @@ function doPost(e) {
       if (role === 'unauthorized') {
         logoutApp();
         return;
+      }
+      if (tab === 'hpp' && !['admin', 'owner'].includes(role)) {
+        showToast('Akses Kalkulator HPP hanya untuk Admin dan Owner.', 'error');
+        tab = getHomeTabForRole(role);
+        history.replaceState(null, '', `${location.pathname}${location.search}`);
       }
       if (!canAccessTab(tab, role)) {
         showToast('Menu ini tidak tersedia untuk peran akun Anda.', 'error');
@@ -10029,6 +10108,7 @@ function doPost(e) {
         ]
       };
       title.textContent = group === 'produksi' ? 'Produksi' : group === 'dokumen' ? 'Dokumen' : 'Lainnya';
+      modal.dataset.group = group;
       items.innerHTML = (menuItems[group] || [])
         .filter(item => item[2])
         .map(item => `<button type="button" onclick="closeMobileNavGroup(); switchTab('${item[1]}')" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-sm font-bold text-slate-800">${escapeHtml(item[0])}</button>`)
@@ -10036,8 +10116,20 @@ function doPost(e) {
       modal.classList.remove('hidden');
     }
 
+    function toggleMobileNavGroup(group) {
+      const modal = document.getElementById('mobileNavGroupModal');
+      if (!modal) return;
+      if (!modal.classList.contains('hidden') && modal.dataset.group === group) {
+        closeMobileNavGroup();
+        return;
+      }
+      openMobileNavGroup(group);
+    }
+
     function closeMobileNavGroup() {
-      document.getElementById('mobileNavGroupModal')?.classList.add('hidden');
+      const modal = document.getElementById('mobileNavGroupModal');
+      modal?.classList.add('hidden');
+      if (modal) delete modal.dataset.group;
     }
 
     // 6. MODAL DETAIL PESANAN & AKSI UPDATE TAHAP
@@ -10177,7 +10269,7 @@ function doPost(e) {
       const revertBtn = document.getElementById('btnRevertStage');
       const editBtn = document.getElementById('detailEditOrderBtn');
       const deleteBtn = document.getElementById('detailDeleteOrderBtn');
-      const canAdvance = hasPicPermission('production') && hasPicPermission('image');
+      const canAdvance = hasPicPermission('stage') && hasPicPermission('image');
       const canEditOrder = hasPicPermission('order');
       document.getElementById('progressPhotoUploadField')?.classList.toggle('hidden', !canAdvance);
 
@@ -10969,7 +11061,7 @@ function doPost(e) {
       if (photoFiles.length > MAX_PHOTOS) {
         throw new Error('Maksimal 4 foto per tahap.');
       }
-      if (!PHOTO_WRITES_ENABLED || !hasPicPermission('production')) {
+      if (!PHOTO_WRITES_ENABLED || !hasPicPermission('stage')) {
         throw new Error('Akun ini tidak memiliki izin upload foto progres.');
       }
       Array.from(photoFiles).forEach(file => validateStorageFile(file, 'photo'));
@@ -11028,7 +11120,7 @@ function doPost(e) {
 
     async function deleteProgressPhoto(button, photoId, storagePath) {
       if (!canManageProgressPhotos()) {
-        showToast('Hanya Gerry (admin) dan Arfan (PIC foto) yang dapat menghapus foto.', 'error');
+        showToast('Akun ini tidak memiliki izin menghapus foto progres.', 'error');
         return;
       }
       const photoRecord = progressPhotos.find(photo => photo.id === photoId);
@@ -11067,7 +11159,7 @@ function doPost(e) {
     }
 
     function openIssueModal() {
-      if (!hasPicPermission('production')) {
+      if (!hasPicPermission('issue')) {
         showToast('PIC ini tidak diizinkan mengubah catatan kendala.', 'error');
         return;
       }
@@ -11100,7 +11192,7 @@ function doPost(e) {
 
     async function saveIssueReport() {
       if (issueReportInProgress) return;
-      if (!hasPicPermission('production')) {
+      if (!hasPicPermission('issue')) {
         showToast('PIC ini tidak diizinkan mengubah catatan kendala.', 'error');
         return;
       }
@@ -12110,9 +12202,8 @@ function doPost(e) {
       }
       fileInput.disabled = true;
       try {
-      const role = localStorage.getItem(STORAGE_KEY_PIN_ROLE);
-      const owner = role === 'pic'
-        ? localStorage.getItem('dcn_produksi_current_pic_v1')
+      const owner = getCurrentAppRole() === 'pic'
+        ? activeLoginAccount?.Name || activeLoginAccount?.Username || 'PIC'
         : 'Admin';
       const spk = document.getElementById('designSpk').value.trim();
       const phase = document.getElementById('designUploadPhase').value;
