@@ -258,6 +258,11 @@
       color: #92400e !important;
       border: 1px solid #f59e0b !important;
     }
+    #appShell.hpp-mode #orderListContainer.client-mode .secret-cost,
+    #appShell.hpp-mode #orderListContainer.client-mode #ringkasanCardsGrid > div.secret-cost,
+    #appShell.hpp-mode #orderListContainer.client-mode #ringkasanCardsGrid > div:has(#outUntung) {
+      display: none !important;
+    }
     /* CTA utama: Buat SPH */
     #appShell.hpp-mode #orderListContainer > div:first-child > div:first-child button[onclick="kirimKeSPH()"] {
       background: #d71920 !important;
@@ -301,6 +306,53 @@
     }
     #appShell.hpp-mode #orderListContainer > div:first-child > div:first-child a[title="Kembali ke DCN Produksi"] + div {
       margin-left: 0 !important;
+    }
+    /* Bar Sub-Tab Kategori HPP */
+    .hpp-subtab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .hpp-subtab-btn {
+      flex: 1 1 160px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hpp-subtab-btn:hover {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .hpp-subtab-btn.active {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+      box-shadow: 0 4px 10px rgba(17, 24, 39, 0.14);
+    }
+    .hpp-subtab-btn.active .hpp-subtab-dot {
+      background: #ef4444;
+    }
+    .hpp-subtab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #cbd5e1;
     }
     #appShell.hpp-mode #bottomNav {
       width: min(448px, calc(100% - 1rem)) !important;
@@ -1931,164 +1983,7 @@
       color: #1f2937;
       background: var(--dcn-canvas) !important;
     }
-    #appShell [class*="bg-amber-50"],
-    #appShell [class*="bg-blue-50"],
-    #appShell [class*="bg-cyan-50"],
-    #appShell [class*="bg-emerald-50"],
-    #appShell [class*="bg-green-50"],
-    #appShell [class*="bg-indigo-50"],
-    #appShell [class*="bg-lime-50"],
-    #appShell [class*="bg-orange-50"],
-    #appShell [class*="bg-sky-50"],
-    #appShell [class*="bg-teal-50"],
-    #appShell [class*="bg-yellow-50"],
-    #appShell [class*="bg-amber-200"],
-    #appShell [class*="bg-blue-200"],
-    #appShell [class*="bg-cyan-200"],
-    #appShell [class*="bg-emerald-200"],
-    #appShell [class*="bg-green-200"],
-    #appShell [class*="bg-indigo-200"],
-    #appShell [class*="bg-lime-200"],
-    #appShell [class*="bg-orange-200"],
-    #appShell [class*="bg-sky-200"],
-    #appShell [class*="bg-teal-200"],
-    #appShell [class*="bg-yellow-200"],
-    #appShell [class*="bg-blue-100"],
-    #appShell [class*="bg-amber-100"],
-    #appShell [class*="bg-cyan-100"],
-    #appShell [class*="bg-emerald-100"],
-    #appShell [class*="bg-green-100"],
-    #appShell [class*="bg-indigo-100"],
-    #appShell [class*="bg-lime-100"],
-    #appShell [class*="bg-orange-100"],
-    #appShell [class*="bg-sky-100"],
-    #appShell [class*="bg-teal-100"],
-    #appShell [class*="bg-yellow-100"] {
-      background-color: #f3f4f6 !important;
-    }
-    #appShell [class*="bg-fuchsia-50"],
-    #appShell [class*="bg-pink-50"],
-    #appShell [class*="bg-purple-50"],
-    #appShell [class*="bg-violet-50"],
-    #appShell [class*="bg-fuchsia-100"],
-    #appShell [class*="bg-pink-100"],
-    #appShell [class*="bg-purple-100"],
-    #appShell [class*="bg-violet-100"],
-    #appShell [class*="bg-rose-50"],
-    #appShell [class*="bg-rose-100"],
-    #appShell [class*="bg-rose-200"],
-    #appShell [class*="bg-fuchsia-200"],
-    #appShell [class*="bg-pink-200"],
-    #appShell [class*="bg-purple-200"],
-    #appShell [class*="bg-violet-200"],
-    #appShell [class*="bg-red-50"],
-    #appShell [class*="bg-red-100"],
-    #appShell [class*="bg-red-200"] {
-      background-color: #f3f4f6 !important;
-    }
-    #appShell [class*="bg-amber-500"],
-    #appShell [class*="bg-amber-600"],
-    #appShell [class*="bg-amber-700"],
-    #appShell [class*="bg-blue-500"],
-    #appShell [class*="bg-blue-600"],
-    #appShell [class*="bg-blue-700"],
-    #appShell [class*="bg-cyan-500"],
-    #appShell [class*="bg-cyan-600"],
-    #appShell [class*="bg-cyan-700"],
-    #appShell [class*="bg-emerald-500"],
-    #appShell [class*="bg-emerald-600"],
-    #appShell [class*="bg-emerald-700"],
-    #appShell [class*="bg-green-500"],
-    #appShell [class*="bg-green-600"],
-    #appShell [class*="bg-green-700"],
-    #appShell [class*="bg-indigo-500"],
-    #appShell [class*="bg-indigo-600"],
-    #appShell [class*="bg-indigo-700"],
-    #appShell [class*="bg-lime-500"],
-    #appShell [class*="bg-lime-600"],
-    #appShell [class*="bg-lime-700"],
-    #appShell [class*="bg-orange-500"],
-    #appShell [class*="bg-orange-600"],
-    #appShell [class*="bg-orange-700"],
-    #appShell [class*="bg-sky-500"],
-    #appShell [class*="bg-sky-600"],
-    #appShell [class*="bg-sky-700"],
-    #appShell [class*="bg-teal-500"],
-    #appShell [class*="bg-teal-600"],
-    #appShell [class*="bg-teal-700"],
-    #appShell [class*="bg-yellow-500"],
-    #appShell [class*="bg-yellow-600"],
-    #appShell [class*="bg-yellow-700"] {
-      color: #fff !important;
-      background-color: var(--dcn-red) !important;
-      border-color: var(--dcn-red) !important;
-    }
-    #appShell [class*="bg-fuchsia-500"],
-    #appShell [class*="bg-fuchsia-600"],
-    #appShell [class*="bg-fuchsia-700"],
-    #appShell [class*="bg-pink-500"],
-    #appShell [class*="bg-pink-600"],
-    #appShell [class*="bg-pink-700"],
-    #appShell [class*="bg-purple-500"],
-    #appShell [class*="bg-purple-600"],
-    #appShell [class*="bg-purple-700"],
-    #appShell [class*="bg-violet-500"],
-    #appShell [class*="bg-violet-600"],
-    #appShell [class*="bg-violet-700"],
-    #appShell [class*="bg-rose-500"],
-    #appShell [class*="bg-rose-600"],
-    #appShell [class*="bg-rose-700"] {
-      color: #fff !important;
-      background-color: var(--dcn-red) !important;
-      border-color: var(--dcn-red) !important;
-    }
-    #appShell [class*="text-amber-"],
-    #appShell [class*="text-blue-"],
-    #appShell [class*="text-cyan-"],
-    #appShell [class*="text-emerald-"],
-    #appShell [class*="text-green-"],
-    #appShell [class*="text-indigo-"],
-    #appShell [class*="text-lime-"],
-    #appShell [class*="text-orange-"],
-    #appShell [class*="text-sky-"],
-    #appShell [class*="text-teal-"],
-    #appShell [class*="text-yellow-"] {
-      color: #4b5563 !important;
-    }
-    #appShell [class*="text-fuchsia-"],
-    #appShell [class*="text-pink-"],
-    #appShell [class*="text-purple-"],
-    #appShell [class*="text-violet-"],
-    #appShell [class*="text-rose-"] {
-      color: var(--dcn-red) !important;
-    }
-    #appShell [class*="border-amber-"],
-    #appShell [class*="border-blue-"],
-    #appShell [class*="border-cyan-"],
-    #appShell [class*="border-emerald-"],
-    #appShell [class*="border-green-"],
-    #appShell [class*="border-indigo-"],
-    #appShell [class*="border-lime-"],
-    #appShell [class*="border-orange-"],
-    #appShell [class*="border-sky-"],
-    #appShell [class*="border-teal-"],
-    #appShell [class*="border-yellow-"] {
-      border-color: var(--dcn-border) !important;
-    }
-    #appShell [class*="border-fuchsia-"],
-    #appShell [class*="border-pink-"],
-    #appShell [class*="border-purple-"],
-    #appShell [class*="border-violet-"],
-    #appShell [class*="border-rose-"] {
-      border-color: var(--dcn-border) !important;
-    }
-    #appShell [class*="ring-emerald-"],
-    #appShell [class*="ring-blue-"],
-    #appShell [class*="ring-purple-"],
-    #appShell [class*="ring-violet-"],
-    #appShell [class*="ring-pink-"] {
-      --tw-ring-color: rgba(215, 25, 32, .18) !important;
-    }
+    /* Override warna paksa dihapus agar banner upload PDF, badge status, dan tombol aksi modal tetap memakai warna semantik aslinya */
     #appShell > header {
       background: #fff !important;
       border-bottom-color: var(--dcn-border) !important;
@@ -2540,10 +2435,16 @@
           <option value="">Semua Tugas</option>
           <option value="mine">Tugas Saya</option>
         </select>
+        <select id="productCategoryFilter" onchange="selectCategoryFilter(this.value)" aria-label="Filter kategori produk" class="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600">
+          <option value="ALL">Semua Kategori</option>
+          <option value="softbox">Softbox</option>
+          <option value="hardbox">Hardbox</option>
+          <option value="kalender_kartunama">Kalender / Kartu Nama</option>
+        </select>
         <div id="stageChips" class="flex flex-1 items-center gap-2 overflow-x-auto no-scrollbar">
           <!-- Chip filter dirender otomatis via JavaScript -->
         </div>
-        <button id="btnQuickExportSpk" type="button" onclick="exportExcelWorkbook('spk', '', '')" class="hidden shrink-0 rounded-full border border-slate-900 bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#D71920] hover:border-[#D71920] active:scale-95 transition">Export</button>
+        <button id="btnQuickExportSpk" type="button" onclick="exportExcelWorkbook('spk', '', '', activeCategoryFilter)" class="hidden shrink-0 rounded-full border border-slate-900 bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#D71920] hover:border-[#D71920] active:scale-95 transition">Export</button>
       </div>
     </section>
 
@@ -2643,7 +2544,7 @@
         </button>
       </div>
       <div id="mobileBottomNav" class="hidden grid-cols-4 gap-1 items-end">
-        <button id="mobileNavDashboard" type="button" onclick="switchTab('dashboard')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
+        <button id="mobileNavDashboard" type="button" onclick="switchTab('dashboard')" class="hidden flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
           <span class="bottom-nav-icon"><img src="./management.png" alt="" aria-hidden="true"></span><span>Dashboard</span>
         </button>
         <button type="button" onclick="toggleMobileNavGroup('produksi')" class="flex flex-col items-center py-2 rounded-xl text-[10px] font-bold text-slate-500 transition">
@@ -2802,8 +2703,6 @@
           <a
             id="detailPdfBtn"
             href="#"
-            target="_blank"
-            rel="noopener noreferrer"
             class="w-full py-3.5 px-4 rounded-2xl bg-blue-50 hover:bg-blue-100 active:scale-[0.99] border-2 border-blue-200 text-blue-800 flex items-center justify-between transition"
           >
             <div class="flex items-center gap-3">
@@ -3667,11 +3566,9 @@
     function checkSupabaseResult(result, actionLabel) {
       if (result.error) {
         console.error(`Supabase gagal ${actionLabel}:`, result.error);
-        updateConnectionBadge('', 'error');
-        throw new Error(result.error.message || `Supabase gagal ${actionLabel}.`);
+                throw new Error(result.error.message || `Supabase gagal ${actionLabel}.`);
       }
-      updateConnectionBadge('');
-      return result.data;
+          return result.data;
     }
 
     function normalizeStorageSegment(value, fallback) {
@@ -3719,6 +3616,16 @@
 
       if (magic.hasHtmlOrScript && extension !== 'svg') {
         throw new Error('Berkas ditolak: terdeteksi konten HTML/skrip di dalam header file.');
+      }
+      if (extension === 'svg' || mimeType === 'image/svg+xml') {
+        if (file.size > MAX_DOCUMENT_SIZE) throw new Error('Ukuran berkas maksimal 50 MB.');
+        const svgContent = await file.text();
+        if (!/<svg\b/i.test(svgContent)
+          || /<(?:script|foreignObject|iframe|object|embed|applet|meta|link|base|form)\b/i.test(svgContent)
+          || /\bon[a-z]+\s*=/i.test(svgContent)
+          || /(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i.test(svgContent)) {
+          throw new Error('Berkas SVG ditolak: terdeteksi skrip atau atribut aktif berbahaya di dalam SVG.');
+        }
       }
 
       const resolvedKind = kind === 'auto'
@@ -3980,23 +3887,25 @@
     async function upsertSupabaseOrder(order, expectedWaktuUpdate = '') {
       const client = getSupabaseClient();
       const row = orderToSupabaseRow(order);
-      const prevTimestamp = expectedWaktuUpdate || order._loadedWaktuUpdate || '';
+      const prevTimestamp = String(expectedWaktuUpdate || order._loadedWaktuUpdate || '').trim();
 
-      const { data: rpcRes, error: rpcErr } = await client.rpc('update_spk_optimistic', {
-        p_id_spk: row.id_spk,
-        p_expected_waktu_update: String(prevTimestamp),
-        p_patch: row
-      });
+      if (prevTimestamp) {
+        const { data: rpcRes, error: rpcErr } = await client.rpc('update_spk_optimistic', {
+          p_id_spk: row.id_spk,
+          p_expected_waktu_update: prevTimestamp,
+          p_patch: row
+        });
 
-      if (!rpcErr && rpcRes) {
-        if (rpcRes.conflict) {
-          throw new Error(`Konflik pembaruan: SPK ${order.ID_SPK} baru saja diperbarui oleh operator lain. Muat ulang data terbaru sebelum menyimpan.`);
+        if (!rpcErr && rpcRes) {
+          if (rpcRes.conflict) {
+            throw new Error(`Konflik pembaruan: SPK ${order.ID_SPK} baru saja diperbarui oleh operator lain. Muat ulang data terbaru sebelum menyimpan.`);
+          }
+          if (rpcRes.server_record?.waktu_update) {
+            order.Waktu_Update = rpcRes.server_record.waktu_update;
+            order._loadedWaktuUpdate = rpcRes.server_record.waktu_update;
+          }
+          return;
         }
-        if (rpcRes.server_record?.waktu_update) {
-          order.Waktu_Update = rpcRes.server_record.waktu_update;
-          order._loadedWaktuUpdate = rpcRes.server_record.waktu_update;
-        }
-        return;
       }
 
       // Fallback kompatibel jika RPC update_spk_optimistic belum dipasang di database
@@ -4016,8 +3925,6 @@
     const STORAGE_KEY_LAST_PIC = 'dcn_produksi_last_pic_v1';
     const STORAGE_KEY_PIN_SESSION = 'dcn_produksi_pin_session_v1';
     const STORAGE_KEY_OWNER_ACCOUNT = 'dcn_produksi_owner_account_v1';
-    const STORAGE_KEY_TEAM_PIN = 'dcn_produksi_team_pin_v1';
-    const STORAGE_KEY_ADMIN_PIN = 'dcn_produksi_admin_pin_v1';
     const STORAGE_KEY_SPH = 'dcn_produksi_sph_v1';
     const STORAGE_KEY_INVOICES = 'dcn_produksi_invoices_v1';
     const STORAGE_KEY_PURCHASE_ORDERS = 'dcn_produksi_po_v1';
@@ -4057,6 +3964,13 @@
     let dashboardProductFilter = '';
     let dashboardStatusFilter = '';
     let dashboardPicFilter = '';
+    let dashboardCategoryFilter = 'ALL';
+
+    function dashboardCategoryOrders(list = orders) {
+      const rows = Array.isArray(list) ? list : [];
+      if (!dashboardCategoryFilter || dashboardCategoryFilter === 'ALL') return rows;
+      return rows.filter(order => detectProductCategory(order) === dashboardCategoryFilter);
+    }
     let financeTransactions = [];
     let financeInvoicePaymentStatuses = new Map();
     let financePeriod = localDateKey().slice(0, 7);
@@ -4069,6 +3983,7 @@
     let financeType = 'all';
     let financeRelatedFilter = '';
     let activeStageFilter = 'ALL';
+    let activeCategoryFilter = 'ALL';
     let searchQuery = '';
     let selectedOrderId = null;
     let pendingProductionAction = '';
@@ -4173,14 +4088,6 @@
       return normalized;
     }
 
-    function renderNewPicPermissions() {
-      const box = document.getElementById('newPicPermissions');
-      if (!box) return;
-      box.innerHTML = PIC_PERMISSIONS.map(([p, label]) =>
-        `<label class="min-w-0 flex items-start gap-2 bg-slate-50 rounded-lg p-2"><input type="checkbox" class="newPicPermission mt-0.5 shrink-0" value="${p}" /><span>${label}</span></label>`
-      ).join('');
-    }
-
     // 2. INISIALISASI SAAT HALAMAN DIMUAT
     window.addEventListener('DOMContentLoaded', async () => {
       localStorage.removeItem('dcn_produksi_hpp_master_v1');
@@ -4189,7 +4096,6 @@
       loadOrdersFromStorage();
       loadFinanceFromStorage();
       loadPics();
-      renderNewPicPermissions();
       loadAdminAccount();
       loadTemplateDocuments();
       ensureExampleDocumentsAndActiveQueue();
@@ -4223,8 +4129,7 @@
       } else {
         clearLocalAuthSession();
       }
-      updateConnectionBadge('');
-
+      
       renderFilterChips();
       if (activeTab === 'dashboard') renderDashboardTab();
       else if (activeTab === 'keuangan') renderFinanceList();
@@ -4386,7 +4291,7 @@
     function getSphApprovalStatus(record) {
       const data = record?.Data || record || {};
       const savedStatus = normalizeSphStatus(data.Status_SPH || data['Status Persetujuan']);
-      if (savedStatus === 'Ditolak') return savedStatus;
+      if (savedStatus === 'Disetujui' || savedStatus === 'Ditolak') return savedStatus;
       let expiry = String(data['Berlaku Sampai'] || '').slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
         const validity = String(data.Masa_Berlaku_Catatan || data['Syarat & Ketentuan'] || '');
@@ -4658,14 +4563,16 @@
 
       const pattern = normalized
         .replace(/\\/g, '\\\\')
+        .replace(/\*/g, '\\*')
         .replace(/%/g, '\\%')
         .replace(/_/g, '\\_');
       const result = await getSupabaseClient()
         .from('dokumen')
         .select('nomor_dokumen,data')
         .ilike('nomor_dokumen', pattern)
-        .limit(2);
-      const rows = checkSupabaseResult(result, 'memeriksa keunikan nomor dokumen') || [];
+        .limit(10);
+      const rows = (checkSupabaseResult(result, 'memeriksa keunikan nomor dokumen') || [])
+        .filter(row => sameNumber(row.nomor_dokumen));
       const conflict = rows.some(row => {
         const data = parseSupabaseDocumentData(row.data);
         if (existingId && data.record_type === 'template'
@@ -4691,8 +4598,9 @@
           .from('tracking_produksi')
           .select('id_spk')
           .ilike('id_spk', pattern)
-          .limit(1);
-        const matchingOrders = checkSupabaseResult(orderResult, 'memeriksa nomor SPK') || [];
+          .limit(10);
+        const matchingOrders = (checkSupabaseResult(orderResult, 'memeriksa nomor SPK') || [])
+          .filter(order => sameNumber(order.id_spk));
         if (matchingOrders.length) {
           throw new Error(`Nomor dokumen "${normalized}" sudah digunakan oleh SPK lain.`);
         }
@@ -5801,13 +5709,30 @@
               </div>
             </section>`).join('')}${spkAttachmentFields}`
         : def.fields.map(label => templateFieldMarkup(key, label, data)).join('');
+      const initialSphCat = key === 'sph'
+        ? detectProductCategory({
+            Jenis_Box: data['Kategori Produk'] || existing?.Table?.[0]?.['Produk / Spesifikasi'] || '',
+            Spesifikasi: data.Spesifikasi || ''
+          })
+        : 'softbox';
       const sphStatusField = key === 'sph' ? `
-        <section class="template-form-wide rounded-2xl border border-violet-200 bg-violet-50 p-4">
+        <section class="template-form-wide rounded-2xl border border-violet-200 bg-violet-50 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="templateSphCategory" class="block text-xs font-bold text-violet-950">Kategori Produk Utama</label>
+            <select id="templateSphCategory" onchange="const firstItem = document.querySelector('#templateDynamicTable tbody input[data-col=&quot;Produk / Spesifikasi&quot;]'); if (firstItem && firstItem.value.trim() && typeof formatJenisBoxWithCategory === 'function') { firstItem.value = formatJenisBoxWithCategory(firstItem.value.trim(), this.value); }" class="mt-1 w-full rounded-xl border border-violet-300 bg-white p-3 text-sm font-semibold">
+              <option value="softbox" ${initialSphCat === 'softbox' ? 'selected' : ''}>Softbox</option>
+              <option value="hardbox" ${initialSphCat === 'hardbox' ? 'selected' : ''}>Hardbox</option>
+              <option value="kalender_kartunama" ${initialSphCat === 'kalender_kartunama' ? 'selected' : ''}>Kalender / Kartu Nama</option>
+            </select>
+            <p class="mt-1 text-[10px] text-violet-800">Otomatis menyelaraskan prefix kategori pada baris item pertama SPH.</p>
+          </div>
+          <div>
             <label for="templateSphStatus" class="block text-xs font-bold text-violet-950">Status Persetujuan</label>
             <select id="templateSphStatus" ${getCurrentAppRole() !== 'admin' ? 'disabled' : ''} class="mt-1 w-full rounded-xl border border-violet-300 bg-white p-3 text-sm">
               ${SPH_APPROVAL_STATUSES.map(status => `<option ${getSphApprovalStatus(data) === status ? 'selected' : ''}>${status}</option>`).join('')}
             </select>
             <p class="mt-1 text-[10px] text-violet-800">${getCurrentAppRole() === 'admin' ? 'SPK hanya dapat dibuat setelah SPH berstatus Disetujui dan tersimpan.' : 'Perubahan status persetujuan hanya dapat dilakukan Admin.'}</p>
+          </div>
         </section>` : '';
       const receiptPaymentField = key === 'kwitansi'
         ? renderReceiptPaymentSelector(data, !existing || !!data.Payment_Transaction_ID)
@@ -6229,9 +6154,14 @@
       }
       const totalQuantity = items.reduce((total, item) => total + parseTemplateAmount(item.Jumlah), 0);
       const today = localDateKey();
+      const detectedSphCat = detectProductCategory({
+        Jenis_Box: sourceData['Kategori Produk'] || sourceData.Jenis_Box || items[0]?.['Nama Produk'] || '',
+        Spesifikasi: sourceData.Spesifikasi || items[0]?.Spesifikasi || ''
+      });
       const data = {
         'Tanggal Masuk': today,
         'Nama Pelanggan': sourceData.Nama_Klien || sourceData['Nama Klien'] || sourceData['Nama Pelanggan'] || '',
+        'Kategori Produk': PRODUCT_CATEGORY_META[detectedSphCat]?.label || 'Softbox',
         'Nama Komponen': items.length > 1 ? `${items.length} variasi produk` : items[0]['Nama Produk'],
         Jumlah: String(totalQuantity || parseTemplateAmount(sourceData.Qty) || ''),
         'Ref Invoice / SPH': sphNumber,
@@ -6388,6 +6318,8 @@
         });
         const data = collectTemplateForm();
         if (currentTemplateKey === 'sph') {
+          const sphCatKey = document.getElementById('templateSphCategory')?.value || 'softbox';
+          data['Kategori Produk'] = PRODUCT_CATEGORY_META[sphCatKey]?.label || 'Softbox';
           data.Status_SPH = getCurrentAppRole() === 'admin'
             ? document.getElementById('templateSphStatus')?.value || 'Draft'
             : existingRecord?.Data?.Status_SPH || 'Draft';
@@ -7469,7 +7401,6 @@
         select.innerHTML = options;
         if (pics.includes(previous)) select.value = previous;
       });
-      renderPicSettingsList();
     }
 
     function openPicSettingsModal() {
@@ -7478,10 +7409,6 @@
         return;
       }
       switchTab('picSettings');
-    }
-
-    function closePicSettingsModal() {
-      switchTab('antrean');
     }
 
     function renderPicManagementPage() {
@@ -7800,7 +7727,6 @@
           : item);
         pics = picAccounts.map(item => item.Name);
         renderPicOptions();
-        renderPicSettingsList();
         renderAccountStats();
         renderRegisteredAccounts();
         showToast(`Akun ${account.Name || account.Username} ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.`, 'success');
@@ -7820,16 +7746,6 @@
       }
     }
 
-    function toggleNewPicPermissionInputs() {
-      const role = document.getElementById('picRoleNew')?.value;
-      const readOnly = role === 'viewer' || role === 'guest';
-      document.querySelectorAll('.newPicPermission').forEach(input => {
-        input.disabled = readOnly;
-        if (readOnly) input.checked = false;
-      });
-      document.getElementById('newPicPermissions')?.classList.toggle('hidden', readOnly);
-    }
-
     function isAccountUsernameAvailable(username, exceptPicName = '', excludeAdmin = false) {
       const normalized = String(username || '').trim().toLowerCase();
       if (!normalized) return false;
@@ -7843,45 +7759,6 @@
       return !picAccounts.some(account =>
         account.Name !== exceptPicName && String(account.Username || '').toLowerCase() === normalized
       );
-    }
-
-    function renderPicSettingsList() {
-      const container = document.getElementById('picSettingsList');
-      if (!container) return;
-      container.innerHTML = pics.map((name, index) => {
-        const account = picAccounts.find(item => item.Name === name) || { Username: '', Role: 'upload' };
-        const role = normalizePicRole(account.Role);
-        return `
-        <div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
-            <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Akun tim</p>
-            <span class="rounded-full ${role === 'guest' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} px-2.5 py-1 text-[11px] font-bold">${role === 'guest' ? 'Tamu' : 'PIC'} · ${account.IsActive === false ? 'Nonaktif' : 'Aktif'}</span>
-          </div>
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label class="block text-xs font-semibold text-slate-700">Nama Tampilan / Lengkap
-              <input id="picEdit-${index}" value="${escapeHtml(name)}" aria-label="Nama Tampilan / Lengkap" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm" />
-            </label>
-            <label class="block text-xs font-semibold text-slate-700">Username
-              <input id="picUsername-${index}" value="${escapeHtml(account.Username || '')}" aria-label="Username" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm" placeholder="Username" />
-            </label>
-            <label class="block text-xs font-semibold text-slate-700 sm:col-span-2">Password baru
-              <input id="picPassword-${index}" type="password" autocomplete="new-password" minlength="6" maxlength="256" aria-label="Password baru ${escapeHtml(name)}" placeholder="Password baru (opsional)" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm" />
-            </label>
-          </div>
-          <label class="block text-xs font-bold text-slate-700">Hak Akses
-            <select id="picRole-${index}" onchange="updatePicRoleDescription(${index})" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm">
-              <option value="editor" ${role === 'editor' ? 'selected' : ''}>PIC - Editor</option>
-              <option value="viewer" ${role === 'viewer' ? 'selected' : ''}>PIC - Lihat saja</option>
-              <option value="guest" ${role === 'guest' ? 'selected' : ''}>Tamu - Lihat saja</option>
-            </select>
-          </label>
-          <p id="picRoleDescription-${index}" class="text-xs leading-relaxed text-slate-500">${getPicRoleDescription(role)} Admin dan Owner dikelola terpisah; Owner memiliki akses lihat saja.</p>
-          <div class="flex items-center gap-3 border-t border-slate-100 pt-3">
-            <button type="button" onclick="updatePicAccount(${index})" class="min-h-10 flex-1 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Simpan Akun</button>
-          </div>
-        </div>
-      `}).join('');
-      enhancePasswordInputs(container);
     }
 
     function getPicRoleDescription(role) {
@@ -7963,7 +7840,6 @@
       picAccounts = nextPicAccounts.map(account => ({ ...account, PreviousUsername: '' }));
       renderPicOptions();
       if (activeTab === 'picSettings') {
-        renderPicSettingsList();
         renderRegisteredAccounts();
       }
       showToast('Pengaturan akun tersimpan di Supabase.', 'success');
@@ -8023,7 +7899,6 @@
       savePics();
       toggleNewPicForm(false);
       document.getElementById('newPicForm').reset();
-      renderPicSettingsList();
       closeAccountModal();
       renderAccountStats();
       renderRegisteredAccounts();
@@ -8124,10 +7999,6 @@
       }
     }
 
-    function getStoredPin(key, defaultPin) {
-      return localStorage.getItem(key) || defaultPin;
-    }
-
     function restorePinSession() {
       const gate = document.getElementById('loginGate');
       const app = document.getElementById('appShell');
@@ -8201,16 +8072,6 @@
       const role = getCurrentAppRole();
       const isAdmin = role === 'admin';
 
-      const currentBox = document.getElementById('picCurrentAccount');
-      if (currentBox) {
-        const accessSummary = role === 'admin' ? 'Admin'
-          : role === 'pic_production' ? 'PIC Produksi / Foto'
-            : role === 'unauthorized' ? 'Belum login' : role === 'guest_view' ? 'Tamu - Lihat saja' : role;
-        currentBox.innerHTML = isAdmin
-          ? `<p class="text-xs font-bold text-slate-700">Login aktif: ${escapeHtml(getAuthenticatedDisplayName())}</p><p class="text-[11px] text-slate-500">Username: ${escapeHtml(activeLoginAccount?.Username || '-')} • Akses administrasi penuh.</p>`
-          : `<p class="text-xs font-bold text-slate-700">Login aktif: ${escapeHtml(getAuthenticatedDisplayName())}</p><p class="text-[11px] text-slate-500">Username: ${escapeHtml(activeLoginAccount?.Username || '-')} • ${escapeHtml(accessSummary)}</p>`;
-      }
-      document.getElementById('picAdminControls')?.classList.toggle('hidden', !isAdmin);
       document.querySelectorAll('[data-admin-only="true"]').forEach(element => element.classList.toggle('hidden', !isAdmin));
       if (isAdmin) {
         const usernameInput = document.getElementById('adminAccountUsername');
@@ -8523,24 +8384,23 @@
         if (role === 'pic_mixed') grid.classList.add('role-nav-mixed');
       }
         const mobileNav = document.getElementById('mobileBottomNav');
-        if (mobileNav) {
-          mobileNav.classList.remove('role-nav-owner', 'role-nav-production', 'role-nav-view', 'role-nav-documents', 'role-nav-mixed');
-          if (role === 'owner') mobileNav.classList.add('role-nav-owner');
-          if (role === 'guest_view') mobileNav.classList.add('role-nav-view');
-          if (role === 'pic_production') mobileNav.classList.add('role-nav-production');
-          if (role === 'pic_view') mobileNav.classList.add('role-nav-view');
-          if (role === 'pic_documents') mobileNav.classList.add('role-nav-documents');
-          if (role === 'pic_mixed') mobileNav.classList.add('role-nav-mixed');
-        }
+      const mobileDashboard = document.getElementById('mobileNavDashboard');
+      if (mobileDashboard) mobileDashboard.classList.toggle('hidden', !canAccessTab('dashboard', role));
       const mobileOther = document.querySelector('#mobileBottomNav button[onclick="toggleMobileNavGroup(\'lainnya\')"]');
       if (mobileOther) mobileOther.classList.toggle('hidden', role !== 'admin' && role !== 'owner');
-    }
-
-    function closePinSettingsModal() {
-      document.getElementById('pinSettingsModal').classList.add('hidden');
-      document.getElementById('currentAdminPin').value = '';
-      document.getElementById('newTeamPin').value = '';
-      document.getElementById('newAdminPin').value = '';
+      if (mobileNav) {
+        mobileNav.classList.remove('role-nav-owner', 'role-nav-production', 'role-nav-view', 'role-nav-documents', 'role-nav-mixed');
+        if (role === 'owner') mobileNav.classList.add('role-nav-owner');
+        if (role === 'guest_view') mobileNav.classList.add('role-nav-view');
+        if (role === 'pic_production') mobileNav.classList.add('role-nav-production');
+        if (role === 'pic_view') mobileNav.classList.add('role-nav-view');
+        if (role === 'pic_documents') mobileNav.classList.add('role-nav-documents');
+        if (role === 'pic_mixed') mobileNav.classList.add('role-nav-mixed');
+        const visibleCount = Array.from(mobileNav.querySelectorAll('button')).filter(btn => !btn.classList.contains('hidden')).length || 1;
+        mobileNav.classList.remove('grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4');
+        mobileNav.classList.add(`grid-cols-${Math.min(4, visibleCount)}`);
+        mobileNav.style.gridTemplateColumns = `repeat(${Math.min(4, visibleCount)}, minmax(0, 1fr))`;
+      }
     }
 
     function normalizeEvidenceProgress(value) {
@@ -8552,18 +8412,6 @@
         return Array.isArray(parsed) ? parsed : [];
       } catch (err) {
         console.error('Gagal membaca riwayat lampiran:', err);
-        return [];
-      }
-    }
-
-    function normalizeStageHistory(value) {
-      if (Array.isArray(value)) return value;
-      if (typeof value !== 'string' || !value.trim()) return [];
-      try {
-        const parsed = JSON.parse(value);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (err) {
-        console.error('Gagal membaca riwayat tahap:', err);
         return [];
       }
     }
@@ -8599,22 +8447,6 @@
         transaction.onerror = () => {
           db.close();
           reject(transaction.error || new Error('Gagal menyimpan lampiran.'));
-        };
-      });
-    }
-
-    async function deleteAttachmentBlob(id) {
-      const db = await openAttachmentDatabase();
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction(ATTACHMENT_STORE_NAME, 'readwrite');
-        transaction.objectStore(ATTACHMENT_STORE_NAME).delete(id);
-        transaction.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        transaction.onerror = () => {
-          db.close();
-          reject(transaction.error || new Error('Gagal menghapus lampiran lama.'));
         };
       });
     }
@@ -8721,7 +8553,12 @@
     // 4. RENDER FILTER CHIP & DAFTAR KARTU PESANAN
     function renderFilterChips() {
       const container = document.getElementById('stageChips');
-      const activeOrders = orders.filter(o => o.Status_Akhir !== 'Selesai' && o.Tahap_Saat_Ini !== 'Selesai');
+      const activeOrders = orders.filter(o => {
+        const isActive = o.Status_Akhir !== 'Selesai' && o.Tahap_Saat_Ini !== 'Selesai';
+        if (!isActive) return false;
+        if (activeCategoryFilter !== 'ALL' && detectProductCategory(o) !== activeCategoryFilter) return false;
+        return true;
+      });
 
       container.innerHTML = FILTER_CHIPS.map(chip => {
         const count = chip.match
@@ -8787,6 +8624,10 @@
         filtered = filtered.filter(order => order.PIC_Terakhir === currentPic);
       }
 
+      if (activeTab === 'antrean' && activeCategoryFilter !== 'ALL') {
+        filtered = filtered.filter(order => detectProductCategory(order) === activeCategoryFilter);
+      }
+
       if (orderKpiFilter === 'issue') {
         filtered = filtered.filter(order => order.Kendala_Ada === 'Ya');
       } else if (orderKpiFilter === 'overdue') {
@@ -8808,12 +8649,16 @@
       // Filter pencarian nama klien / nomor SPK / jenis box
       if (searchQuery.trim() !== '') {
         const q = searchQuery.toLowerCase().trim();
-        filtered = filtered.filter(o =>
-          String(o.Nama_Klien).toLowerCase().includes(q) ||
-          String(o.ID_SPK).toLowerCase().includes(q) ||
-          String(o.Jenis_Box).toLowerCase().includes(q) ||
-          String(o.Tahap_Saat_Ini).toLowerCase().includes(q)
-        );
+        filtered = filtered.filter(o => {
+          const catLabel = (PRODUCT_CATEGORY_META[detectProductCategory(o)]?.label || '').toLowerCase();
+          return (
+            String(o.Nama_Klien).toLowerCase().includes(q) ||
+            String(o.ID_SPK).toLowerCase().includes(q) ||
+            String(o.Jenis_Box).toLowerCase().includes(q) ||
+            String(o.Tahap_Saat_Ini).toLowerCase().includes(q) ||
+            catLabel.includes(q)
+          );
+        });
       }
 
       const isCompletedTab = activeTab === 'selesai';
@@ -8906,9 +8751,12 @@
                   ${(() => {
                     const cat = detectProductCategory(order);
                     const meta = PRODUCT_CATEGORY_META[cat] || PRODUCT_CATEGORY_META.softbox;
-                    return `<span class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${meta.cls}">${escapeHtml(meta.label)}</span>`;
+                    const cleanBoxName = stripProductCategoryPrefix(order.Jenis_Box) || meta.label;
+                    return `
+                      <span class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${meta.cls}">${escapeHtml(meta.label)}</span>
+                      <span>${escapeHtml(cleanBoxName)} • <span class="font-extrabold text-slate-900">${formatNumber(order.Qty)} pcs</span></span>
+                    `;
                   })()}
-                  <span>${escapeHtml(order.Jenis_Box)} • <span class="font-extrabold text-slate-900">${formatNumber(order.Qty)} pcs</span></span>
                 </p>
 
                 <div class="mt-3">
@@ -9039,16 +8887,6 @@
           ? 'background:#fef3c7;color:#92400e;border-color:#fcd34d;'
           : 'background:#fee2e2;color:#991b1b;border-color:#fca5a5;';
       return `<span class="inline-block px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold" style="${inlineStyle}">${escapeHtml(payment)}</span>`;
-    }
-
-    function getFinanceRecords() {
-      const records = [
-        ...sphRecords.map(item => ({ ...item, Type: 'SPH', TypeLabel: 'SPH', Number: item.Nomor_SPH, Date: item.Tanggal_SPH, Pdf: item.Link_PDF_SPH })),
-        ...invoiceRecords.map(item => ({ ...item, Type: 'Invoice', TypeLabel: 'Invoice', Number: item.Nomor_Invoice, Date: item.Tanggal_Terbit, Pdf: item.Link_PDF_Invoice })),
-        ...poRecords.map(item => ({ ...item, Type: 'PO', TypeLabel: 'PO', Number: item.Nomor_PO, Date: item.Tanggal_PO, Pdf: item.Link_PDF_PO })),
-        ...receiptRecords.map(item => ({ ...item, Type: 'Kwitansi', TypeLabel: 'Kwitansi', Number: item.Nomor_Kwitansi, Date: item.Tanggal_Terima_Dana, Pdf: item.Link_PDF_Kwitansi }))
-      ];
-      return records.sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
     }
 
     function getRelatedFinanceRecords(type, order) {
@@ -10111,7 +9949,7 @@
     }
 
     function dashboardChartSeries(start, end, mode) {
-      const orderRows = orders.filter(order => dashboardDateInRange(dashboardOrderDate(order), start, end));
+      const orderRows = dashboardCategoryOrders(orders).filter(order => dashboardDateInRange(dashboardOrderDate(order), start, end));
       const completedRows = orderRows.filter(order => order.Tahap_Saat_Ini === 'Selesai');
       const bucketCount = 6;
       const startDate = new Date(`${start}T00:00:00`);
@@ -10203,14 +10041,14 @@
         offset += dash;
         return segment;
       }).join('');
-      const active = orders.filter(order => order.Tahap_Saat_Ini !== 'Selesai');
+      const active = dashboardCategoryOrders(orders).filter(order => order.Tahap_Saat_Ini !== 'Selesai');
       const smooth = active.length ? Math.round(active.filter(order => order.Kendala_Ada !== 'Ya').length / active.length * 100) : 0;
       return `<div class="stage-analysis-donut"><svg viewBox="0 0 120 120" role="img" aria-label="Proporsi order aktif tanpa kendala"><circle cx="60" cy="60" r="54" fill="none" stroke="#eef2f7" stroke-width="12"/>${segments}</svg><div class="stage-analysis-center"><span class="text-3xl font-extrabold tracking-tight text-slate-900">${smooth}%</span><span class="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Tanpa Kendala</span></div></div>`;
     }
 
-    function dashboardStageCount(stage) {
-      if (!PRODUCTION_STAGES.includes(stage)) return 0;
-      return orders.filter(order => order.Tahap_Saat_Ini === stage).length;
+    function dashboardStageCount(stageOrList) {
+      const targets = Array.isArray(stageOrList) ? stageOrList : [stageOrList];
+      return dashboardCategoryOrders(orders).filter(order => targets.includes(order.Tahap_Saat_Ini)).length;
     }
 
     function dashboardActivities() {
@@ -10308,12 +10146,20 @@
 
     function dashboardTableRows() {
       const query = dashboardTableSearch.trim().toLowerCase();
-      return orders.filter(order => order.Tahap_Saat_Ini !== 'Selesai')
-        .filter(order => !query || [order.ID_SPK, order.Nama_Klien, order.Jenis_Box, order.Tahap_Saat_Ini]
-          .some(value => String(value || '').toLowerCase().includes(query)))
+      return dashboardCategoryOrders(orders).filter(order => order.Tahap_Saat_Ini !== 'Selesai')
+        .filter(order => {
+          if (!query) return true;
+          const catLabel = PRODUCT_CATEGORY_META[detectProductCategory(order)]?.label || '';
+          return [order.ID_SPK, order.Nama_Klien, order.Jenis_Box, order.Tahap_Saat_Ini, catLabel]
+            .some(value => String(value || '').toLowerCase().includes(query));
+        })
         .filter(order => !dashboardCustomerFilter || String(order.Nama_Klien || '').toLowerCase().includes(dashboardCustomerFilter.toLowerCase()))
         .filter(order => !dashboardSpkFilter || String(order.ID_SPK || '').toLowerCase().includes(dashboardSpkFilter.toLowerCase()))
-        .filter(order => !dashboardProductFilter || String(order.Jenis_Box || '').toLowerCase().includes(dashboardProductFilter.toLowerCase()))
+        .filter(order => {
+          if (!dashboardProductFilter) return true;
+          const catLabel = PRODUCT_CATEGORY_META[detectProductCategory(order)]?.label || '';
+          return `${catLabel} ${order.Jenis_Box || ''}`.toLowerCase().includes(dashboardProductFilter.toLowerCase());
+        })
         .filter(order => !dashboardStatusFilter || String(order.Tahap_Saat_Ini || '').toLowerCase().includes(dashboardStatusFilter.toLowerCase()))
         .filter(order => !dashboardPicFilter || String(order.PIC_Terakhir || '').toLowerCase().includes(dashboardPicFilter.toLowerCase()))
         .sort((a, b) => String(a.Deadline || '').localeCompare(String(b.Deadline || '')));
@@ -10321,11 +10167,12 @@
 
     function dashboardMonitoringRows() {
       const today = localDateKey();
-      const active = orders.filter(order => order.Tahap_Saat_Ini !== 'Selesai');
+      const catOrders = dashboardCategoryOrders(orders);
+      const active = catOrders.filter(order => order.Tahap_Saat_Ini !== 'Selesai');
       return {
         active,
         newOrders: active.filter(order => String(dashboardOrderDate(order)).startsWith(today.slice(0, 7))),
-        inProduction: active.filter(order => ['Sedang Cetak', 'Laminasi / Finishing', 'Pond / Die-Cut', 'Lem / Perakitan', 'QC & Packing'].includes(order.Tahap_Saat_Ini)),
+        inProduction: active.filter(order => !['Antre Potong Bahan', 'Antre Bahan & Greyboard', 'Selesai'].includes(order.Tahap_Saat_Ini)),
         waitingMaterial: active.filter(order => /bahan|material/i.test(order.Catatan_Produksi || '') && order.Kendala_Ada === 'Ya'),
         blocked: active.filter(order => order.Kendala_Ada === 'Ya'),
         completed: orders.filter(order => order.Tahap_Saat_Ini === 'Selesai'),
@@ -10359,7 +10206,8 @@
       dashboardInitializeDates();
       const container = document.getElementById('orderListContainer');
       if (!container) return;
-      const activeOrders = orders.filter(order => order.Tahap_Saat_Ini !== 'Selesai');
+      const catOrders = dashboardCategoryOrders(orders);
+      const activeOrders = catOrders.filter(order => order.Tahap_Saat_Ini !== 'Selesai');
       const overdueOrders = activeOrders.filter(order => getDeadlineStatus(order.Deadline, order.Tahap_Saat_Ini).type === 'overdue');
       const todayOrders = activeOrders.filter(order => getDeadlineStatus(order.Deadline, order.Tahap_Saat_Ini).type === 'today');
       const issueOrders = activeOrders.filter(order => order.Kendala_Ada === 'Ya');
@@ -10377,21 +10225,37 @@
       const receivable = openInvoices.reduce((sum, invoice) =>
         sum + Math.max(0, Number(invoice.Total || 0) - getCashflowInvoicePayment(invoice.Number)), 0);
       const stages = [
-        { label: 'Cetak', count: dashboardStageCount('Antre Potong Bahan') + dashboardStageCount('Sedang Cetak'), color: '#d71920' },
-        { label: 'Finishing', count: dashboardStageCount('Laminasi / Finishing'), color: '#fb7185' },
-        { label: 'Perakitan', count: dashboardStageCount('Pond / Die-Cut') + dashboardStageCount('Lem / Perakitan'), color: '#1e293b' },
-        { label: 'QC & Packing', count: dashboardStageCount('QC & Packing'), color: '#10b981' }
+        { label: 'Potong & Cetak', count: dashboardStageCount(['Antre Potong Bahan', 'Antre Bahan & Greyboard', 'Potong & V-Groove', 'Sedang Cetak', 'Cetak & Laminasi Wrap']), color: '#d71920' },
+        { label: 'Finishing / Wrap', count: dashboardStageCount(['Laminasi / Finishing', 'Wrapping / Pelapisan']), color: '#fb7185' },
+        { label: 'Pond & Perakitan', count: dashboardStageCount(['Pond / Die-Cut', 'Potong Jadi / Jilid Spiral', 'Lem / Perakitan', 'Perakitan / Magnet / Pita']), color: '#1e293b' },
+        { label: 'QC & Packing', count: dashboardStageCount(['QC & Packing']), color: '#10b981' }
+      ];
+      const allActiveOrders = orders.filter(order => order.Tahap_Saat_Ini !== 'Selesai');
+      const categoryPills = [
+        { id: 'ALL', label: 'Semua Kategori', count: allActiveOrders.length },
+        { id: 'softbox', label: 'Softbox', count: allActiveOrders.filter(o => detectProductCategory(o) === 'softbox').length },
+        { id: 'hardbox', label: 'Hardbox', count: allActiveOrders.filter(o => detectProductCategory(o) === 'hardbox').length },
+        { id: 'kalender_kartunama', label: 'Kalender / Kartu Nama', count: allActiveOrders.filter(o => detectProductCategory(o) === 'kalender_kartunama').length }
       ];
       const series = dashboardChartSeries(dashboardDateStart, dashboardDateEnd, dashboardChartMode);
       const tableRows = dashboardTableRows();
       const pageData = dashboardTablePageRows(tableRows);
       const activities = dashboardActivities();
       const monthPrefix = localDateKey().slice(0, 7);
-      const activeThisMonth = orders.filter(order =>
+      const activeThisMonth = catOrders.filter(order =>
         String(dashboardOrderDate(order)).startsWith(monthPrefix) && order.Tahap_Saat_Ini !== 'Selesai').length;
       container.innerHTML = `
         <section class="dashboard-header mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div><h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Dashboard</h1><p class="mt-1 text-sm text-slate-500">DCN Produksi • Tracking Custom Box</p></div>
+          <div class="min-w-0">
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Dashboard</h1>
+            <p class="mt-1 text-sm text-slate-500">DCN Produksi • Tracking Custom Box</p>
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter kategori produk dashboard">
+              ${categoryPills.map(pill => {
+                const selected = dashboardCategoryFilter === pill.id;
+                return `<button type="button" onclick="setDashboardCategoryFilter('${pill.id}')" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${selected ? 'border-slate-900 bg-slate-900 text-white shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'}"><span>${escapeHtml(pill.label)}</span><span class="rounded-full px-1.5 py-0.2 text-[10px] ${selected ? 'bg-[#D71920] text-white' : 'bg-slate-100 text-slate-600'}">${pill.count}</span></button>`;
+              }).join('')}
+            </div>
+          </div>
           <div class="dashboard-date-filter min-w-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
             <label>DARI<input id="dashboardDateStart" type="date" value="${escapeHtml(dashboardDateStart)}" onchange="dashboardDateChanged()" class="w-full rounded-lg border border-slate-200 px-2 py-1.5"></label>
             <label>SAMPAI<input id="dashboardDateEnd" type="date" value="${escapeHtml(dashboardDateEnd)}" onchange="dashboardDateChanged()" class="w-full rounded-lg border border-slate-200 px-2 py-1.5"></label>
@@ -10470,11 +10334,11 @@
             </div>
             <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               ${[
-                ['Antre Potong Bahan', dashboardStageCount('Antre Potong Bahan'), 'bg-blue-50 text-blue-700', '#3b82f6', '✂'],
-                ['Sedang Cetak', dashboardStageCount('Sedang Cetak'), 'bg-amber-50 text-amber-700', '#f59e0b', '▣'],
-                ['Laminasi / Finishing', dashboardStageCount('Laminasi / Finishing'), 'bg-violet-50 text-violet-700', '#8b5cf6', '◈'],
-                ['Pond / Lem & Perakitan', dashboardStageCount('Pond / Die-Cut') + dashboardStageCount('Lem / Perakitan'), 'bg-rose-50 text-rose-700', '#f43f5e', '◇'],
-                ['QC & Packing', dashboardStageCount('QC & Packing'), 'bg-cyan-50 text-cyan-700', '#06b6d4', '✓']
+                ['Potong / Bahan', dashboardStageCount(['Antre Potong Bahan', 'Antre Bahan & Greyboard', 'Potong & V-Groove']), 'bg-blue-50 text-blue-700', '#3b82f6', '✂'],
+                ['Sedang Cetak', dashboardStageCount(['Sedang Cetak', 'Cetak & Laminasi Wrap']), 'bg-amber-50 text-amber-700', '#f59e0b', '▣'],
+                ['Finishing / Wrap', dashboardStageCount(['Laminasi / Finishing', 'Wrapping / Pelapisan']), 'bg-violet-50 text-violet-700', '#8b5cf6', '◈'],
+                ['Pond / Perakitan', dashboardStageCount(['Pond / Die-Cut', 'Potong Jadi / Jilid Spiral', 'Lem / Perakitan', 'Perakitan / Magnet / Pita']), 'bg-rose-50 text-rose-700', '#f43f5e', '◇'],
+                ['QC & Packing', dashboardStageCount(['QC & Packing']), 'bg-cyan-50 text-cyan-700', '#06b6d4', '✓']
               ].map(([label, count, style, color, icon]) => {
                 const total = Math.max(1, activeOrders.length);
                 const percent = Math.round(count / total * 100);
@@ -10518,8 +10382,11 @@
                   const issue = order.Kendala_Ada === 'Ya';
                   const status = issue ? 'Terkendala' : (order.Tahap_Saat_Ini || '-');
                   const statusClass = dashboardStageBadgeClass(status);
+                  const cat = detectProductCategory(order);
+                  const meta = PRODUCT_CATEGORY_META[cat] || PRODUCT_CATEGORY_META.softbox;
+                  const cleanProduct = stripProductCategoryPrefix(order.Jenis_Box) || meta.label;
                   return `<tr onclick="openDetailModal('${escapeHtml(order.ID_SPK)}')" class="cursor-pointer border-t border-slate-100 hover:bg-slate-50">
-                    <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(order.ID_SPK)}</td><td class="px-4 py-3">${escapeHtml(order.Nama_Klien)}</td><td class="px-4 py-3">${escapeHtml(order.Jenis_Box)}</td><td class="px-4 py-3">${escapeHtml(formatDateIndo(order.Deadline))}</td>                    <td class="px-4 py-3"><span class="dashboard-stage-badge inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${statusClass}">${escapeHtml(status)}</span></td>
+                    <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(order.ID_SPK)}</td><td class="px-4 py-3">${escapeHtml(order.Nama_Klien)}</td><td class="px-4 py-3"><div class="flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${meta.cls}">${escapeHtml(meta.label)}</span><span>${escapeHtml(cleanProduct)}</span></div></td><td class="px-4 py-3">${escapeHtml(formatDateIndo(order.Deadline))}</td><td class="px-4 py-3"><span class="dashboard-stage-badge inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${statusClass}">${escapeHtml(status)}</span></td>
                   </tr>`;
                 }).join('') : '<tr><td colspan="5" class="px-4 py-10 text-center text-slate-400">Tidak ada order aktif.</td></tr>'}</tbody>
               </table>
@@ -10587,6 +10454,12 @@
       renderDashboardTab();
     }
 
+    function setDashboardCategoryFilter(category) {
+      dashboardCategoryFilter = category || 'ALL';
+      dashboardTablePage = 1;
+      renderDashboardTab();
+    }
+
     function renderHppTab() {
       if (!['admin', 'owner'].includes(getCurrentAppRole())) {
         showToast('Akses Kalkulator HPP hanya untuk Admin dan Owner.', 'error');
@@ -10610,6 +10483,12 @@
         .replace(
           "const pinRole = (localStorage.getItem('dcn_produksi_pin_role_v1') || '').toLowerCase();",
           "const pinRole = '';"
+        )
+        .replaceAll('body.client-mode', '#orderListContainer.client-mode')
+        .replaceAll('body.readonly-preset', '#orderListContainer.readonly-preset')
+        .replace(
+          "const nilaiPPN = params.pakaiPPN ? subtotalHargaJual * 0.11 : 0;\n      const hargaSebelumDiskon = subtotalHargaJual + nilaiPPN;\n      const diskonPersen = Math.min(100, Math.max(0, params.diskonPersen));\n      const nilaiDiskon = hargaSebelumDiskon * (diskonPersen / 100);\n      let hargaJualTotal = hargaSebelumDiskon - nilaiDiskon;",
+          "const diskonPersen = Math.min(100, Math.max(0, params.diskonPersen));\n      const nilaiDiskon = subtotalHargaJual * (diskonPersen / 100);\n      const dppSetelahDiskon = Math.max(0, subtotalHargaJual - nilaiDiskon);\n      const nilaiPPN = params.pakaiPPN ? dppSetelahDiskon * 0.11 : 0;\n      let hargaJualTotal = dppSetelahDiskon + nilaiPPN;"
         );
       const parsed = new DOMParser().parseFromString(patchedHppHtml, 'text/html');
       const hppAlreadyInitialized = Boolean(window.dcnHppInitialized);
@@ -10623,6 +10502,186 @@
         }
       });
       container.innerHTML = hppReadonlyMessage + parsed.body.innerHTML;
+
+      // Suntikkan 3 Sub-Tab (Softbox, Hardbox, Kalender / Kartu Nama) & field khusus kategori
+      const hppRoot = container.querySelector('.max-w-7xl');
+      const hppHeaderBar = hppRoot?.firstElementChild;
+      if (hppHeaderBar && !document.getElementById('hppSubTabBar')) {
+        hppHeaderBar.insertAdjacentHTML('afterend', `
+          <div id="hppSubTabBar" class="no-print hpp-subtab-bar" role="tablist" aria-label="Kategori Kalkulator HPP">
+            <button type="button" class="hpp-subtab-btn active" data-hpp-cat="softbox" onclick="window.switchHppSubTab?.('softbox')">
+              <span class="hpp-subtab-dot"></span>
+              <span>1. Softbox</span>
+            </button>
+            <button type="button" class="hpp-subtab-btn" data-hpp-cat="hardbox" onclick="window.switchHppSubTab?.('hardbox')">
+              <span class="hpp-subtab-dot"></span>
+              <span>2. Hardbox</span>
+            </button>
+            <button type="button" class="hpp-subtab-btn" data-hpp-cat="kalender_kartunama" onclick="window.switchHppSubTab?.('kalender_kartunama')">
+              <span class="hpp-subtab-dot"></span>
+              <span>3. Kalender / Kartu Nama</span>
+            </button>
+          </div>
+        `);
+      }
+
+      // Field tambahan Card 1: Konfigurasi Kalender / Kartu Nama & Bagian Hardbox
+      const qtyWrap = container.querySelector('#qty')?.closest('div');
+      if (qtyWrap && !document.getElementById('hppLembarPerSetWrap')) {
+        qtyWrap.insertAdjacentHTML('afterend', `
+          <div id="hppLembarPerSetWrap" class="hidden sm:col-span-2 bg-sky-50/70 border border-sky-200 rounded-xl p-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-sky-900 mb-1">Jumlah Lembar per Set (pcs/set)</label>
+                <input id="lembarPerSet" type="number" min="1" step="1" value="1" class="w-full border border-sky-300 bg-white rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-600" />
+                <p class="text-[10px] text-sky-700 mt-1">Kartu Nama / Poster = <strong>1</strong> • Kalender = <strong>7</strong> atau <strong>13</strong> lbr</p>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-sky-900 mb-1">Jumlah Montase / Set Plate</label>
+                <input id="kalJumlahMontase" type="number" min="1" step="1" value="1" class="w-full border border-sky-300 bg-white rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-600" />
+                <p class="text-[10px] text-sky-700 mt-1">Kartu Nama = <strong>1</strong> • Kalender 13 lbr (4 up/plano) = <strong>4</strong></p>
+              </div>
+            </div>
+          </div>
+          <div id="hppHardboxPartWrap" class="hidden sm:col-span-2 bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-amber-950 mb-1">Lembar Kertas Cover / Box</label>
+                <input id="hbCoverPerBox" type="number" min="1" step="1" value="1" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-600" />
+                <p class="text-[10px] text-amber-800 mt-1"><strong>1</strong> (Magnetic/1 bagian) atau <strong>2</strong> (Tutup + Badan terpisah)</p>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-amber-950 mb-1">Potongan Greyboard / Box</label>
+                <input id="gbPotongPerBox" type="number" min="1" step="1" value="1" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-600" />
+                <p class="text-[10px] text-amber-800 mt-1"><strong>1</strong> (1 bentangan board) atau <strong>2</strong> (Tutup + Badan)</p>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      // Field tambahan Card 2: Rangka Greyboard (khusus Hardbox)
+      const card2El = container.querySelector('#insheet')?.closest('.bg-white');
+      if (card2El && !document.getElementById('hardboxBoardSection')) {
+        card2El.insertAdjacentHTML('beforeend', `
+          <div id="hardboxBoardSection" class="hidden mt-4 pt-4 border-t border-amber-200 bg-amber-50/60 -mx-5 -mb-5 p-5 rounded-b-2xl">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-900 mb-3 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-600"></span> Rangka Greyboard (Khusus Hardbox)
+            </h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-neutral-700 mb-1">Plano Board P (cm)</label>
+                <input id="gbPlanoP" type="number" step="0.1" value="100" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-neutral-700 mb-1">Plano Board L (cm)</label>
+                <input id="gbPlanoL" type="number" step="0.1" value="75" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-neutral-700 mb-1">Ketebalan Board</label>
+                <input id="gbKetebalan" type="text" value="No. 30 (2mm)" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-neutral-700 mb-1">Potong Board P (cm)</label>
+                <input id="gbCutP" type="number" step="0.1" value="30" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-neutral-700 mb-1">Potong Board L (cm)</label>
+                <input id="gbCutL" type="number" step="0.1" value="20" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+              <div class="secret-cost">
+                <label class="block text-xs font-semibold text-neutral-700 mb-1">Harga Board / Plano (Rp.)</label>
+                <input id="gbHargaPlano" type="number" step="500" value="12000" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-neutral-700 mb-1">Insheet Board (Lembar)</label>
+                <input id="gbInsheet" type="number" step="1" value="20" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      // Tambah opsi Digital Print A3+ di Mesin Print
+      const mesinSelect = container.querySelector('#mesinPrint');
+      if (mesinSelect && !mesinSelect.querySelector('option[value="digital"]')) {
+        mesinSelect.insertAdjacentHTML('beforeend', '<option value="digital">Digital Print A3+ — Tarif per Lembar</option>');
+        mesinSelect.closest('div')?.insertAdjacentHTML('afterend', `
+          <div id="digitalPrintTarifWrap" class="hidden">
+            <label class="block text-xs font-semibold text-sky-900 mb-1">Tarif Digital / Lembar (Rp.)</label>
+            <input id="tarifDigitalPerLembar" type="number" step="100" value="2500" class="w-full border border-sky-300 bg-sky-50/40 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-600" />
+          </div>
+        `);
+      }
+
+      // Field tambahan Card 3 & Card 4 sesuai kategori (ambil sel grid terluar beserta labelnya)
+      const pondCell = container.querySelector('#hargaPond')?.closest('div')?.parentElement;
+      const lemCell = container.querySelector('#lemPerPcs')?.closest('div')?.parentElement;
+      const pisauCell = container.querySelector('#pisauPond')?.closest('div')?.parentElement;
+      pondCell?.classList.add('hpp-only-softbox');
+      lemCell?.classList.add('hpp-only-softbox');
+      pisauCell?.classList.add('hpp-only-softbox');
+
+      if (lemCell && !document.getElementById('hbProcessFields')) {
+        lemCell.insertAdjacentHTML('afterend', `
+          <div id="hbProcessFields" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
+            <div>
+              <label class="block text-xs font-semibold text-amber-950 mb-1">Potong Board &amp; V-Groove / pcs (Rp.)</label>
+              <input id="hbVGroovePcs" type="number" step="50" value="500" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-950 mb-1">Upah Wrapping &amp; Rakit / pcs (Rp.)</label>
+              <input id="hbWrappingPcs" type="number" step="100" value="2500" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-950 mb-1">Magnet / Pita / Inner / pcs (Rp.)</label>
+              <input id="hbAksesorisPcs" type="number" step="100" value="0" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+          </div>
+          <div id="kalProcessFields" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-sky-50/70 p-3.5 rounded-xl border border-sky-200">
+            <div>
+              <label class="block text-xs font-semibold text-sky-950 mb-1">Jilid Spiral / Klem Seng / set (Rp.)</label>
+              <input id="kalJilidPcs" type="number" step="100" value="0" class="w-full border border-sky-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-950 mb-1">Dudukan Hardboard / set (Rp.)</label>
+              <input id="kalDudukanPcs" type="number" step="100" value="0" class="w-full border border-sky-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-950 mb-1">Box Kartu Nama / Packaging / set (Rp.)</label>
+              <input id="kalBoxPcs" type="number" step="100" value="0" class="w-full border border-sky-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+          </div>
+        `);
+      }
+
+      // Ringkasan Teknis Greyboard di panel kanan (khusus Hardbox)
+      const planoSvgBox = container.querySelector('#planoSvgContainer')?.closest('.bg-neutral-50');
+      if (planoSvgBox && !document.getElementById('hbBoardSummaryCard')) {
+        planoSvgBox.insertAdjacentHTML('afterend', `
+          <div id="hbBoardSummaryCard" class="hidden mt-3 bg-amber-50/80 border border-amber-200 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">Info Teknis Greyboard</span>
+              <span id="outGbDimensiLabel" class="text-[11px] text-amber-800 font-medium">Board 100 × 75 cm</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white rounded-lg p-2 border border-amber-200">
+                <p class="text-[10px] text-neutral-500 font-semibold">Isi / Plano</p>
+                <p id="outGbIsiPerPlano" class="text-sm font-bold text-amber-950">-</p>
+              </div>
+              <div class="bg-white rounded-lg p-2 border border-amber-200">
+                <p class="text-[10px] text-neutral-500 font-semibold">Kebutuhan Board</p>
+                <p id="outGbJumlahPlano" class="text-sm font-bold text-amber-950">-</p>
+              </div>
+              <div class="bg-white rounded-lg p-2 border border-amber-200">
+                <p class="text-[10px] text-neutral-500 font-semibold">Efisiensi Board</p>
+                <p id="outGbEfisiensi" class="text-sm font-bold text-emerald-700">0%</p>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
       if (getCurrentAppRole() === 'owner') {
         container.querySelectorAll('input, select, textarea, button[type="submit"], button:not([type])').forEach(element => {
           element.disabled = true;
@@ -10649,7 +10708,14 @@
             .replace('const SUPABASE_URL', 'const HPP_SUPABASE_URL')
             .replace('const SUPABASE_ANON_KEY', 'const HPP_SUPABASE_ANON_KEY')
             .replace("SUPABASE_URL && SUPABASE_ANON_KEY", "HPP_SUPABASE_URL && HPP_SUPABASE_ANON_KEY")
-            .replace('window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)', 'window.supabase.createClient(HPP_SUPABASE_URL, HPP_SUPABASE_ANON_KEY)')
+            .replace(
+              'window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)',
+              "(typeof window.createSupabaseClient === 'function' ? window.createSupabaseClient() : window.supabase.createClient(HPP_SUPABASE_URL, HPP_SUPABASE_ANON_KEY))"
+            )
+            .replace(
+              "window.location.href = `index.html?${lastSPHParams.toString()}`;",
+              "if (typeof window.openTemplateForm === 'function') { history.replaceState(null, '', `${window.location.pathname}?${lastSPHParams.toString()}`); if (typeof window.switchTab === 'function') window.switchTab('template', false); window.openTemplateForm('sph'); } else { const currentFile = window.location.pathname.split('/').pop() || 'index.html'; window.location.href = `${currentFile}?${lastSPHParams.toString()}`; }"
+            )
             .replace(
               "function showToast(pesan) {\n      const toast = document.getElementById('toast');\n      toast.textContent = pesan;\n      toast.classList.remove('opacity-0');\n      setTimeout(() => toast.classList.add('opacity-0'), 2400);\n    }",
               "function showHppToast(pesan) {\n      const toast = document.getElementById('toast');\n      if (!toast) { if (typeof window.showToast === 'function') window.showToast(pesan, 'info'); return; }\n      toast.textContent = pesan;\n      toast.classList.remove('opacity-0');\n      setTimeout(() => toast.classList.add('opacity-0'), 2400);\n    }"
@@ -10660,17 +10726,713 @@
               "function hitungHPP() {\n      if (!document.getElementById('namaProduk')) return;"
             )
             .replaceAll("document.getElementById('outDiskonLabel').textContent = diskonPersen;", "if (document.getElementById('outDiskonLabel')) document.getElementById('outDiskonLabel').textContent = diskonPersen;")
-            .replaceAll("document.getElementById('outDiskonLabelPcs').textContent = diskonPersen;", "if (document.getElementById('outDiskonLabelPcs')) document.getElementById('outDiskonLabelPcs').textContent = diskonPersen;");
+            .replaceAll("document.getElementById('outDiskonLabelPcs').textContent = diskonPersen;", "if (document.getElementById('outDiskonLabelPcs')) document.getElementById('outDiskonLabelPcs').textContent = diskonPersen;")
+            .replace(
+              "await loadPresets();\n      resetKeNol();\n      showHppToast(`Preset \"${nama}\" disimpan & form direset ke 0!`);",
+              "await loadPresets();\n      showHppToast(`Preset \"${nama}\" berhasil disimpan!`);"
+            )
+            .replace(
+              "document.querySelectorAll('input, select')",
+              "(document.getElementById('orderListContainer') || document).querySelectorAll('input, select')"
+            )
+            .replace(
+              "document.body.classList.toggle('client-mode', isClientMode)",
+              "(document.getElementById('orderListContainer') || document.body).classList.toggle('client-mode', isClientMode)"
+            )
+            .replace(
+              "document.body.classList.add('readonly-preset')",
+              "(document.getElementById('orderListContainer') || document.body).classList.add('readonly-preset')"
+            );
           document.body.appendChild(hppScript);
         });
         window.dcnHppInitialized = true;
-      } else if (typeof window.hitungHPP === 'function') {
+      } else {
         container.querySelectorAll('input, select').forEach(el => {
-          el.addEventListener('input', window.hitungHPP);
-          el.addEventListener('change', window.hitungHPP);
+          el.addEventListener('input', () => window.hitungHPP?.());
+          el.addEventListener('change', () => window.hitungHPP?.());
         });
-        window.hitungHPP();
+        if (typeof window.renderPresets === 'function') window.renderPresets();
       }
+
+      if (!window.dcnHppSubTabReady) {
+        window.hppActiveCategory = 'softbox';
+        const EXTRA_HPP_FIELDS = [
+          'lembarPerSet', 'kalJumlahMontase', 'tarifDigitalPerLembar',
+          'hbCoverPerBox', 'gbPotongPerBox',
+          'gbPlanoP', 'gbPlanoL', 'gbKetebalan', 'gbCutP', 'gbCutL', 'gbHargaPlano', 'gbInsheet',
+          'hbVGroovePcs', 'hbWrappingPcs', 'hbAksesorisPcs',
+          'kalJilidPcs', 'kalDudukanPcs', 'kalBoxPcs'
+        ];
+
+        window.switchHppSubTab = function(cat, opts = {}) {
+          const validCat = ['softbox', 'hardbox', 'kalender_kartunama'].includes(cat) ? cat : 'softbox';
+          window.hppActiveCategory = validCat;
+
+          document.querySelectorAll('#hppSubTabBar .hpp-subtab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.hppCat === validCat);
+          });
+
+          document.getElementById('hppLembarPerSetWrap')?.classList.toggle('hidden', validCat !== 'kalender_kartunama');
+          document.getElementById('hppHardboxPartWrap')?.classList.toggle('hidden', validCat !== 'hardbox');
+          document.getElementById('hardboxBoardSection')?.classList.toggle('hidden', validCat !== 'hardbox');
+          document.getElementById('hbProcessFields')?.classList.toggle('hidden', validCat !== 'hardbox');
+          document.getElementById('hbBoardSummaryCard')?.classList.toggle('hidden', validCat !== 'hardbox');
+          document.getElementById('kalProcessFields')?.classList.toggle('hidden', validCat !== 'kalender_kartunama');
+          document.querySelectorAll('.hpp-only-softbox').forEach(el => {
+            el.classList.toggle('hidden', validCat !== 'softbox');
+          });
+
+          // Sesuaikan judul & label form agar sesuai sub-tab aktif
+          const cardTitles = document.querySelectorAll('#orderListContainer .lg\\:col-span-7 > div > h2');
+          if (cardTitles[0]) {
+            cardTitles[0].innerHTML = validCat === 'hardbox'
+              ? '<span class="w-2 h-2 rounded-full bg-red-600"></span> 1. Produk &amp; Ukuran Cover / Wrap Hardbox'
+              : validCat === 'kalender_kartunama'
+                ? '<span class="w-2 h-2 rounded-full bg-red-600"></span> 1. Produk &amp; Ukuran Cetak (Kalender / Kartu Nama)'
+                : '<span class="w-2 h-2 rounded-full bg-red-600"></span> 1. Produk &amp; Ukuran 2D Box';
+          }
+          if (cardTitles[1]) {
+            cardTitles[1].innerHTML = validCat === 'hardbox'
+              ? '<span class="w-2 h-2 rounded-full bg-red-600"></span> 2. Kertas Cover / Wrap &amp; Rangka Greyboard'
+              : validCat === 'kalender_kartunama'
+                ? '<span class="w-2 h-2 rounded-full bg-red-600"></span> 2. Spesifikasi Kertas Isi &amp; Insheet'
+                : '<span class="w-2 h-2 rounded-full bg-red-600"></span> 2. Spesifikasi Kertas Plano &amp; Insheet';
+          }
+
+          const findFieldLabel = (id) => {
+            const el = document.getElementById(id);
+            if (!el) return null;
+            return el.parentElement?.querySelector('label')
+              || el.parentElement?.parentElement?.querySelector('label')
+              || null;
+          };
+          const lblBoxP = findFieldLabel('boxP');
+          const lblBoxL = findFieldLabel('boxL');
+          const lblQty = findFieldLabel('qty');
+          const lblPotong = findFieldLabel('upahPotong');
+          if (lblBoxP) lblBoxP.textContent = validCat === 'hardbox' ? 'Panjang Cover / Wrap (P) - cm' : validCat === 'kalender_kartunama' ? 'Panjang Jadi (P) - cm' : 'Panjang 2D (P) - cm';
+          if (lblBoxL) lblBoxL.textContent = validCat === 'hardbox' ? 'Lebar Cover / Wrap (L) - cm' : validCat === 'kalender_kartunama' ? 'Lebar Jadi (L) - cm' : 'Lebar 2D (L) - cm';
+          if (lblQty) lblQty.textContent = validCat === 'hardbox' ? 'Jumlah Order Utama (Qty Hardbox)' : validCat === 'kalender_kartunama' ? 'Jumlah Order Utama (Qty Set / Box)' : 'Jumlah Order Utama (Qty Box)';
+          if (lblPotong) lblPotong.textContent = validCat === 'hardbox' ? 'Upah Potong Kertas Cover / lembar (Rp.)' : 'Upah Potong / lembar kertas (Rp.)';
+
+          if (!opts.silent && typeof window.hitungHPP === 'function') {
+            window.hitungHPP();
+          }
+        };
+
+        window.hitungUntukQty = function(targetQty, params) {
+          const cat = params.category || 'softbox';
+          const pengaliUnitCetak = cat === 'kalender_kartunama'
+            ? Math.max(1, Math.round(params.lembarPerSet || 1))
+            : cat === 'hardbox'
+              ? Math.max(1, Math.round(params.hbCoverPerBox || 1))
+              : 1;
+          const totalUnitCetak = targetQty * pengaliUnitCetak;
+
+          const jumlahKertasBersih = Math.ceil(totalUnitCetak / params.isiPerLembar);
+          const jumlahKertas = jumlahKertasBersih + params.insheet;
+          const totalBeratKg = params.lembarPerKg > 0 ? (jumlahKertas / params.lembarPerKg) : 0;
+          const biayaKertas = totalBeratKg * params.hargaPerKg;
+
+          // Cetak: dukung Offset (per 2.000 helai per montase) & Digital A3+ (per lembar)
+          const jumlahMontase = cat === 'kalender_kartunama' ? Math.max(1, Math.round(params.kalJumlahMontase || 1)) : 1;
+          let biayaPrint = 0;
+          if (jumlahKertas > 0) {
+            if (params.isDigitalPrint) {
+              biayaPrint = jumlahKertas * params.tarifDigitalPerLembar * params.sisiPrint;
+            } else {
+              const kertasPerMontase = jumlahKertas / jumlahMontase;
+              const printPerMontase = (kertasPerMontase >= 2000)
+                ? (kertasPerMontase / 2000) * params.tarifMesin
+                : params.tarifMesin;
+              biayaPrint = printPerMontase * jumlahMontase * params.sisiPrint;
+            }
+          }
+
+          const laminatingPerPcs = (params.boxP + 1) * (params.boxL + 1) * params.faktorLaminating * params.sisiLaminating;
+          const totalLaminating = laminatingPerPcs * totalUnitCetak;
+          const totalUpahPotong = jumlahKertas * params.upahPotong;
+          const totalOngkir = (params.tarifOngkir / 1000) * targetQty;
+          const totalFinishing = params.finishingPerPcs * targetQty;
+          const jumlahIkat = params.isiPerIkat > 0 ? Math.ceil(targetQty / params.isiPerIkat) : 0;
+          const totalPacking = jumlahIkat * params.biayaPackingPerIkat;
+
+          // Khusus Softbox
+          const totalPond = cat === 'softbox' ? (params.hargaPond * targetQty) : 0;
+          const totalLem = cat === 'softbox' ? (params.lemPerPcs * targetQty) : 0;
+
+          // Khusus Hardbox (Greyboard + V-Groove + Wrapping + Aksesoris)
+          let gbIsiPerPlano = 0;
+          let gbJumlahPlano = 0;
+          let biayaGreyboard = 0;
+          let totalVGroove = 0;
+          let totalWrapping = 0;
+          let totalAksesoris = 0;
+          if (cat === 'hardbox') {
+            const g1 = (params.gbCutL > 0 && params.gbCutP > 0) ? Math.floor(params.gbPlanoP / params.gbCutL) * Math.floor(params.gbPlanoL / params.gbCutP) : 0;
+            const g2 = (params.gbCutL > 0 && params.gbCutP > 0) ? Math.floor(params.gbPlanoP / params.gbCutP) * Math.floor(params.gbPlanoL / params.gbCutL) : 0;
+            gbIsiPerPlano = Math.max(g1, g2);
+            const gbPotongPerBox = Math.max(1, Math.round(params.gbPotongPerBox || 1));
+            gbJumlahPlano = gbIsiPerPlano > 0 ? (Math.ceil((targetQty * gbPotongPerBox) / gbIsiPerPlano) + params.gbInsheet) : 0;
+            biayaGreyboard = gbJumlahPlano * params.gbHargaPlano;
+            totalVGroove = params.hbVGroovePcs * targetQty;
+            totalWrapping = params.hbWrappingPcs * targetQty;
+            totalAksesoris = params.hbAksesorisPcs * targetQty;
+          }
+
+          // Khusus Kalender / Kartu Nama
+          const totalJilid = cat === 'kalender_kartunama' ? (params.kalJilidPcs * targetQty) : 0;
+          const totalDudukan = cat === 'kalender_kartunama' ? (params.kalDudukanPcs * targetQty) : 0;
+          const totalBoxKal = cat === 'kalender_kartunama' ? (params.kalBoxPcs * targetQty) : 0;
+
+          const totalModalVariabel = biayaKertas + biayaGreyboard + biayaPrint + totalLaminating
+            + totalPond + totalUpahPotong + totalOngkir + totalLem
+            + totalVGroove + totalWrapping + totalAksesoris
+            + totalJilid + totalDudukan + totalBoxKal
+            + totalFinishing + totalPacking;
+
+          const activePisauPond = cat === 'softbox' ? params.pisauPond : 0;
+          const activePlate = params.isDigitalPrint ? 0 : (params.plate * jumlahMontase);
+          const totalBiayaTetap = activePisauPond + activePlate + params.design;
+          const totalModal = totalModalVariabel + totalBiayaTetap;
+
+          const totalUntung = totalModal * (params.marginPersen / 100);
+          const subtotalHargaJual = totalModal + totalUntung;
+          const nilaiPPN = params.pakaiPPN ? subtotalHargaJual * 0.11 : 0;
+          const hargaSebelumDiskon = subtotalHargaJual + nilaiPPN;
+          const diskonPersen = Math.min(100, Math.max(0, params.diskonPersen));
+          const nilaiDiskon = hargaSebelumDiskon * (diskonPersen / 100);
+          let hargaJualTotal = hargaSebelumDiskon - nilaiDiskon;
+          let hargaJualPcs = targetQty > 0 ? (hargaJualTotal / targetQty) : 0;
+
+          if (params.pembulatanPcs > 0 && targetQty > 0) {
+            hargaJualPcs = Math.ceil(hargaJualPcs / params.pembulatanPcs) * params.pembulatanPcs;
+            hargaJualTotal = hargaJualPcs * targetQty;
+          }
+
+          return {
+            jumlahKertas, totalBeratKg, biayaKertas, biayaGreyboard, gbIsiPerPlano, gbJumlahPlano,
+            biayaPrint, laminatingPerPcs, totalLaminating, totalPond, totalUpahPotong,
+            totalOngkir, totalLem, totalVGroove, totalWrapping, totalAksesoris,
+            totalJilid, totalDudukan, totalBoxKal, totalFinishing, jumlahIkat, totalPacking,
+            activePisauPond, activePlate, jumlahMontase, totalModalVariabel, totalBiayaTetap, totalModal, totalUntung,
+            nilaiPPN, diskonPersen, nilaiDiskon, hargaJualTotal, hargaJualPcs
+          };
+        };
+
+        window.hitungHPP = function() {
+          if (!document.getElementById('namaProduk')) return;
+          const cat = window.hppActiveCategory || 'softbox';
+          const rawNamaProduk = (document.getElementById('namaProduk').value || '').trim();
+          const namaProduk = rawNamaProduk || '-';
+          const namaDenganKategori = typeof formatJenisBoxWithCategory === 'function'
+            ? formatJenisBoxWithCategory(rawNamaProduk, cat)
+            : namaProduk;
+
+          const jenisKertas = document.getElementById('jenisKertas').value || '-';
+          const boxP = getVal('boxP');
+          const boxL = getVal('boxL');
+          const qty = Math.max(0, getVal('qty'));
+          const lembarPerSet = Math.max(1, Math.round(getVal('lembarPerSet') || 1));
+          const kalJumlahMontase = Math.max(1, Math.round(getVal('kalJumlahMontase') || 1));
+          const hbCoverPerBox = Math.max(1, Math.round(getVal('hbCoverPerBox') || 1));
+          const gbPotongPerBox = Math.max(1, Math.round(getVal('gbPotongPerBox') || 1));
+
+          const planoP = getVal('planoP');
+          const planoL = getVal('planoL');
+          const modeArah = document.getElementById('modeArahPotong').value || 'auto';
+          const gsm = getVal('gsm');
+          const hargaPerKg = getVal('hargaPerKg');
+          const insheet = Math.max(0, getVal('insheet'));
+
+          const gbPlanoP = getVal('gbPlanoP');
+          const gbPlanoL = getVal('gbPlanoL');
+          const gbKetebalan = (document.getElementById('gbKetebalan')?.value || '').trim();
+          const gbCutP = getVal('gbCutP');
+          const gbCutL = getVal('gbCutL');
+          const gbHargaPlano = getVal('gbHargaPlano');
+          const gbInsheet = Math.max(0, getVal('gbInsheet'));
+
+          const mesinRaw = document.getElementById('mesinPrint')?.value || '375000';
+          const isDigitalPrint = mesinRaw === 'digital';
+          document.getElementById('digitalPrintTarifWrap')?.classList.toggle('hidden', !isDigitalPrint);
+          const tarifMesin = isDigitalPrint ? 0 : (parseFloat(mesinRaw) || 0);
+          const tarifDigitalPerLembar = getVal('tarifDigitalPerLembar');
+
+          const sisiPrint = Math.max(1, getVal('sisiPrint'));
+          const faktorLaminating = getVal('faktorLaminating');
+          const sisiLaminating = Math.max(1, getVal('sisiLaminating'));
+          const hargaPond = getVal('hargaPond');
+          const upahPotong = getVal('upahPotong');
+          const tarifOngkir = getVal('tarifOngkir');
+          const lemPerPcs = getVal('lemPerPcs');
+          const hbVGroovePcs = getVal('hbVGroovePcs');
+          const hbWrappingPcs = getVal('hbWrappingPcs');
+          const hbAksesorisPcs = getVal('hbAksesorisPcs');
+          const kalJilidPcs = getVal('kalJilidPcs');
+          const kalDudukanPcs = getVal('kalDudukanPcs');
+          const kalBoxPcs = getVal('kalBoxPcs');
+          const isiPerIkat = Math.max(1, getVal('isiPerIkat'));
+          const biayaPackingPerIkat = getVal('biayaPackingPerIkat');
+
+          const finishingList = getFinishingList();
+          const finishingPerPcs = finishingList.reduce((sum, i) => sum + i.hargaPerPcs, 0);
+          document.getElementById('totalFinishingLabel').textContent = `Total: ${formatRp(finishingPerPcs)} / pcs`;
+
+          const pisauPond = getVal('pisauPond');
+          const plate = getVal('plate');
+          const design = getVal('design');
+          const marginPersen = getVal('marginPersen');
+          const diskonPersen = getVal('diskonPersen');
+          const pembulatanPcs = getVal('pembulatanPcs');
+          const pakaiPPN = document.getElementById('pakaiPPN').checked;
+
+          document.getElementById('outProdukBadge').textContent = namaDenganKategori;
+          const printNamaEl = document.getElementById('printProdukNama');
+          if (printNamaEl) {
+            printNamaEl.textContent = namaDenganKategori;
+            let printSpecEl = document.getElementById('printSpecSummary');
+            if (!printSpecEl) {
+              printSpecEl = document.createElement('p');
+              printSpecEl.id = 'printSpecSummary';
+              printSpecEl.className = 'text-xs text-neutral-600 mt-1';
+              printNamaEl.insertAdjacentElement('afterend', printSpecEl);
+            }
+            const katLabel = PRODUCT_CATEGORY_META?.[cat]?.label || 'Softbox';
+            const specPrintText = cat === 'hardbox'
+              ? `Cover ${jenisKertas} ${gsm} gsm + Greyboard ${gbKetebalan || '-'} (${gbCutP}×${gbCutL} cm)`
+              : cat === 'kalender_kartunama'
+                ? `${jenisKertas} ${gsm} gsm (${lembarPerSet} lembar/set)`
+                : `${jenisKertas} ${gsm} gsm`;
+            printSpecEl.textContent = `Kategori: ${katLabel} • Ukuran: ${boxP} × ${boxL} cm • Qty: ${qty.toLocaleString('id-ID')} pcs • Bahan: ${specPrintText}`;
+          }
+          document.getElementById('printTanggal').textContent = new Date().toLocaleDateString('id-ID', {
+            day: '2-digit', month: 'long', year: 'numeric'
+          });
+          document.getElementById('outMarginLabel').textContent = marginPersen;
+          document.getElementById('outDimensiPlanoLabel').textContent = `Plano ${planoP} × ${planoL} cm`;
+
+          const cols1 = (boxL > 0) ? Math.floor(planoP / boxL) : 0;
+          const rows1 = (boxP > 0) ? Math.floor(planoL / boxP) : 0;
+          const opsi1 = cols1 * rows1;
+          const cols2 = (boxP > 0) ? Math.floor(planoP / boxP) : 0;
+          const rows2 = (boxL > 0) ? Math.floor(planoL / boxL) : 0;
+          const opsi2 = cols2 * rows2;
+
+          let useOpsi1 = opsi1 >= opsi2;
+          if (modeArah === 'normal') useOpsi1 = true;
+          if (modeArah === 'putar') useOpsi1 = false;
+
+          const isiPerLembar = useOpsi1 ? opsi1 : opsi2;
+          const activeCols = useOpsi1 ? cols1 : cols2;
+          const activeRows = useOpsi1 ? rows1 : rows2;
+          const boxW = useOpsi1 ? boxL : boxP;
+          const boxH = useOpsi1 ? boxP : boxL;
+          const arahPotong = useOpsi1 ? 'Arah Normal' : 'Putar 90°';
+
+          // Cek imposisi Greyboard khusus Hardbox
+          const gb1 = (gbCutL > 0 && gbCutP > 0) ? Math.floor(gbPlanoP / gbCutL) * Math.floor(gbPlanoL / gbCutP) : 0;
+          const gb2 = (gbCutL > 0 && gbCutP > 0) ? Math.floor(gbPlanoP / gbCutP) * Math.floor(gbPlanoL / gbCutL) : 0;
+          const gbCheckIsi = Math.max(gb1, gb2);
+
+          const warningBox = document.getElementById('warningBox');
+          if (isiPerLembar <= 0 || qty <= 0 || gsm <= 0 || (cat === 'hardbox' && gbCheckIsi <= 0)) {
+            warningBox.textContent = (cat === 'hardbox' && gbCheckIsi <= 0)
+              ? '⚠️ Ukuran potong Greyboard melebihi ukuran plano Greyboard! Cek kembali P × L Board.'
+              : '⚠️ Ukuran produk belum diisi atau melebihi ukuran kertas plano! Cek kembali Panjang/Lebar.';
+            warningBox.classList.remove('hidden');
+            document.getElementById('outIsiPerLembar').textContent = '0';
+            document.getElementById('outArahPotong').textContent = '-';
+            document.getElementById('outJumlahLembar').textContent = '0';
+            document.getElementById('outTotalKg').textContent = '0';
+            document.getElementById('outEfisiensi').textContent = '0%';
+            document.getElementById('outWaste').textContent = '0%';
+            document.getElementById('outTotalModal').textContent = 'Rp. 0';
+            document.getElementById('outUntung').textContent = 'Rp. 0';
+            document.getElementById('outHargaJualTotal').textContent = 'Rp. 0';
+            document.getElementById('outHargaJualPcs').textContent = 'Rp. 0';
+            document.getElementById('tabelHPP').innerHTML = '';
+            document.getElementById('tabelTier').innerHTML = '';
+            renderPlanoSvg(0, 0, 0, 0, 0, 0);
+            lastSPHParams = null;
+            return;
+          }
+          warningBox.classList.add('hidden');
+
+          const luasPlano = planoP * planoL;
+          const luasTerpakai = isiPerLembar * (boxP * boxL);
+          const efisiensi = luasPlano > 0 ? Math.min(100, (luasTerpakai / luasPlano) * 100) : 0;
+          const waste = Math.max(0, 100 - efisiensi);
+          document.getElementById('outEfisiensi').textContent = efisiensi.toFixed(1) + '%';
+          document.getElementById('outWaste').textContent = waste.toFixed(1) + '%';
+          renderPlanoSvg(planoP, planoL, boxW, boxH, activeCols, activeRows);
+
+          const lembarPerKg = (planoP * planoL * gsm) > 0 ? 10000000 / (planoP * planoL * gsm) : 0;
+
+          const params = {
+            category: cat, lembarPerSet, kalJumlahMontase, hbCoverPerBox, gbPotongPerBox,
+            isiPerLembar, lembarPerKg, boxP, boxL, insheet, hargaPerKg,
+            gbPlanoP, gbPlanoL, gbCutP, gbCutL, gbHargaPlano, gbInsheet,
+            isDigitalPrint, tarifMesin, tarifDigitalPerLembar, sisiPrint,
+            faktorLaminating, sisiLaminating, hargaPond, upahPotong, tarifOngkir,
+            lemPerPcs, hbVGroovePcs, hbWrappingPcs, hbAksesorisPcs,
+            kalJilidPcs, kalDudukanPcs, kalBoxPcs,
+            isiPerIkat, biayaPackingPerIkat, finishingPerPcs, pisauPond, plate, design,
+            marginPersen, diskonPersen, pembulatanPcs, pakaiPPN
+          };
+
+          const hasil = window.hitungUntukQty(qty, params);
+          const hargaPcsText = pembulatanPcs > 0 ? formatRp(hasil.hargaJualPcs) : formatRpDesimal(hasil.hargaJualPcs);
+
+          document.getElementById('outIsiPerLembar').textContent = isiPerLembar + ' pcs';
+          document.getElementById('outArahPotong').textContent = arahPotong;
+          document.getElementById('outJumlahLembar').textContent = hasil.jumlahKertas.toLocaleString('id-ID');
+          document.getElementById('outInsheetInfo').textContent = insheet > 0 ? `(termasuk +${insheet} insheet)` : 'Lembar';
+          document.getElementById('outTotalKg').textContent = hasil.totalBeratKg.toFixed(2);
+
+          if (cat === 'hardbox') {
+            const luasGbPlano = gbPlanoP * gbPlanoL;
+            const luasGbTerpakai = hasil.gbIsiPerPlano * (gbCutP * gbCutL);
+            const gbEfisiensi = luasGbPlano > 0 ? Math.min(100, (luasGbTerpakai / luasGbPlano) * 100) : 0;
+            if (document.getElementById('outGbDimensiLabel')) document.getElementById('outGbDimensiLabel').textContent = `Board ${gbPlanoP} × ${gbPlanoL} cm`;
+            if (document.getElementById('outGbIsiPerPlano')) document.getElementById('outGbIsiPerPlano').textContent = `${hasil.gbIsiPerPlano} pcs`;
+            if (document.getElementById('outGbJumlahPlano')) document.getElementById('outGbJumlahPlano').textContent = `${hasil.gbJumlahPlano.toLocaleString('id-ID')} lbr`;
+            if (document.getElementById('outGbEfisiensi')) document.getElementById('outGbEfisiensi').textContent = `${gbEfisiensi.toFixed(1)}%`;
+          }
+
+          document.getElementById('outTotalModal').textContent = formatRp(hasil.totalModal);
+          document.getElementById('outUntung').textContent = formatRp(hasil.totalUntung);
+          document.getElementById('outHargaJualTotal').textContent = formatRp(hasil.hargaJualTotal);
+          document.getElementById('outHargaJualPcs').textContent = hargaPcsText;
+
+          const infoPPNEl = document.getElementById('infoPPNTotal');
+          const labelTotalEl = document.getElementById('labelHargaJualTotal');
+          const labelPcsEl = document.getElementById('labelHargaJualPcs');
+          if (pakaiPPN) {
+            infoPPNEl.classList.remove('hidden');
+            infoPPNEl.textContent = `Termasuk PPN 11%: ${formatRp(hasil.nilaiPPN)}`;
+            labelTotalEl.textContent = 'HARGA JUAL TOTAL (+PPN)';
+            labelPcsEl.textContent = 'HARGA JUAL / PCS (+PPN)';
+          } else {
+            infoPPNEl.classList.add('hidden');
+            labelTotalEl.textContent = 'HARGA JUAL TOTAL';
+            labelPcsEl.textContent = 'HARGA JUAL / PCS';
+          }
+
+          const rows = [
+            {
+              nama: cat === 'hardbox'
+                ? `Kertas Cover / Wrap (${hbCoverPerBox} lbr/box, +${insheet} insheet)`
+                : cat === 'kalender_kartunama'
+                  ? `Kertas Isi (${lembarPerSet} lbr/set, +${insheet} insheet)`
+                  : `Kertas (+${insheet} insheet)`,
+              total: hasil.biayaKertas,
+              pcs: hasil.biayaKertas / qty
+            }
+          ];
+
+          if (cat === 'hardbox') {
+            rows.push({
+              nama: `Greyboard ${gbKetebalan || ''} (${hasil.gbJumlahPlano} plano @ ${hasil.gbIsiPerPlano} pcs/plano)`.trim(),
+              total: hasil.biayaGreyboard,
+              pcs: hasil.biayaGreyboard / qty
+            });
+          }
+
+          const printLabel = isDigitalPrint
+            ? `Print Digital A3+ (${sisiPrint} Sisi)`
+            : (cat === 'kalender_kartunama' && hasil.jumlahMontase > 1)
+              ? `Print Offset (${hasil.jumlahMontase} montase, ${sisiPrint} Sisi)`
+              : `Print / Cetak (${sisiPrint} Sisi)`;
+
+          rows.push(
+            { nama: printLabel, total: hasil.biayaPrint, pcs: hasil.biayaPrint / qty },
+            { nama: `Laminating (${sisiLaminating} Sisi)`, total: hasil.totalLaminating, pcs: hasil.totalLaminating / qty }
+          );
+
+          if (cat === 'softbox') {
+            rows.push(
+              { nama: 'Pond', total: hasil.totalPond, pcs: hasil.totalPond / qty },
+              { nama: 'Lem / Gluing', total: hasil.totalLem, pcs: lemPerPcs }
+            );
+          } else if (cat === 'hardbox') {
+            rows.push(
+              { nama: 'Potong Board & V-Groove', total: hasil.totalVGroove, pcs: hbVGroovePcs },
+              { nama: 'Upah Wrapping & Perakitan', total: hasil.totalWrapping, pcs: hbWrappingPcs },
+              { nama: 'Magnet / Pita / Inner', total: hasil.totalAksesoris, pcs: hbAksesorisPcs }
+            );
+          } else if (cat === 'kalender_kartunama') {
+            rows.push(
+              { nama: 'Jilid Spiral / Klem Seng', total: hasil.totalJilid, pcs: kalJilidPcs },
+              { nama: 'Dudukan Hardboard Kalender', total: hasil.totalDudukan, pcs: kalDudukanPcs },
+              { nama: 'Box Kartu Nama / Packaging', total: hasil.totalBoxKal, pcs: kalBoxPcs }
+            );
+          }
+
+          rows.push(
+            { nama: cat === 'hardbox' ? 'Upah Potong Kertas Cover' : 'Upah Potong', total: hasil.totalUpahPotong, pcs: hasil.totalUpahPotong / qty },
+            { nama: 'Ongkir', total: hasil.totalOngkir, pcs: hasil.totalOngkir / qty },
+            { nama: `Packing & Kardus (${hasil.jumlahIkat} ikat)`, total: hasil.totalPacking, pcs: hasil.totalPacking / qty }
+          );
+
+          finishingList.forEach(f => {
+            rows.push({
+              nama: `Finishing: ${f.nama}`,
+              total: f.hargaPerPcs * qty,
+              pcs: f.hargaPerPcs
+            });
+          });
+
+          let html = rows.map(r => `
+            <tr class="hover:bg-neutral-50">
+              <td class="px-4 py-2">${escapeHppHtml(r.nama)}</td>
+              <td class="px-4 py-2 text-right font-medium">${formatRp(r.total)}</td>
+              <td class="px-4 py-2 text-right text-neutral-600">${formatRpDesimal(r.pcs)}</td>
+            </tr>
+          `).join('');
+
+          html += `
+            <tr class="bg-neutral-100 font-bold border-t border-neutral-300">
+              <td class="px-4 py-2.5">Subtotal Modal Variabel</td>
+              <td class="px-4 py-2.5 text-right">${formatRp(hasil.totalModalVariabel)}</td>
+              <td class="px-4 py-2.5 text-right">${formatRpDesimal(hasil.totalModalVariabel / qty)}</td>
+            </tr>
+            ${cat === 'softbox' ? `
+            <tr>
+              <td class="px-4 py-2 text-neutral-600">Pisau Pond (Tetap)</td>
+              <td class="px-4 py-2 text-right">${formatRp(pisauPond)}</td>
+              <td class="px-4 py-2 text-right text-neutral-400">-</td>
+            </tr>` : ''}
+            ${!isDigitalPrint ? `
+            <tr>
+              <td class="px-4 py-2 text-neutral-600">Plate (Tetap${hasil.jumlahMontase > 1 ? ` × ${hasil.jumlahMontase} montase` : ''})</td>
+              <td class="px-4 py-2 text-right">${formatRp(hasil.activePlate)}</td>
+              <td class="px-4 py-2 text-right text-neutral-400">-</td>
+            </tr>` : ''}
+            <tr>
+              <td class="px-4 py-2 text-neutral-600">Design (Tetap)</td>
+              <td class="px-4 py-2 text-right">${formatRp(design)}</td>
+              <td class="px-4 py-2 text-right text-neutral-400">-</td>
+            </tr>
+            <tr class="bg-black text-white font-bold">
+              <td class="px-4 py-3">TOTAL MODAL</td>
+              <td class="px-4 py-3 text-right">${formatRp(hasil.totalModal)}</td>
+              <td class="px-4 py-3 text-right">${formatRpDesimal(hasil.totalModal / qty)}</td>
+            </tr>
+          `;
+          document.getElementById('tabelHPP').innerHTML = html;
+
+          const tiers = [getVal('tier1'), getVal('tier2'), getVal('tier3')].filter(t => t > 0);
+          document.getElementById('tabelTier').innerHTML = tiers.map(tQty => {
+            const th = window.hitungUntukQty(tQty, params);
+            const thPcs = pembulatanPcs > 0 ? formatRp(th.hargaJualPcs) : formatRpDesimal(th.hargaJualPcs);
+            return `
+              <tr class="hover:bg-neutral-50">
+                <td class="px-3 py-2.5 font-bold text-black">${tQty.toLocaleString('id-ID')} pcs</td>
+                <td class="secret-cost px-3 py-2.5 text-right text-neutral-500">${formatRpDesimal(th.totalModal / tQty)}</td>
+                <td class="px-3 py-2.5 text-right font-bold text-red-600">${thPcs}</td>
+                <td class="px-3 py-2.5 text-right font-semibold">${formatRp(th.hargaJualTotal)}</td>
+              </tr>
+            `;
+          }).join('');
+
+          const finNames = finishingList.map(f => f.nama).join(', ');
+          const labelPPN = pakaiPPN ? 'Sudah termasuk PPN 11%' : 'Belum termasuk PPN';
+          const specDetail = cat === 'hardbox'
+            ? `Cover ${jenisKertas} ${gsm} gsm + Greyboard ${gbKetebalan || '-'} (${gbCutP}×${gbCutL} cm, ${gbPotongPerBox} pot/box)`
+            : cat === 'kalender_kartunama'
+              ? `${jenisKertas} ${gsm} gsm (${lembarPerSet} lembar/set)`
+              : `${jenisKertas} ${gsm} gsm`;
+
+          lastRingkasanWA = [
+            `*ESTIMASI PENAWARAN — DUTA CETAK NUSANTARA*`,
+            `Produk: *${namaDenganKategori}*`,
+            `Ukuran: ${boxP} x ${boxL} cm`,
+            `Bahan: ${specDetail}`,
+            `Cetak / Laminating: ${sisiPrint} Sisi / ${sisiLaminating} Sisi`,
+            finNames ? `Finishing: ${finNames}` : null,
+            `Jumlah Order: *${qty.toLocaleString('id-ID')} pcs*`,
+            `Harga / pcs: *${hargaPcsText}*`,
+            `Total Estimasi: *${formatRp(hasil.hargaJualTotal)}*`,
+            `Catatan: ${labelPPN}.`
+          ].filter(Boolean).join('\n');
+
+          window.lastHppSphDraft = {
+            nama: namaDenganKategori,
+            qty: Math.round(qty),
+            hargaPcs: Math.round(hasil.hargaJualPcs),
+            specs: [
+              `Ukuran: ${boxP} x ${boxL} cm`,
+              `Bahan: ${specDetail}`,
+              `Cetak ${sisiPrint} Sisi, Laminating ${sisiLaminating} Sisi`,
+              finNames ? `Finishing: ${finNames}` : null,
+              pakaiPPN ? 'Harga termasuk PPN 11%' : null
+            ].filter(Boolean).join(' | ')
+          };
+        };
+
+        window.simpanPreset = async function() {
+          if (!IS_ADMIN) return showHppToast('Akses dibatasi: Hanya Admin yang dapat menyimpan preset.');
+          const nama = (document.getElementById('namaProduk').value || '').trim();
+          if (!nama) return showHppToast('Isi Nama Produk dulu sebelum menyimpan!');
+
+          const data = { hppCategory: window.hppActiveCategory || 'softbox' };
+          [...FIELD_IDS, ...EXTRA_HPP_FIELDS].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            data[id] = el.type === 'checkbox' ? el.checked : el.value;
+          });
+
+          if (sb) {
+            const { error } = await sb.from(SUPABASE_TABLE).upsert({ nama, data }, { onConflict: 'nama' });
+            if (error) return showHppToast('Gagal simpan ke Supabase: ' + error.message);
+          } else {
+            const list = cachedPresets.filter(item => (item.nama || '').toLowerCase() !== nama.toLowerCase());
+            list.unshift({ nama, data, created_at: new Date().toISOString() });
+            cachedPresets = list.slice(0, 15);
+            localStorage.setItem(PRESET_KEY, JSON.stringify(cachedPresets));
+          }
+
+          await loadPresets();
+          window.resetKeNol();
+          showHppToast(`Preset "${nama}" disimpan & form direset ke 0!`);
+        };
+
+        window.pakaiPreset = function(index) {
+          const item = cachedPresets[index];
+          if (!item || !item.data) return;
+
+          const detectedCat = item.data.hppCategory
+            || (typeof detectProductCategory === 'function' ? detectProductCategory({ Jenis_Box: item.nama }) : 'softbox');
+          window.switchHppSubTab(detectedCat, { silent: true });
+
+          [...FIELD_IDS, ...EXTRA_HPP_FIELDS].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el || item.data[id] === undefined) return;
+            if (el.type === 'checkbox') el.checked = Boolean(item.data[id]);
+            else el.value = item.data[id];
+          });
+          window.hitungHPP();
+          showHppToast(`Preset "${item.nama}" dimuat!`);
+        };
+
+        window.renderPresets = function() {
+          const container = document.getElementById('listPreset');
+          if (!container) return;
+          if (cachedPresets.length === 0) {
+            container.innerHTML = `<p class="text-xs text-neutral-400 italic">Belum ada preset tersimpan.${IS_ADMIN ? ' Klik <strong>"Simpan Preset"</strong> untuk menyimpan spesifikasi produk ini.' : ''}</p>`;
+            return;
+          }
+          const catBadges = {
+            softbox: '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Softbox</span>',
+            hardbox: '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Hardbox</span>',
+            kalender_kartunama: '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">Kalender/KN</span>'
+          };
+          container.innerHTML = cachedPresets.map((item, idx) => {
+            const cat = item.data?.hppCategory || (typeof detectProductCategory === 'function' ? detectProductCategory({ Jenis_Box: item.nama }) : 'softbox');
+            return `
+              <div onclick="pakaiPreset(${idx})" class="group flex items-center gap-2 bg-neutral-100 hover:bg-red-50 border border-neutral-300 hover:border-red-400 rounded-lg px-3 py-1.5 cursor-pointer transition">
+                ${catBadges[cat] || catBadges.softbox}
+                <span class="text-xs font-semibold text-neutral-800 group-hover:text-red-700">${escapeHppHtml(item.nama)}</span>
+                <span class="text-[10px] text-neutral-400">(${escapeHppHtml(item.data?.qty || 0)} pcs)</span>
+                ${IS_ADMIN ? `<button onclick="hapusPreset(${idx}, event)" title="Hapus preset" class="text-neutral-400 hover:text-red-600 text-xs font-bold ml-1 px-1">×</button>` : ''}
+              </div>
+            `;
+          }).join('');
+        };
+
+        const origResetKeNol = window.resetKeNol;
+        window.resetKeNol = function() {
+          if (typeof origResetKeNol === 'function') origResetKeNol();
+          const defaultsZero = {
+            lembarPerSet: 1, kalJumlahMontase: 1, tarifDigitalPerLembar: 2500,
+            hbCoverPerBox: 1, gbPotongPerBox: 1,
+            gbPlanoP: 0, gbPlanoL: 0, gbCutP: 0, gbCutL: 0,
+            gbHargaPlano: 0, gbInsheet: 0, hbVGroovePcs: 0, hbWrappingPcs: 0,
+            hbAksesorisPcs: 0, kalJilidPcs: 0, kalDudukanPcs: 0, kalBoxPcs: 0
+          };
+          Object.entries(defaultsZero).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+          });
+          if (document.getElementById('gbKetebalan')) document.getElementById('gbKetebalan').value = '';
+          window.hitungHPP();
+        };
+
+        const origResetDefault = window.resetDefault;
+        window.resetDefault = function() {
+          const activeCat = window.hppActiveCategory || 'softbox';
+          if (typeof origResetDefault === 'function') origResetDefault();
+          window.switchHppSubTab(activeCat, { silent: true });
+
+          const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+          if (activeCat === 'hardbox') {
+            setVal('namaProduk', 'Hardbox Magnetic Gift Box');
+            setVal('boxP', 42); setVal('boxL', 32); setVal('qty', 500);
+            setVal('planoP', 100); setVal('planoL', 65);
+            setVal('jenisKertas', 'Art Paper'); setVal('gsm', 150); setVal('hargaPerKg', 15500); setVal('insheet', 50);
+            setVal('hbCoverPerBox', 1); setVal('gbPotongPerBox', 1);
+            setVal('gbPlanoP', 100); setVal('gbPlanoL', 75); setVal('gbKetebalan', 'No. 30 (2mm)');
+            setVal('gbCutP', 30); setVal('gbCutL', 20); setVal('gbHargaPlano', 12500); setVal('gbInsheet', 15);
+            setVal('mesinPrint', '275000'); setVal('sisiPrint', '1');
+            setVal('faktorLaminating', 0.18); setVal('sisiLaminating', '1');
+            setVal('hbVGroovePcs', 600); setVal('hbWrappingPcs', 3500); setVal('hbAksesorisPcs', 1500);
+            setVal('upahPotong', 50); setVal('tarifOngkir', 150000);
+            setVal('isiPerIkat', 20); setVal('biayaPackingPerIkat', 5000);
+            setVal('plate', 250000); setVal('design', 250000); setVal('marginPersen', 45);
+            setVal('tier1', 250); setVal('tier2', 500); setVal('tier3', 1000);
+          } else if (activeCat === 'kalender_kartunama') {
+            setVal('namaProduk', 'Kalender Meja 13 Lembar');
+            setVal('boxP', 21); setVal('boxL', 15); setVal('qty', 500);
+            setVal('lembarPerSet', 13); setVal('kalJumlahMontase', 4);
+            setVal('planoP', 90); setVal('planoL', 65);
+            setVal('jenisKertas', 'Art Carton'); setVal('gsm', 260); setVal('hargaPerKg', 15000); setVal('insheet', 100);
+            setVal('mesinPrint', '375000'); setVal('sisiPrint', '1');
+            setVal('faktorLaminating', 0.15); setVal('sisiLaminating', '1');
+            setVal('kalJilidPcs', 1800); setVal('kalDudukanPcs', 2500); setVal('kalBoxPcs', 0);
+            setVal('upahPotong', 50); setVal('tarifOngkir', 100000);
+            setVal('isiPerIkat', 50); setVal('biayaPackingPerIkat', 4000);
+            setVal('plate', 300000); setVal('design', 250000); setVal('marginPersen', 40);
+            setVal('tier1', 300); setVal('tier2', 500); setVal('tier3', 1000);
+          } else {
+            setVal('lembarPerSet', 1); setVal('kalJumlahMontase', 1); setVal('tarifDigitalPerLembar', 2500);
+            setVal('hbCoverPerBox', 1); setVal('gbPotongPerBox', 1);
+            setVal('gbPlanoP', 100); setVal('gbPlanoL', 75); setVal('gbKetebalan', 'No. 30 (2mm)');
+            setVal('gbCutP', 30); setVal('gbCutL', 20); setVal('gbHargaPlano', 12000); setVal('gbInsheet', 20);
+            setVal('hbVGroovePcs', 500); setVal('hbWrappingPcs', 2500); setVal('hbAksesorisPcs', 0);
+            setVal('kalJilidPcs', 0); setVal('kalDudukanPcs', 0); setVal('kalBoxPcs', 0);
+          }
+          window.hitungHPP();
+        };
+
+        window.kirimKeSPH = function() {
+          if (!IS_ADMIN) return showHppToast('Akses dibatasi: Hanya Admin yang dapat membuat SPH.');
+          if (!window.lastHppSphDraft) return showHppToast('Isi data HPP dulu sebelum buat SPH!');
+          const draft = window.lastHppSphDraft;
+          const activeCat = window.hppActiveCategory || 'softbox';
+          if (typeof openFinanceModal === 'function') {
+            openFinanceModal('sph');
+            if (document.getElementById('sphCategory')) document.getElementById('sphCategory').value = activeCat;
+            if (document.getElementById('sphBox')) {
+              document.getElementById('sphBox').value = typeof stripProductCategoryPrefix === 'function'
+                ? stripProductCategoryPrefix(draft.nama)
+                : draft.nama;
+            }
+            if (document.getElementById('sphQty')) document.getElementById('sphQty').value = draft.qty;
+            if (document.getElementById('sphSpecs')) document.getElementById('sphSpecs').value = draft.specs;
+            if (document.getElementById('sphUnitPrice')) document.getElementById('sphUnitPrice').value = draft.hargaPcs;
+            if (typeof calculateSphTotal === 'function') calculateSphTotal();
+            showToast('Data HPP & kategori produk otomatis dimasukkan ke form SPH.', 'success');
+          }
+        };
+
+        window.dcnHppSubTabReady = true;
+      }
+
+      if (typeof window.switchHppSubTab === 'function') {
+        window.switchHppSubTab(window.hppActiveCategory || 'softbox', { silent: true });
+      }
+      if (typeof window.renderPresets === 'function') window.renderPresets();
       if (typeof window.hitungHPP === 'function') window.hitungHPP();
     }
 
@@ -10838,18 +11600,18 @@
       if (refreshData) syncFromSupabase(false, true);
     }
 
-    function setFinanceType(type) {
-      financeType = type;
-      renderFinanceList();
-    }
-
-    function clearFinanceRelatedFilter() {
-      financeRelatedFilter = '';
-      renderFinanceList();
-    }
-
     function selectStageFilter(chipId) {
       activeStageFilter = chipId;
+      renderFilterChips();
+      renderOrderList();
+    }
+
+    function selectCategoryFilter(category) {
+      activeCategoryFilter = category || 'ALL';
+      const selectEl = document.getElementById('productCategoryFilter');
+      if (selectEl && selectEl.value !== activeCategoryFilter) {
+        selectEl.value = activeCategoryFilter;
+      }
       renderFilterChips();
       renderOrderList();
     }
@@ -11055,21 +11817,36 @@
 
       // Link PDF SPK
       const pdfBtn = document.getElementById('detailPdfBtn');
+      pdfBtn.removeAttribute('target');
+      pdfBtn.removeAttribute('rel');
       if (getStorageReference(order.Link_PDF_SPK) && PHOTO_STORAGE_READ_ENABLED) {
         pdfBtn.href = '#';
-        pdfBtn.onclick = (event) => openProgressAttachment(order.Link_PDF_SPK, 'SPK.pdf');
+        pdfBtn.setAttribute('aria-disabled', 'false');
+        pdfBtn.onclick = (event) => {
+          event.preventDefault();
+          openProgressAttachment(order.Link_PDF_SPK, 'SPK.pdf');
+        };
         pdfBtn.querySelector('.text-blue-600').textContent = 'Buka PDF SPK di Supabase Storage';
       } else if (getStorageReference(order.Link_PDF_SPK)) {
-        pdfBtn.onclick = null;
         pdfBtn.href = '#';
+        pdfBtn.setAttribute('aria-disabled', 'true');
+        pdfBtn.onclick = (event) => {
+          event.preventDefault();
+          showToast('Akses PDF Storage sedang dinonaktifkan.', 'info');
+        };
         pdfBtn.querySelector('.text-blue-600').textContent = 'Akses PDF Storage dinonaktifkan';
       } else if (order.Link_PDF_SPK && order.Link_PDF_SPK.startsWith('attachment:')) {
         pdfBtn.href = '#';
+        pdfBtn.setAttribute('aria-disabled', 'false');
         pdfBtn.onclick = (event) => openStoredPdf(event, order.Link_PDF_SPK.slice('attachment:'.length));
         pdfBtn.querySelector('.text-blue-600').textContent = 'Buka PDF SPK yang diunggah';
       } else {
-        pdfBtn.onclick = null;
         pdfBtn.href = '#';
+        pdfBtn.setAttribute('aria-disabled', 'true');
+        pdfBtn.onclick = (event) => {
+          event.preventDefault();
+          showToast('Belum ada file PDF SPK yang diunggah.', 'info');
+        };
         pdfBtn.querySelector('.text-blue-600').textContent = 'Belum ada PDF SPK';
       }
       const attachmentPanel = document.getElementById('detailSpkAttachments');
@@ -11086,7 +11863,10 @@
       }).join('');
 
       // Spesifikasi
-      document.getElementById('detailBoxType').textContent = order.Jenis_Box;
+      const detailCat = detectProductCategory(order);
+      const detailMeta = PRODUCT_CATEGORY_META[detailCat] || PRODUCT_CATEGORY_META.softbox;
+      const detailCleanBox = stripProductCategoryPrefix(order.Jenis_Box) || detailMeta.label;
+      document.getElementById('detailBoxType').innerHTML = `<span class="inline-flex items-center justify-end flex-wrap gap-1.5"><span class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${detailMeta.cls}">${escapeHtml(detailMeta.label)}</span><span>${escapeHtml(detailCleanBox)}</span></span>`;
       document.getElementById('detailQty').textContent = `${formatNumber(order.Qty)} pcs`;
       document.getElementById('detailDeadline').textContent = formatDateIndo(order.Deadline);
       const deadlineStatus = getDeadlineStatus(order.Deadline, order.Tahap_Saat_Ini);
@@ -11304,7 +12084,7 @@
       const docCount = Array.isArray(templateDocuments) ? templateDocuments.length : 0;
 
       const cards = [
-        { key: 'spk', title: 'Produksi / SPK', count: `${spkCount} order`, desc: 'Nomor SPK, klien, qty, deadline, tahap, status, pembayaran, PIC, kendala.' },
+        { key: 'spk', title: 'Produksi / SPK', count: `${spkCount} order`, desc: 'Nomor SPK, klien, kategori produk, jenis box, qty, deadline, tahap, status, pembayaran, PIC, kendala.' },
         { key: 'cashflow', title: 'Arus Kas & Transaksi', count: `${txCount} transaksi`, desc: 'Kas masuk/keluar, kategori, keterangan, ref dokumen, metode bayar, nominal.' },
         { key: 'invoice', title: 'Invoice & Piutang', count: `${invCount} invoice`, desc: 'Total tagihan, sudah dibayar, sisa piutang, dan status pelunasan.' },
         { key: 'issues', title: 'Kendala Produksi', count: `${issueCount} laporan`, desc: 'Riwayat laporan kendala yang tercatat di seluruh SPK.' },
@@ -11321,7 +12101,16 @@
                 <h2 class="text-base font-extrabold text-slate-900">Export Data ke Excel (.xlsx)</h2>
                 <p class="mt-0.5 text-xs text-slate-500">Filter tanggal berlaku untuk SPK (Tanggal Masuk), Arus Kas, dan Invoice. Kosongkan untuk export semua data.</p>
               </div>
-              <div class="flex flex-wrap items-end gap-2 lg:flex-nowrap shrink-0">
+              <div class="flex flex-wrap items-end gap-2 shrink-0">
+                <label class="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                  Kategori SPK
+                  <select id="exportSpkCategory" class="h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800">
+                    <option value="ALL">Semua Kategori</option>
+                    <option value="softbox">Softbox</option>
+                    <option value="hardbox">Hardbox</option>
+                    <option value="kalender_kartunama">Kalender / Kartu Nama</option>
+                  </select>
+                </label>
                 <label class="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
                   Dari
                   <input id="exportDateFrom" type="date" value="${firstOfMonth}" class="h-9 sm:w-[136px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800">
@@ -11330,8 +12119,8 @@
                   Sampai
                   <input id="exportDateTo" type="date" value="${today}" class="h-9 sm:w-[136px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800">
                 </label>
-                <button type="button" onclick="document.getElementById('exportDateFrom').value=''; document.getElementById('exportDateTo').value='';" class="h-9 shrink-0 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:bg-slate-50">
-                  Semua Tanggal
+                <button type="button" onclick="document.getElementById('exportDateFrom').value=''; document.getElementById('exportDateTo').value=''; document.getElementById('exportSpkCategory').value='ALL';" class="h-9 shrink-0 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:bg-slate-50">
+                  Reset Filter
                 </button>
                 <button type="button" onclick="exportExcelWorkbook('all')" class="h-9 shrink-0 whitespace-nowrap rounded-xl bg-[#D71920] px-4 text-xs font-extrabold text-white shadow-sm hover:bg-[#B51219] active:scale-95 transition">
                   Export Semua (Multi-Sheet)
@@ -11369,27 +12158,33 @@
       return true;
     }
 
-    function buildExportSheetRows(dataset, from, to) {
+    function buildExportSheetRows(dataset, from, to, categoryFilter = 'ALL') {
       if (dataset === 'spk') {
         return (orders || [])
           .filter(o => inExportDateRange(o.Tanggal_Masuk, from, to))
-          .map(o => ({
-            ID_SPK: o.ID_SPK || '',
-            Tanggal_Masuk: o.Tanggal_Masuk || '',
-            Nama_Klien: o.Nama_Klien || '',
-            Jenis_Box: o.Jenis_Box || '',
-            Qty: Number(o.Qty || 0),
-            Spesifikasi: o.Spesifikasi || '',
-            Deadline: o.Deadline || '',
-            Tahap_Saat_Ini: o.Tahap_Saat_Ini || '',
-            Status_Akhir: o.Status_Akhir || '',
-            Status_Pembayaran: o.Status_Pembayaran || '',
-            PIC_Terakhir: o.PIC_Terakhir || '',
-            Kendala_Ada: o.Kendala_Ada ? 'Ya' : 'Tidak',
-            Kendala_Catatan: o.Kendala_Catatan || '',
-            Catatan_Produksi: o.Catatan_Produksi || '',
-            Waktu_Update: o.Waktu_Update || ''
-          }));
+          .filter(o => !categoryFilter || categoryFilter === 'ALL' || detectProductCategory(o) === categoryFilter)
+          .map(o => {
+            const cat = detectProductCategory(o);
+            const catLabel = PRODUCT_CATEGORY_META[cat]?.label || 'Softbox';
+            return {
+              ID_SPK: o.ID_SPK || '',
+              Tanggal_Masuk: o.Tanggal_Masuk || '',
+              Nama_Klien: o.Nama_Klien || '',
+              Kategori_Produk: catLabel,
+              Jenis_Box: stripProductCategoryPrefix(o.Jenis_Box) || o.Jenis_Box || '',
+              Qty: Number(o.Qty || 0),
+              Spesifikasi: o.Spesifikasi || '',
+              Deadline: o.Deadline || '',
+              Tahap_Saat_Ini: o.Tahap_Saat_Ini || '',
+              Status_Akhir: o.Status_Akhir || '',
+              Status_Pembayaran: o.Status_Pembayaran || '',
+              PIC_Terakhir: o.PIC_Terakhir || '',
+              Kendala_Ada: o.Kendala_Ada ? 'Ya' : 'Tidak',
+              Kendala_Catatan: o.Kendala_Catatan || '',
+              Catatan_Produksi: o.Catatan_Produksi || '',
+              Waktu_Update: o.Waktu_Update || ''
+            };
+          });
       }
       if (dataset === 'cashflow') {
         return (financeTransactions || [])
@@ -11446,7 +12241,7 @@
       return [];
     }
 
-    async function exportExcelWorkbook(dataset, customFrom = null, customTo = null) {
+    async function exportExcelWorkbook(dataset, customFrom = null, customTo = null, customCategory = null) {
       if (typeof XLSX === 'undefined' && typeof ensureSheetJsLibrary === 'function') {
         try { await ensureSheetJsLibrary(); } catch (e) {}
       }
@@ -11456,6 +12251,9 @@
       }
       const from = customFrom !== null ? customFrom : (document.getElementById('exportDateFrom')?.value || '');
       const to = customTo !== null ? customTo : (document.getElementById('exportDateTo')?.value || '');
+      const categoryFilter = customCategory !== null
+        ? customCategory
+        : (document.getElementById('exportSpkCategory')?.value || 'ALL');
       const wb = XLSX.utils.book_new();
       const map = [
         ['spk', 'SPK'],
@@ -11469,7 +12267,7 @@
       let added = 0;
 
       targets.forEach(([key, sheetName]) => {
-        const rows = buildExportSheetRows(key, from, to);
+        const rows = buildExportSheetRows(key, from, to, categoryFilter);
         const ws = rows.length
           ? XLSX.utils.json_to_sheet(rows)
           : XLSX.utils.aoa_to_sheet([['Tidak ada data untuk filter ini']]);
@@ -11484,7 +12282,12 @@
 
       if (!added) return;
       const stamp = localDateKey();
-      const suffix = dataset === 'all' ? 'Semua_Data' : targets[0][1].replace(/[^a-zA-Z0-9]+/g, '_');
+      const catSuffix = (dataset === 'spk' && categoryFilter && categoryFilter !== 'ALL')
+        ? `_${(PRODUCT_CATEGORY_META[categoryFilter]?.label || categoryFilter).replace(/[^a-zA-Z0-9]+/g, '_')}`
+        : '';
+      const suffix = dataset === 'all'
+        ? 'Semua_Data'
+        : `${targets[0][1].replace(/[^a-zA-Z0-9]+/g, '_')}${catSuffix}`;
       XLSX.writeFile(wb, `DCN_${suffix}_${stamp}.xlsx`);
     }
     async function exportCashflowCurrentPeriod() {
@@ -11850,16 +12653,6 @@
       preview?.classList.remove('hidden');
     }
 
-    async function compressPdfFile(file) {
-      if (!file || file.type !== 'application/pdf') return file;
-      if (file.size <= 2 * 1024 * 1024) return file;
-      // Browser tanpa pustaka PDF raster tidak dapat memampatkan PDF dengan aman.
-      // Fallback ini menyimpan PDF asli ke IndexedDB tanpa mengubah teks atau detail.
-      console.warn('PDF terlalu besar untuk dikompresi browser; fallback menyimpan PDF asli:', file.name);
-      showToast('PDF terlalu besar; disimpan secara aman tanpa mengubah isi PDF.', 'info');
-      return file;
-    }
-
     async function updateEvidenceInputLabels(sourceInput) {
       const photoInput = sourceInput || document.getElementById('progressPhotoInput');
       const photoLabel = document.getElementById('progressPhotoLabel');
@@ -11994,32 +12787,6 @@
           deleteProgressPhoto(button, button.dataset.photoId, button.dataset.storagePath);
         });
       });
-    }
-
-    function renderProgressEvidence(order) {
-      const orderPhotos = progressPhotos
-        .filter(photo => String(photo.order_id || '') === String(order.ID_SPK || ''));
-      const currentStagePhotos = orderPhotos.filter(photo =>
-        String(photo.stage || '') === String(order.Tahap_Saat_Ini || '')
-      );
-      const previousStagePhotos = orderPhotos.filter(photo =>
-        String(photo.stage || '') !== String(order.Tahap_Saat_Ini || '')
-      );
-
-      renderProgressPhotoCollection(
-        document.getElementById('progressEvidenceList'),
-        currentStagePhotos,
-        order,
-        'Foto tahap ini',
-        PHOTO_STORAGE_READ_ENABLED ? 'Belum ada foto untuk tahap ini.' : 'Akses foto Storage dinonaktifkan.'
-      );
-      renderProgressPhotoCollection(
-        document.getElementById('progressPhotoHistoryList'),
-        previousStagePhotos,
-        order,
-        'Riwayat Foto Progres — tahap sebelumnya',
-        'Belum ada foto dari tahap sebelumnya.'
-      );
     }
 
     async function loadOrderProgressPhotos(orderId) {
@@ -13202,6 +13969,52 @@
         document.getElementById('sphDate').value = today;
         document.getElementById('sphStatus').disabled = getCurrentAppRole() !== 'admin';
         if (!editingFinance || editingFinance.type !== type) document.getElementById('sphStatus').value = 'Draft';
+
+        const sphBoxWrap = document.getElementById('sphBox')?.closest('div');
+        if (sphBoxWrap && !document.getElementById('sphCategoryWrap')) {
+          sphBoxWrap.insertAdjacentHTML('beforebegin', `
+            <div id="sphCategoryWrap">
+              <label for="sphCategory" class="block text-xs font-bold mb-1">Kategori Produk *</label>
+              <select id="sphCategory" class="w-full p-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold">
+                <option value="softbox">Softbox (Alur 7 Tahap Softbox)</option>
+                <option value="hardbox">Hardbox (Alur 7 Tahap Hardbox &amp; Greyboard)</option>
+                <option value="kalender_kartunama">Kalender / Kartu Nama (Alur 6 Tahap Cetak)</option>
+              </select>
+              <p class="text-[11px] text-slate-500 mt-1">Menentukan kategori otomatis saat SPH disetujui dan dikonversi menjadi SPK.</p>
+            </div>
+          `);
+        }
+
+        const sphFormEl = document.getElementById('sphForm');
+        if (sphFormEl && !sphFormEl.dataset.categorySubmitBound) {
+          sphFormEl.addEventListener('submit', () => {
+            const boxEl = document.getElementById('sphBox');
+            const catEl = document.getElementById('sphCategory');
+            if (boxEl && catEl && boxEl.value.trim() && typeof formatJenisBoxWithCategory === 'function') {
+              boxEl.value = formatJenisBoxWithCategory(boxEl.value.trim(), catEl.value);
+            }
+          }, true);
+          sphFormEl.dataset.categorySubmitBound = 'true';
+        }
+
+        const sphCatSelect = document.getElementById('sphCategory');
+        if (sphCatSelect) {
+          if (editingFinance?.type === 'sph') {
+            setTimeout(() => {
+              const boxEl = document.getElementById('sphBox');
+              const specsEl = document.getElementById('sphSpecs');
+              const detected = typeof detectProductCategory === 'function'
+                ? detectProductCategory({ Jenis_Box: boxEl?.value, Spesifikasi: specsEl?.value })
+                : 'softbox';
+              sphCatSelect.value = detected;
+              if (boxEl && typeof stripProductCategoryPrefix === 'function') {
+                boxEl.value = stripProductCategoryPrefix(boxEl.value);
+              }
+            }, 0);
+          } else {
+            sphCatSelect.value = 'softbox';
+          }
+        }
       } else if (type === 'invoice') {
         document.getElementById('invoiceDate').value = today;
         document.getElementById('invoiceDueDate').value = today;
@@ -14301,23 +15114,6 @@
     }
 
     // 8. DATA SUPABASE
-    function updateConnectionBadge(url, state = 'connected') {
-      const dot = document.getElementById('syncDot');
-      const label = document.getElementById('syncLabel');
-      if (!dot || !label) return;
-      const stamp = new Date();
-      const time = `${String(stamp.getHours()).padStart(2,'0')}:${String(stamp.getMinutes()).padStart(2,'0')}`;
-      if (state === 'error') {
-        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-        label.textContent = `Supabase • Gagal sinkron: ${time}`;
-      } else if (window.supabaseClient) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        label.textContent = `Supabase • Terakhir sinkron: ${time}`;
-      } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        label.textContent = 'Supabase • Tidak tersedia';
-      }
-    }
 
     function startAutomaticSync() {
       if (automaticSyncTimer) return;
@@ -14330,13 +15126,6 @@
       };
       document.addEventListener('visibilitychange', runSync);
       automaticSyncTimer = window.setInterval(runSync, 90000);
-    }
-
-    async function fetchSupabaseAccounts() {
-      const result = await getSupabaseClient()
-        .from('app_users')
-        .select('id,role,name,username,access,allowed_types,is_active,updated_at');
-      return checkSupabaseResult(result, 'memuat akun') || [];
     }
 
     function parseSupabaseDocumentData(value) {
@@ -14447,15 +15236,13 @@
         else if (activeTab === 'picSettings') renderPicManagementPage();
         else if (activeTab === 'antrean' || activeTab === 'selesai') renderOrderList();
         if (activeTab === 'keuangan') renderVisibleDesignFiles();
-        updateConnectionBadge('');
-        if (notifyUser) showToast('✅ Data Supabase berhasil diperbarui!', 'success');
+                if (notifyUser) showToast('✅ Data Supabase berhasil diperbarui!', 'success');
         return true;
       } catch (err) {
         console.error('Gagal sinkron Supabase:', err);
         if (requestId !== syncRequestSequence) return;
         accountsSourceReady = Boolean(appSessionToken && activeLoginAccount);
-        updateConnectionBadge('', 'error');
-        if (notifyFailure) showToast(`⚠️ Gagal sinkron Supabase: ${err.message || 'Periksa koneksi dan izin tabel.'}`, 'error');
+              if (notifyFailure) showToast(`⚠️ Gagal sinkron Supabase: ${err.message || 'Periksa koneksi dan izin tabel.'}`, 'error');
         return false;
       }
     }
