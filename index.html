@@ -13,11 +13,38 @@
       }
     }, true);
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
+  const __dcnLazyPromises = new Map();
+  function loadExternalScriptOnce(id, url) {
+    if (__dcnLazyPromises.has(id)) return __dcnLazyPromises.get(id);
+    const p = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = () => resolve(true);
+      s.onerror = () => {
+        __dcnLazyPromises.delete(id);
+        reject(new Error('Gagal memuat pustaka ' + id));
+      };
+      document.head.appendChild(s);
+    });
+    __dcnLazyPromises.set(id, p);
+    return p;
+  }
+  async function ensurePdfOcrLibraries() {
+    await loadExternalScriptOnce('pdfjs', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    await loadExternalScriptOnce('tesseract', 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  }
+  async function ensureSheetJsLibrary() {
+    if (window.XLSX) return window.XLSX;
+    await loadExternalScriptOnce('xlsx', 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+    return window.XLSX;
+  }
+
   const SUPABASE_URL = "https://dyoefikbvfbpdfmqqill.supabase.co";
   const SUPABASE_KEY = "sb_publishable_HPtMGpikaOW1zYOjWv9Vrg_meZjeTLF";
   const APP_SESSION_STORAGE_KEY = 'dcn_custom_app_session_v1';
@@ -25,6 +52,7 @@
   const APP_SESSION_USER_STORAGE_KEY = 'dcn_custom_app_user_v1';
   localStorage.removeItem('sb-dyoefikbvfbpdfmqqill-auth-token');
   localStorage.removeItem('dcn_produksi_current_password_v1');
+  localStorage.removeItem('dcn_produksi_pin_role_v1');
   let appSessionExpiresAt = Number(localStorage.getItem(APP_SESSION_EXPIRY_STORAGE_KEY) || 0);
   let appSessionToken = (appSessionExpiresAt > 0 && appSessionExpiresAt * 1000 <= Date.now())
     ? ''
@@ -1498,6 +1526,18 @@
         margin: 0 !important;
         overflow: visible !important;
       }
+      .print-table thead { display: table-header-group !important; }
+      .print-table tfoot { display: table-footer-group !important; }
+      .print-table tr,
+      .print-callout,
+      .print-warning,
+      .print-signatures,
+      .print-signature,
+      .print-artwork,
+      .print-footer {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
     }
 
     /* DCN workspace: clean, light surfaces with restrained brand accents. */
@@ -2475,7 +2515,7 @@
         <input
           id="searchInput"
           type="text"
-          oninput="handleSearch(this.value); handleGlobalSearch(this.value)"
+          oninput="clearTimeout(window.__dcnSearchTimer); const q=this.value; window.__dcnSearchTimer=setTimeout(()=>{ handleSearch(q); handleGlobalSearch(q); }, 180);"
           placeholder="Cari SPK, pelanggan, produk..."
           aria-label="Cari antrean berdasarkan nomor SPK, nama pelanggan, produk, atau tahap"
           class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-800/90 text-white placeholder-slate-400 text-sm border border-slate-700 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20"
@@ -3465,364 +3505,6 @@
       { id: 'QC', label: 'QC', match: ['QC & Packing'] }
     ];
 
-    // Apps Script template lama hanya untuk kompatibilitas Google Sheets.
-    const APPS_SCRIPT_TEMPLATE = `// Tempel kode ini di Extensions > Apps Script pada file Tracking_Produksi_DCN_Glide
-const SHEET_NAME = 'Tracking_Produksi';
-const SPH_SHEET_NAME = 'SPH';
-const INVOICE_SHEET_NAME = 'Invoice';
-const PO_SHEET_NAME = 'PO';
-const RECEIPT_SHEET_NAME = 'Kwitansi';
-const TEMPLATE_SHEET_NAME = 'Template_Dokumen';
-const DESIGN_SHEET_NAME = 'Design_Produksi';
-
-function getSheet(name) {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  return spreadsheet.getSheetByName(name) || spreadsheet.insertSheet(name);
-}
-
-function getRows(sheet) {
-  const data = sheet.getDataRange().getValues();
-  if (!data.length) return [];
-  const headers = data[0];
-  const rows = [];
-  for (let i = 1; i < data.length; i++) {
-    const entireRowEmpty = data[i].every(value => value === '' || value === null || typeof value === 'undefined');
-    if (entireRowEmpty) continue;
-    const obj = {};
-    headers.forEach((header, index) => { obj[header] = data[i][index]; });
-    rows.push(obj);
-  }
-  return rows;
-}
-
-function ensureHeaders(sheet, headers) {
-  const existing = sheet.getLastRow() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : [];
-  headers.forEach(header => {
-    if (!existing.includes(header)) {
-      existing.push(header);
-      sheet.getRange(1, existing.length).setValue(header);
-    }
-  });
-  return existing;
-}
-
-function serializeSheetValue(value) {
-  if (value === null || typeof value === 'undefined') return '';
-  return typeof value === 'object' ? JSON.stringify(value) : value;
-}
-
-function upsertOrderRecord(order, allowUpdate) {
-  if (!order || !order.ID_SPK) throw new Error('ID_SPK is required.');
-  const sheet = getSheet(SHEET_NAME);
-  const orderHeaders = Object.keys(order).filter(header => !header.startsWith('_'));
-  const headers = ensureHeaders(sheet, orderHeaders);
-  const rows = sheet.getDataRange().getValues();
-  const idIndex = headers.indexOf('ID_SPK');
-  const rowIndex = rows.findIndex((row, index) =>
-    index > 0 && String(row[idIndex]) === String(order.ID_SPK)
-  );
-  if (rowIndex > 0 && !allowUpdate) throw new Error('ID_SPK already exists.');
-  const values = rowIndex > 0
-    ? rows[rowIndex].slice(0, headers.length)
-    : Array(headers.length).fill('');
-  orderHeaders.forEach(header => {
-    values[headers.indexOf(header)] = serializeSheetValue(order[header]);
-  });
-  if (rowIndex > 0) sheet.getRange(rowIndex + 1, 1, 1, headers.length).setValues([values]);
-  else sheet.appendRow(values);
-}
-
-function orderRecordExists(orderId) {
-  const sheet = getSheet(SHEET_NAME);
-  const rows = sheet.getDataRange().getValues();
-  const headers = rows[0] || [];
-  const idIndex = headers.indexOf('ID_SPK');
-  return idIndex >= 0 && rows.some((row, index) =>
-    index > 0 && String(row[idIndex]) === String(orderId)
-  );
-}
-
-function upsertDocumentRecord(documentType, documentData, updateExisting, originalNumber) {
-  const sheetName = documentType === 'sph'
-    ? SPH_SHEET_NAME
-    : documentType === 'invoice'
-      ? INVOICE_SHEET_NAME
-      : documentType === 'po' ? PO_SHEET_NAME : RECEIPT_SHEET_NAME;
-  const keyHeader = documentType === 'sph'
-    ? 'Nomor_SPH'
-    : documentType === 'invoice'
-      ? 'Nomor_Invoice'
-      : documentType === 'po' ? 'Nomor_PO' : 'Nomor_Kwitansi';
-  const sheet = getSheet(sheetName);
-  const headers = ensureHeaders(sheet, Object.keys(documentData));
-  const data = sheet.getDataRange().getValues();
-  const keyIndex = headers.indexOf(keyHeader);
-  const searchKey = updateExisting ? (originalNumber || documentData[keyHeader]) : documentData[keyHeader];
-  const rowIndex = data.findIndex((row, index) =>
-    index > 0 && keyIndex >= 0 && String(row[keyIndex]) === String(searchKey)
-  );
-  const duplicateIndex = data.findIndex((row, index) =>
-    index > 0 && keyIndex >= 0 && String(row[keyIndex]) === String(documentData[keyHeader])
-  );
-  if (updateExisting && duplicateIndex > 0 && duplicateIndex !== rowIndex) {
-    throw new Error(keyHeader + ' already exists.');
-  }
-  if (rowIndex > 0 && !updateExisting) throw new Error(keyHeader + ' already exists.');
-  const values = rowIndex > 0
-    ? data[rowIndex].slice(0, headers.length)
-    : Array(headers.length).fill('');
-  Object.keys(documentData).forEach(header => {
-    values[headers.indexOf(header)] = serializeSheetValue(documentData[header]);
-  });
-  if (rowIndex > 0) sheet.getRange(rowIndex + 1, 1, 1, headers.length).setValues([values]);
-  else sheet.appendRow(values);
-}
-
-function upsertTemplateRecord(sheet, documentData) {
-  if (!documentData || !documentData.Id) throw new Error('Template Id is required.');
-  const headers = ensureHeaders(sheet, Object.keys(documentData));
-  const rows = sheet.getDataRange().getValues();
-  const idIndex = headers.indexOf('Id');
-  const rowIndex = rows.findIndex((row, index) =>
-    index > 0 && String(row[idIndex]) === String(documentData.Id)
-  );
-  const values = rowIndex > 0
-    ? rows[rowIndex].slice(0, headers.length)
-    : Array(headers.length).fill('');
-  Object.keys(documentData).forEach(header => {
-    values[headers.indexOf(header)] = serializeSheetValue(documentData[header]);
-  });
-  if (rowIndex > 0) sheet.getRange(rowIndex + 1, 1, 1, headers.length).setValues([values]);
-  else sheet.appendRow(values);
-}
-
-function doGet(e) {
-  return ContentService
-    .createTextOutput(JSON.stringify({
-      status: 'success',
-      apiVersion: 2,
-      data: getRows(getSheet(SHEET_NAME)),
-      sph: getRows(getSheet(SPH_SHEET_NAME)),
-      invoice: getRows(getSheet(INVOICE_SHEET_NAME)),
-      po: getRows(getSheet(PO_SHEET_NAME)),
-      kwitansi: getRows(getSheet(RECEIPT_SHEET_NAME)),
-      template_documents: getRows(getSheet(TEMPLATE_SHEET_NAME)),
-      designs: getRows(getSheet(DESIGN_SHEET_NAME))
-    }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  try {
-  const payload = JSON.parse(e.postData.contents);
-  if (payload.action === 'delete_template' || payload.action === 'delete_document') {
-    const isTemplate = payload.action === 'delete_template';
-    const sheet = getSheet(isTemplate ? TEMPLATE_SHEET_NAME : (
-      payload.documentType === 'sph' ? SPH_SHEET_NAME :
-      payload.documentType === 'invoice' ? INVOICE_SHEET_NAME :
-      payload.documentType === 'po' ? PO_SHEET_NAME : RECEIPT_SHEET_NAME
-    ));
-    const keyHeader = isTemplate ? 'Id' : (
-      payload.documentType === 'sph' ? 'Nomor_SPH' :
-      payload.documentType === 'invoice' ? 'Nomor_Invoice' :
-      payload.documentType === 'po' ? 'Nomor_PO' : 'Nomor_Kwitansi'
-    );
-    const rows = sheet.getDataRange().getValues();
-    const headers = rows[0] || [];
-    const keyIndex = headers.indexOf(keyHeader);
-    const keyValue = isTemplate ? payload.id : payload.number;
-    let deleted = false;
-    if (keyIndex >= 0) {
-      for (let i = rows.length - 1; i > 0; i--) {
-        if (String(rows[i][keyIndex]) === String(keyValue)) {
-          sheet.deleteRow(i + 1);
-          deleted = true;
-        }
-      }
-    }
-    if (!deleted) throw new Error(keyHeader + ' not found.');
-    return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: payload.action, deleted: true }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  if (payload.action === 'design') {
-    const design = payload.design || {};
-    if (!design.ID) throw new Error('Design ID is required.');
-    const sheet = getSheet(DESIGN_SHEET_NAME);
-    const headers = ensureHeaders(sheet, Object.keys(design));
-    const rows = sheet.getDataRange().getValues();
-    const idIndex = headers.indexOf('ID');
-    const rowIndex = rows.findIndex((row, index) =>
-      index > 0 && String(row[idIndex]) === String(design.ID)
-    );
-    const values = rowIndex > 0
-      ? rows[rowIndex].slice(0, headers.length)
-      : Array(headers.length).fill('');
-    Object.keys(design).forEach(header => {
-      values[headers.indexOf(header)] = serializeSheetValue(design[header]);
-    });
-    if (rowIndex > 0) sheet.getRange(rowIndex + 1, 1, 1, headers.length).setValues([values]);
-    else sheet.appendRow(values);
-    if (payload.order) upsertOrderRecord(payload.order, true);
-    return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: payload.action }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  const sheet = getSheet(SHEET_NAME);
-  const data = sheet.getDataRange().getValues();
-  const headers = data[0];
-  const requiredHeaders = [
-    'ID_SPK', 'Tanggal_Masuk', 'Nama_Klien', 'Jenis_Box', 'Spesifikasi', 'Qty',
-    'Deadline', 'Tahap_Saat_Ini', 'Tahap_Berikutnya', 'PIC_Terakhir',
-    'Link_PDF_SPK', 'Catatan_Produksi', 'Status_Akhir', 'Waktu_Update',
-    'Kendala_Ada', 'Kendala_Catatan', 'Status_Pembayaran', 'Stage_History', 'Evidence_Progress', 'Box_3D_Photo', 'Lampiran_SPK'
-  ];
-
-  requiredHeaders.forEach(header => {
-    if (!headers.includes(header)) {
-      headers.push(header);
-      sheet.getRange(1, headers.length).setValue(header);
-    }
-  });
-
-  const colId = headers.indexOf('ID_SPK');
-  const colTahap = headers.indexOf('Tahap_Saat_Ini');
-  const colTahapBerikutnya = headers.indexOf('Tahap_Berikutnya');
-  const colPic = headers.indexOf('PIC_Terakhir');
-  const colStatus = headers.indexOf('Status_Akhir');
-  const colPdf = headers.indexOf('Link_PDF_SPK');
-  const colWaktuUpdate = headers.indexOf('Waktu_Update');
-  const colKendalaAda = headers.indexOf('Kendala_Ada');
-  const colKendalaCatatan = headers.indexOf('Kendala_Catatan');
-  const colEvidence = headers.indexOf('Evidence_Progress');
-  const colStageHistory = headers.indexOf('Stage_History');
-  let colPayment = headers.indexOf('Status_Pembayaran');
-  let colBox3d = headers.indexOf('Box_3D_Photo');
-
-  if (colPayment === -1) {
-    headers.push('Status_Pembayaran');
-    sheet.getRange(1, headers.length).setValue('Status_Pembayaran');
-    colPayment = headers.length - 1;
-  }
-  if (colBox3d === -1) {
-    headers.push('Box_3D_Photo');
-    sheet.getRange(1, headers.length).setValue('Box_3D_Photo');
-    colBox3d = headers.length - 1;
-  }
-
-  if (payload.action === 'delete' && payload.ID_SPK) {
-    let deleted = false;
-    for (let i = data.length - 1; i >= 1; i--) {
-      if (String(data[i][colId]) === String(payload.ID_SPK)) {
-        sheet.deleteRow(i + 1);
-        deleted = true;
-      }
-    }
-    if (!deleted) throw new Error('Order not found.');
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: 'success', action: payload.action, deleted: true }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-
-  if (payload.action === 'update') {
-    let updated = false;
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][colId]) === String(payload.Original_ID_SPK || payload.ID_SPK)) {
-        updated = true;
-        if (colId > -1) sheet.getRange(i + 1, colId + 1).setValue(payload.ID_SPK);
-        if (colTahap > -1) sheet.getRange(i + 1, colTahap + 1).setValue(payload.Tahap_Saat_Ini);
-        if (colTahapBerikutnya > -1) sheet.getRange(i + 1, colTahapBerikutnya + 1).setValue(payload.Tahap_Berikutnya || '');
-        if (colPic > -1) sheet.getRange(i + 1, colPic + 1).setValue(payload.PIC_Terakhir);
-        if (colPdf > -1 && payload.Link_PDF_SPK !== undefined) sheet.getRange(i + 1, colPdf + 1).setValue(payload.Link_PDF_SPK || '');
-        if (colWaktuUpdate > -1) sheet.getRange(i + 1, colWaktuUpdate + 1).setValue(payload.Waktu_Update || '');
-        if (colKendalaAda > -1) sheet.getRange(i + 1, colKendalaAda + 1).setValue(payload.Kendala_Ada || 'Tidak');
-        if (colKendalaCatatan > -1) sheet.getRange(i + 1, colKendalaCatatan + 1).setValue(payload.Kendala_Catatan || '');
-        if (colEvidence > -1) {
-          sheet.getRange(i + 1, colEvidence + 1).setValue(
-            typeof payload.Evidence_Progress === 'string'
-              ? payload.Evidence_Progress
-              : JSON.stringify(payload.Evidence_Progress || [])
-          );
-        }
-        if (colStageHistory > -1) {
-          sheet.getRange(i + 1, colStageHistory + 1).setValue(
-            typeof payload.Stage_History === 'string'
-              ? payload.Stage_History
-              : JSON.stringify(payload.Stage_History || [])
-          );
-        }
-        if (colStatus > -1) {
-          const statusAkhir = payload.Status_Akhir || (payload.Tahap_Saat_Ini === 'Selesai' ? 'Selesai' : 'Aktif');
-          sheet.getRange(i + 1, colStatus + 1).setValue(statusAkhir);
-        }
-        if (colPayment > -1 && payload.Status_Pembayaran) {
-          sheet.getRange(i + 1, colPayment + 1).setValue(payload.Status_Pembayaran);
-        }
-        if (colBox3d > -1) sheet.getRange(i + 1, colBox3d + 1).setValue(payload.Box_3D_Photo || '');
-        ['Tanggal_Masuk', 'Nama_Klien', 'Jenis_Box', 'Spesifikasi', 'Qty', 'Deadline', 'Catatan_Produksi', 'Lampiran_SPK'].forEach(field => {
-          const column = headers.indexOf(field);
-          if (column < 0 || payload[field] === undefined) return;
-          const value = typeof payload[field] === 'object' && payload[field] !== null
-            ? JSON.stringify(payload[field])
-            : payload[field];
-          sheet.getRange(i + 1, column + 1).setValue(value);
-        });
-        break;
-      }
-    }
-    if (!updated) throw new Error('Order not found.');
-  } else if (payload.action === 'create') {
-    const newOrder = payload.order || {};
-    if (!newOrder.ID_SPK) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ status: 'error', message: 'ID_SPK is required.' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-    const duplicate = data.some((row, index) => index > 0 && String(row[colId]) === String(newOrder.ID_SPK));
-    if (duplicate) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ status: 'error', message: 'ID_SPK already exists.' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-    const newRow = headers.map(h => {
-      if (h === 'Status_Akhir') return 'Aktif';
-      const value = newOrder[h];
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
-      return value || '';
-    });
-    sheet.appendRow(newRow);
-  } else if (payload.action === 'template') {
-    const templateSheet = getSheet(TEMPLATE_SHEET_NAME);
-    const templateData = payload.document || {};
-    if (payload.createOrder && payload.order && orderRecordExists(payload.order.ID_SPK)) {
-      throw new Error('ID_SPK already exists.');
-    }
-    upsertTemplateRecord(templateSheet, templateData);
-    if (payload.order) upsertOrderRecord(payload.order, !payload.createOrder);
-  } else if (payload.action === 'document') {
-    const documentType = payload.documentType;
-    const documentData = payload.document || {};
-    if (payload.createOrder && payload.order && orderRecordExists(payload.order.ID_SPK)) {
-      throw new Error('ID_SPK already exists.');
-    }
-    upsertDocumentRecord(documentType, documentData, !!payload.updateExisting, payload.originalNumber);
-    (payload.relatedDocuments || []).forEach(item =>
-      upsertDocumentRecord(item.documentType, item.document || {}, true)
-    );
-    if (payload.order) upsertOrderRecord(payload.order, !payload.createOrder);
-  }
-
-  return ContentService
-    .createTextOutput(JSON.stringify({ status: 'success', action: payload.action }))
-    .setMimeType(ContentService.MimeType.JSON);
-  } catch (error) {
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        status: 'error',
-        message: String(error && error.message ? error.message : error)
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}`;
-
     // State Aplikasi
     const STORAGE_KEY_ORDERS = 'dcn_produksi_orders_v1';
     const PHOTO_STORAGE_BUCKET = 'progres-foto';
@@ -4016,26 +3698,44 @@ function doPost(e) {
       return ALLOWED_PHOTO_TYPES.has(type) || ['jpg', 'jpeg', 'png', 'webp'].includes(extension);
     }
 
-    function validateStorageFile(file, kind = 'auto') {
+    async function inspectFileMagicBytes(file) {
+      const buf = await file.slice(0, 32).arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      const head = new TextDecoder('ascii', { fatal: false }).decode(bytes);
+      const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+      const isWebp = head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP';
+      const isPdf = head.startsWith('%PDF-');
+      const hasHtmlOrScript = /<(?:!doctype|html|script|svg|iframe|object)/i.test(head);
+      return { isJpeg, isPng, isWebp, isPdf, hasHtmlOrScript };
+    }
+
+    async function validateStorageFile(file, kind = 'auto') {
       if (!file) throw new Error('Pilih berkas terlebih dahulu.');
       const extension = String(file.name || '').split('.').pop().toLowerCase();
       const mimeType = String(file.type || '').toLowerCase();
       const rasterType = getTemplateRasterImageType(file);
+      const magic = await inspectFileMagicBytes(file);
+
+      if (magic.hasHtmlOrScript && extension !== 'svg') {
+        throw new Error('Berkas ditolak: terdeteksi konten HTML/skrip di dalam header file.');
+      }
+
       const resolvedKind = kind === 'auto'
         ? (rasterType ? 'photo' : extension === 'pdf' || mimeType === 'application/pdf' ? 'pdf' : 'design')
         : kind;
 
       if (resolvedKind === 'photo') {
-        if (!rasterType) {
-          throw new Error('Foto harus berformat JPEG, PNG, atau WebP.');
+        if (!rasterType || !(magic.isJpeg || magic.isPng || magic.isWebp)) {
+          throw new Error('Foto tidak valid. Hanya file JPEG, PNG, atau WebP asli yang diizinkan.');
         }
         if (file.size > MAX_TEMPLATE_IMAGE_SIZE) throw new Error('Ukuran awal gambar maksimal 15 MB sebelum dikompres.');
         return;
       }
       if (resolvedKind === 'pdf') {
         const isAllowedPdfMime = !mimeType || mimeType === 'application/pdf' || mimeType === 'application/x-pdf' || mimeType === 'application/octet-stream';
-        if (extension !== 'pdf' || !isAllowedPdfMime) {
-          throw new Error('Dokumen harus berupa file PDF.');
+        if (extension !== 'pdf' || !isAllowedPdfMime || !magic.isPdf) {
+          throw new Error('Dokumen tidak valid. Header biner file bukan PDF (%PDF-).');
         }
         if (file.size > MAX_DOCUMENT_SIZE) throw new Error('Ukuran PDF maksimal 50 MB.');
         return;
@@ -4052,7 +3752,7 @@ function doPost(e) {
     async function uploadFileToSupabaseStorage(file, orderId, label = 'berkas', kind = 'auto') {
       if (!file) throw new Error(`Pilih ${label} terlebih dahulu.`);
       if (!PHOTO_WRITES_ENABLED) throw new Error('Upload foto dan berkas sedang dinonaktifkan.');
-      validateStorageFile(file, kind);
+      await validateStorageFile(file, kind);
       const rasterImageType = getTemplateRasterImageType(file);
       const compressionInput = rasterImageType && String(file.type || '').toLowerCase() !== rasterImageType
         ? new File([file], file.name, { type: rasterImageType, lastModified: file.lastModified })
@@ -4105,14 +3805,25 @@ function doPost(e) {
 
     async function openSupabaseStorageFile(path, name) {
       if (!PHOTO_STORAGE_READ_ENABLED) throw new Error('Akses foto dan berkas Storage sedang dinonaktifkan.');
-      const url = await getSupabaseStorageSignedUrl(path);
-      if (!url) throw new Error('Lokasi berkas Supabase tidak tersedia.');
-      const opened = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!opened) {
+      const popup = window.open('', '_blank', 'noopener,noreferrer');
+      try {
+        const url = await getSupabaseStorageSignedUrl(path);
+        if (!url) throw new Error('Lokasi berkas Supabase tidak tersedia.');
+        if (popup && !popup.closed) {
+          popup.location.href = url;
+          return;
+        }
         const link = document.createElement('a');
         link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
         link.download = name || 'berkas';
+        document.body.appendChild(link);
         link.click();
+        link.remove();
+      } catch (err) {
+        if (popup && !popup.closed) popup.close();
+        throw err;
       }
     }
 
@@ -4266,19 +3977,44 @@ function doPost(e) {
       if (!saved) throw new Error(`Supabase tidak mengembalikan nomor dokumen ${row.nomor_dokumen} setelah menyimpan.`);
     }
 
-    async function upsertSupabaseOrder(order) {
-      const result = await getSupabaseClient()
+    async function upsertSupabaseOrder(order, expectedWaktuUpdate = '') {
+      const client = getSupabaseClient();
+      const row = orderToSupabaseRow(order);
+      const prevTimestamp = expectedWaktuUpdate || order._loadedWaktuUpdate || '';
+
+      const { data: rpcRes, error: rpcErr } = await client.rpc('update_spk_optimistic', {
+        p_id_spk: row.id_spk,
+        p_expected_waktu_update: String(prevTimestamp),
+        p_patch: row
+      });
+
+      if (!rpcErr && rpcRes) {
+        if (rpcRes.conflict) {
+          throw new Error(`Konflik pembaruan: SPK ${order.ID_SPK} baru saja diperbarui oleh operator lain. Muat ulang data terbaru sebelum menyimpan.`);
+        }
+        if (rpcRes.server_record?.waktu_update) {
+          order.Waktu_Update = rpcRes.server_record.waktu_update;
+          order._loadedWaktuUpdate = rpcRes.server_record.waktu_update;
+        }
+        return;
+      }
+
+      // Fallback kompatibel jika RPC update_spk_optimistic belum dipasang di database
+      const result = await client
         .from('tracking_produksi')
-        .upsert(orderToSupabaseRow(order), { onConflict: 'id_spk' })
-        .select('id_spk')
+        .upsert(row, { onConflict: 'id_spk' })
+        .select('id_spk, waktu_update')
         .maybeSingle();
       const saved = checkSupabaseResult(result, 'menyimpan tracking produksi');
       if (!saved) throw new Error(`Supabase tidak mengembalikan tracking SPK ${order.ID_SPK} setelah menyimpan.`);
+      if (saved.waktu_update) {
+        order.Waktu_Update = saved.waktu_update;
+        order._loadedWaktuUpdate = saved.waktu_update;
+      }
     }
 
     const STORAGE_KEY_LAST_PIC = 'dcn_produksi_last_pic_v1';
     const STORAGE_KEY_PIN_SESSION = 'dcn_produksi_pin_session_v1';
-    const STORAGE_KEY_PIN_ROLE = 'dcn_produksi_pin_role_v1';
     const STORAGE_KEY_OWNER_ACCOUNT = 'dcn_produksi_owner_account_v1';
     const STORAGE_KEY_TEAM_PIN = 'dcn_produksi_team_pin_v1';
     const STORAGE_KEY_ADMIN_PIN = 'dcn_produksi_admin_pin_v1';
@@ -7068,8 +6804,8 @@ function doPost(e) {
             ${canAccessTab('template') ? `<button type="button" onclick="openTemplateForm(${cashflowHandlerArg(doc.Type)},${cashflowHandlerArg(doc.Id)})" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">Edit</button>` : ''}
             ${doc.Type === 'sph' && sphStatus === 'Disetujui' && !data.ID_SPK && getCurrentAppRole() === 'admin'
               ? `<button type="button" onclick="openCreateSpkFromSphModal('template',${cashflowHandlerArg(doc.Id)})" class="rounded-xl bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700">Buat SPK</button>` : ''}
-            <button type="button" onclick="openTemplatePreviewById('${doc.Id}')" class="rounded-xl bg-slate-900 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-slate-800">Buka / Cetak</button>
-            ${getCurrentAppRole() === 'admin' ? `<button type="button" onclick="openTemplateDeleteConfirm('${doc.Id}')" class="rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100">Hapus</button>` : ''}
+            <button type="button" onclick="openTemplatePreviewById(${cashflowHandlerArg(doc.Id)})" class="rounded-xl bg-slate-900 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-slate-800">Buka / Cetak</button>
+            ${getCurrentAppRole() === 'admin' ? `<button type="button" onclick="openTemplateDeleteConfirm(${cashflowHandlerArg(doc.Id)})" class="rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100">Hapus</button>` : ''}
           </div>
         </article>`;
       }).join('');
@@ -8457,8 +8193,7 @@ function doPost(e) {
         return;
       }
       if (appSessionToken) accountsSourceReady = true;
-      const appRole = getCurrentAppRole();
-      localStorage.setItem(STORAGE_KEY_PIN_ROLE, appRole === 'admin' ? 'admin' : appRole === 'pic_production' ? 'pic' : 'guest');
+      localStorage.removeItem('dcn_produksi_pin_role_v1');
       localStorage.setItem('dcn_produksi_current_pic_v1', activeLoginAccount.Name || username);
     }
 
@@ -8675,7 +8410,7 @@ function doPost(e) {
       activeLoginAccount = null;
       setAppSessionToken('');
       localStorage.removeItem(STORAGE_KEY_PIN_SESSION);
-      localStorage.removeItem(STORAGE_KEY_PIN_ROLE);
+      localStorage.removeItem('dcn_produksi_pin_role_v1');
       localStorage.removeItem('dcn_produksi_current_pic_v1');
       localStorage.removeItem('dcn_produksi_current_username_v1');
       localStorage.removeItem('dcn_produksi_current_password_v1');
@@ -9269,9 +9004,9 @@ function doPost(e) {
         if (!order) throw new Error('Order tidak ditemukan. Refresh antrean lalu coba lagi.');
         const uploaded = await uploadFileToSupabaseStorage(file, spkId, 'thumbnail antrean', 'photo');
         const latestResult = await getSupabaseClient().from('tracking_produksi')
-          .select('*').eq('id_spk', editingId).maybeSingle();
+          .select('*').eq('id_spk', spkId).maybeSingle();
         const latestRow = checkSupabaseResult(latestResult, 'memuat order terbaru');
-        if (!latestRow) throw new Error(`SPK ${editingId} tidak ditemukan di Supabase.`);
+        if (!latestRow) throw new Error(`SPK ${spkId} tidak ditemukan di Supabase.`);
         Object.assign(order, orderFromSupabaseRow(latestRow));
         const updatedOrder = cloneOrder(order);
         updatedOrder.Box_3D_Photo = `storage:${uploaded.path}`;
@@ -10867,7 +10602,16 @@ function doPost(e) {
       const hppReadonlyMessage = getCurrentAppRole() === 'owner'
         ? '<div class="mx-3 mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">Mode simulasi hanya-baca untuk Owner.</div>'
         : '';
-      const parsed = new DOMParser().parseFromString(HPP_EMBEDDED_HTML, 'text/html');
+      const patchedHppHtml = HPP_EMBEDDED_HTML
+        .replace(
+          'const perKgFaktor = (planoP * planoL * gsm) / 20000 / 100;\n      const lembarPerKg = 10 / perKgFaktor;',
+          'const lembarPerKg = (planoP * planoL * gsm) > 0 ? 10000000 / (planoP * planoL * gsm) : 0;'
+        )
+        .replace(
+          "const pinRole = (localStorage.getItem('dcn_produksi_pin_role_v1') || '').toLowerCase();",
+          "const pinRole = '';"
+        );
+      const parsed = new DOMParser().parseFromString(patchedHppHtml, 'text/html');
       const hppAlreadyInitialized = Boolean(window.dcnHppInitialized);
       parsed.querySelectorAll('head style').forEach(style => {
         const existing = document.getElementById('dcn-hpp-inline-style');
@@ -10906,6 +10650,15 @@ function doPost(e) {
             .replace('const SUPABASE_ANON_KEY', 'const HPP_SUPABASE_ANON_KEY')
             .replace("SUPABASE_URL && SUPABASE_ANON_KEY", "HPP_SUPABASE_URL && HPP_SUPABASE_ANON_KEY")
             .replace('window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)', 'window.supabase.createClient(HPP_SUPABASE_URL, HPP_SUPABASE_ANON_KEY)')
+            .replace(
+              "function showToast(pesan) {\n      const toast = document.getElementById('toast');\n      toast.textContent = pesan;\n      toast.classList.remove('opacity-0');\n      setTimeout(() => toast.classList.add('opacity-0'), 2400);\n    }",
+              "function showHppToast(pesan) {\n      const toast = document.getElementById('toast');\n      if (!toast) { if (typeof window.showToast === 'function') window.showToast(pesan, 'info'); return; }\n      toast.textContent = pesan;\n      toast.classList.remove('opacity-0');\n      setTimeout(() => toast.classList.add('opacity-0'), 2400);\n    }"
+            )
+            .replaceAll('showToast(', 'showHppToast(')
+            .replace(
+              'function hitungHPP() {',
+              "function hitungHPP() {\n      if (!document.getElementById('namaProduk')) return;"
+            )
             .replaceAll("document.getElementById('outDiskonLabel').textContent = diskonPersen;", "if (document.getElementById('outDiskonLabel')) document.getElementById('outDiskonLabel').textContent = diskonPersen;")
             .replaceAll("document.getElementById('outDiskonLabelPcs').textContent = diskonPersen;", "if (document.getElementById('outDiskonLabelPcs')) document.getElementById('outDiskonLabelPcs').textContent = diskonPersen;");
           document.body.appendChild(hppScript);
@@ -12305,6 +12058,7 @@ function doPost(e) {
           </div>
           <img data-lightbox-image class="max-h-[78vh] max-w-full rounded-xl object-contain" alt="" />
           <p data-lightbox-caption class="mt-3 text-center text-sm font-semibold text-white"></p>
+          <button type="button" data-lightbox-delete class="hidden mt-3 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-rose-700">Hapus Foto</button>
         </div>
       `;
       lightbox.addEventListener('click', event => {
@@ -12319,6 +12073,7 @@ function doPost(e) {
       });
       lightbox.querySelector('[data-lightbox-prev]').addEventListener('click', () => navigateProgressPhotoLightbox(-1));
       lightbox.querySelector('[data-lightbox-next]').addEventListener('click', () => navigateProgressPhotoLightbox(1));
+      lightbox.querySelector('[data-lightbox-delete]').addEventListener('click', event => deleteProgressPhoto(event.currentTarget));
       document.body.appendChild(lightbox);
       return lightbox;
     }
@@ -12344,6 +12099,7 @@ function doPost(e) {
           (Date.parse(first.uploaded_at || first.UploadedAt || '') || 0)
         )
         .map(photo => ({
+          id: photo.id || photo.ID || '',
           storage_path: String(photo.storage_path || photo.StoragePath || ''),
           file_name: String(photo.file_name || photo.Name || 'Foto progres')
         }))
@@ -12366,6 +12122,7 @@ function doPost(e) {
       progressPhotoLightboxIndex = (index + progressPhotoLightboxItems.length) % progressPhotoLightboxItems.length;
       const photo = progressPhotoLightboxItems[progressPhotoLightboxIndex];
       const requestId = ++progressPhotoLightboxRequest;
+      lightbox.querySelector('[data-lightbox-delete]').classList.toggle('hidden', !canManageProgressPhotos() || !photo.id);
       image.removeAttribute('src');
       image.alt = photo.file_name || 'Foto progres';
       caption.textContent = `${photo.file_name || 'Foto progres'} — memuat foto...`;
@@ -12515,43 +12272,47 @@ function doPost(e) {
       renderStageTimeline(order);
     }
 
-    async function deleteProgressPhoto(button, photoId, storagePath) {
+    async function deleteProgressPhoto(button) {
       if (!canManageProgressPhotos()) {
         showToast('Akun ini tidak memiliki izin menghapus foto progres.', 'error');
         return;
       }
-      const photoRecord = progressPhotos.find(photo => photo.id === photoId);
-      const originalText = button?.textContent || 'Hapus foto';
-      if (button) {
-        button.disabled = true;
-        button.textContent = 'Menghapus...';
-      }
+      const photo = progressPhotoLightboxItems[progressPhotoLightboxIndex];
+      if (!photo?.id) return;
+      if (!window.confirm(`Hapus foto "${photo.file_name}"? Foto yang dihapus tidak bisa dikembalikan.`)) return;
+
+      button.disabled = true;
+      button.textContent = 'Menghapus...';
       try {
-        const storageResult = await getSupabaseClient()
-          .storage
-          .from(PHOTO_STORAGE_BUCKET)
-          .remove([storagePath]);
-        checkSupabaseResult(storageResult, 'menghapus foto dari Supabase Storage');
         const metadataResult = await getSupabaseClient()
           .from('foto_progres')
           .delete()
-          .eq('id', photoId)
-          .select('id');
-        const deleted = checkSupabaseResult(metadataResult, 'menghapus metadata foto');
-        if (!deleted?.length) throw new Error('Metadata foto tidak ditemukan di Supabase.');
-        progressPhotos = progressPhotos.filter(photo => photo.id !== photoId);
-        const order = orders.find(item => item.ID_SPK === photoRecord?.order_id)
-          || orders.find(item => item.ID_SPK === selectedOrderId);
-        if (order) renderStageTimeline(order);
-        showToast('Foto dihapus dari Supabase Storage.', 'success');
+          .eq('id', photo.id)
+          .select('id, order_id');
+        const deleted = checkSupabaseResult(metadataResult, 'menghapus data foto');
+        if (!deleted?.length) throw new Error('Foto tidak terhapus. Periksa izin hapus tabel foto_progres di Supabase.');
+
+        progressPhotos = progressPhotos.filter(item => String(item.id) !== String(photo.id));
+        closeProgressPhotoLightbox();
+        const order = orders.find(item => String(item.ID_SPK) === String(deleted[0].order_id));
+        if (order && String(selectedOrderId) === String(order.ID_SPK)) renderStageTimeline(order);
+
+        const storageResult = await getSupabaseClient()
+          .storage
+          .from(PHOTO_STORAGE_BUCKET)
+          .remove([photo.storage_path]);
+        if (storageResult.error || !storageResult.data?.length) {
+          console.warn('File foto masih tersisa di Storage:', photo.storage_path, storageResult.error);
+          showToast('Foto dihapus dari daftar, tetapi file di Storage belum terhapus.', 'info');
+          return;
+        }
+        showToast('Foto progres dihapus.', 'success');
       } catch (error) {
         console.error('Gagal menghapus foto progres:', error);
         showToast(error.message || 'Foto belum berhasil dihapus.', 'error');
       } finally {
-        if (button?.isConnected) {
-          button.disabled = false;
-          button.textContent = originalText;
-        }
+        button.disabled = false;
+        button.textContent = 'Hapus Foto';
       }
     }
 
@@ -13150,6 +12911,11 @@ function doPost(e) {
         return;
       }
 
+      if (canEditOrder && !(Number(document.getElementById('inputQty').value) >= 1)) {
+        showToast('Jumlah pesanan harus minimal 1.', 'error');
+        return;
+      }
+
       const pdfFile = document.getElementById('inputPdfFile').files[0];
       let pdfReference = '';
       if (pdfFile) {
@@ -13182,6 +12948,11 @@ function doPost(e) {
       if (editingId) {
         const order = orders.find(item => item.ID_SPK === editingId);
         if (!order) return;
+        const latestResult = await getSupabaseClient().from('tracking_produksi')
+          .select('*').eq('id_spk', editingId).maybeSingle();
+        const latestRow = checkSupabaseResult(latestResult, 'memuat order terbaru');
+        if (!latestRow) throw new Error(`SPK ${editingId} tidak ditemukan di Supabase.`);
+        Object.assign(order, orderFromSupabaseRow(latestRow));
         const updatedOrder = cloneOrder(order);
         if (canEditOrder) {
           updatedOrder.ID_SPK = spkId;
