@@ -44,6 +44,15 @@
     await loadExternalScriptOnce('xlsx', 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
     return window.XLSX;
   }
+  async function ensureHyperFormulaLibrary() {
+    if (window.HyperFormula) return window.HyperFormula;
+    try {
+      await loadExternalScriptOnce('hyperformula', 'https://cdn.jsdelivr.net/npm/hyperformula@2.7.0/dist/hyperformula.full.min.js');
+    } catch (e) {
+      await loadExternalScriptOnce('hyperformula-fallback', 'https://unpkg.com/hyperformula@2.7.0/dist/hyperformula.full.min.js');
+    }
+    return window.HyperFormula;
+  }
 
   const SUPABASE_URL = "https://dyoefikbvfbpdfmqqill.supabase.co";
   const SUPABASE_KEY = "sb_publishable_HPtMGpikaOW1zYOjWv9Vrg_meZjeTLF";
@@ -10522,6 +10531,27 @@
               <span>3. Kalender / Kartu Nama</span>
             </button>
           </div>
+          <div id="hppExcelFormulaBar" class="no-print mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold text-slate-900">Mesin Rumus Excel (HyperFormula)</span>
+                <span id="hppFormulaModeBadge" class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">Rumus Bawaan Aplikasi</span>
+              </div>
+              <p id="hppFormulaModeDesc" class="text-[11px] text-slate-500 mt-0.5">Export rumus ke Excel untuk diedit bebas, lalu unggah kembali agar web menghitung otomatis sesuai Excel.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="window.exportHppFormulaExcel?.()" class="rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-800 transition cursor-pointer">
+                ⬇ Export Rumus Excel (.xlsx)
+              </button>
+              <label class="admin-only-action rounded-xl bg-slate-900 hover:bg-slate-800 px-3 py-2 text-xs font-bold text-white transition cursor-pointer inline-flex items-center gap-1.5">
+                <span>⬆ Upload Rumus Excel</span>
+                <input id="hppExcelFormulaInput" type="file" accept=".xlsx,.xls" onchange="window.importHppFormulaExcel?.(event)" class="hidden" />
+              </label>
+              <button id="btnResetHppFormula" type="button" onclick="window.resetHppExcelFormulaModel?.()" class="admin-only-action hidden rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition cursor-pointer">
+                Reset Rumus Bawaan
+              </button>
+            </div>
+          </div>
         `);
       }
 
@@ -10820,7 +10850,557 @@
           }
         };
 
+        const HPP_EXCEL_MODEL_KEY = 'dcn_hpp_excel_formula_model_v1';
+        const HPP_EXCEL_CLOUD_NAME = '__DCN_EXCEL_FORMULA_MODEL__';
+        const HPP_CATEGORY_SHEET_NAMES = {
+          softbox: 'Softbox',
+          hardbox: 'Hardbox',
+          kalender_kartunama: 'Kalender_KartuNama'
+        };
+
+        window.buildDefaultHppExcelSheets = function(seedInputs = {}) {
+          const v = (k, def) => (seedInputs[k] !== undefined && seedInputs[k] !== null && seedInputs[k] !== '') ? seedInputs[k] : def;
+          const makeSheetRows = (cat) => {
+            const isSb = cat === 'softbox';
+            const isHb = cat === 'hardbox';
+            const isKal = cat === 'kalender_kartunama';
+            const titleLabel = isHb ? 'HARDBOX' : isKal ? 'KALENDER / KARTU NAMA' : 'SOFTBOX';
+            const rawRows = [
+              ['', `KALKULATOR HPP — KATEGORI: ${titleLabel} (DCN PRODUKSI)`, '', '', '', '', ''],
+              ['', 'Edit rumus pada kolom C (Order Utama) & tarik ke kolom D-F (Tier), lalu simpan (.xlsx) dan upload kembali ke web.', '', '', '', '', ''],
+              ['Kode_Web', 'Parameter / Komponen Biaya', 'Order Utama', 'Tier 1', 'Tier 2', 'Tier 3', 'Satuan / Keterangan'],
+              ['BOX_P', 'Panjang 2D / Cover (P)', Number(v('boxP', isHb ? 42 : isKal ? 21 : 67.5)), '=C4', '=C4', '=C4', 'cm'],
+              ['BOX_L', 'Lebar 2D / Cover (L)', Number(v('boxL', isHb ? 32 : isKal ? 15 : 37.5)), '=C5', '=C5', '=C5', 'cm'],
+              ['QTY', 'Jumlah Order (Qty)', Number(v('qty', isHb || isKal ? 500 : 10000)), '=C29', '=C30', '=C31', 'pcs / set'],
+              ['LEMBAR_PER_SET', 'Jumlah Lembar per Set / Cover per Box', Number(v('lembarPerSet', isKal ? 13 : 1)), '=C7', '=C7', '=C7', 'lembar'],
+              ['JUMLAH_MONTASE', 'Jumlah Montase / Set Plate', Number(v('kalJumlahMontase', isKal ? 4 : 1)), '=C8', '=C8', '=C8', 'set plate'],
+              ['PLANO_P', 'Panjang Kertas Plano (P)', Number(v('planoP', isHb ? 100 : 90)), '=C9', '=C9', '=C9', 'cm'],
+              ['PLANO_L', 'Lebar Kertas Plano (L)', Number(v('planoL', isHb ? 65 : 70)), '=C10', '=C10', '=C10', 'cm'],
+              ['MODE_ARAH', 'Mode Arah Potong (auto / normal / putar)', String(v('modeArah', 'auto')), '=C11', '=C11', '=C11', 'auto, normal, putar'],
+              ['GSM', 'Gramatur Kertas (GSM)', Number(v('gsm', isHb ? 150 : isKal ? 260 : 250)), '=C12', '=C12', '=C12', 'gsm'],
+              ['HARGA_PER_KG', 'Harga Kertas per Kg', Number(v('hargaPerKg', isHb ? 15500 : isKal ? 15000 : 13000)), '=C13', '=C13', '=C13', 'Rp / kg'],
+              ['INSHEET', 'Insheet / Cadangan Kertas', Number(v('insheet', isHb ? 50 : 100)), '=C14', '=C14', '=C14', 'lembar plano'],
+              ['GB_PLANO_P', 'Panjang Plano Greyboard (Hardbox)', Number(v('gbPlanoP', 100)), '=C15', '=C15', '=C15', 'cm'],
+              ['GB_PLANO_L', 'Lebar Plano Greyboard (Hardbox)', Number(v('gbPlanoL', 75)), '=C16', '=C16', '=C16', 'cm'],
+              ['GB_CUT_P', 'Panjang Potong Board (P)', Number(v('gbCutP', 30)), '=C17', '=C17', '=C17', 'cm'],
+              ['GB_CUT_L', 'Lebar Potong Board (L)', Number(v('gbCutL', 20)), '=C18', '=C18', '=C18', 'cm'],
+              ['GB_POTONG_PER_BOX', 'Potongan Greyboard per Box', Number(v('gbPotongPerBox', 1)), '=C19', '=C19', '=C19', 'potongan / box'],
+              ['GB_HARGA_PLANO', 'Harga Greyboard per Plano', Number(v('gbHargaPlano', isHb ? 12500 : 12000)), '=C20', '=C20', '=C20', 'Rp / plano'],
+              ['GB_INSHEET', 'Insheet Greyboard', Number(v('gbInsheet', isHb ? 15 : 20)), '=C21', '=C21', '=C21', 'lembar board'],
+              ['IS_DIGITAL', 'Mode Print Digital A3+ (1=Ya, 0=Offset)', Number(v('isDigitalPrint', 0)), '=C22', '=C22', '=C22', '0=Offset, 1=Digital'],
+              ['TARIF_MESIN', 'Tarif Cetak Offset (per 2.000 lbr)', Number(v('tarifMesin', isHb ? 275000 : 375000)), '=C23', '=C23', '=C23', 'Rp / 2.000 lbr'],
+              ['TARIF_DIGITAL', 'Tarif Print Digital A3+ per Lembar', Number(v('tarifDigitalPerLembar', 2500)), '=C24', '=C24', '=C24', 'Rp / lembar'],
+              ['SISI_PRINT', 'Jumlah Sisi Cetak', Number(v('sisiPrint', 1)), '=C25', '=C25', '=C25', '1 atau 2 sisi'],
+              ['FAKTOR_LAMINATING', 'Faktor Tarif Laminating', Number(v('faktorLaminating', isHb ? 0.18 : 0.15)), '=C26', '=C26', '=C26', 'Rp / cm2 / sisi'],
+              ['SISI_LAMINATING', 'Jumlah Sisi Laminating', Number(v('sisiLaminating', 1)), '=C27', '=C27', '=C27', '0, 1, atau 2 sisi'],
+              ['HARGA_POND', 'Tarif Pond per Pcs (Softbox)', Number(v('hargaPond', isSb ? 50 : 0)), '=C28', '=C28', '=C28', 'Rp / pcs'],
+              ['TIER_1', 'Qty Simulasi Tier 1', Number(v('tier1', isHb ? 250 : isKal ? 300 : 1000)), '=C29', '=C29', '=C29', 'pcs'],
+              ['TIER_2', 'Qty Simulasi Tier 2', Number(v('tier2', isHb || isKal ? 500 : 3000)), '=C30', '=C30', '=C30', 'pcs'],
+              ['TIER_3', 'Qty Simulasi Tier 3', Number(v('tier3', isHb || isKal ? 1000 : 5000)), '=C31', '=C31', '=C31', 'pcs'],
+              ['UPAH_POTONG', 'Upah Potong Kertas per Lembar', Number(v('upahPotong', 50)), '=C32', '=C32', '=C32', 'Rp / lembar'],
+              ['TARIF_ONGKIR', 'Tarif Ongkir per 1.000 Pcs', Number(v('tarifOngkir', isHb ? 150000 : isKal ? 100000 : 50000)), '=C33', '=C33', '=C33', 'Rp / 1.000 pcs'],
+              ['LEM_PER_PCS', 'Biaya Lem / Gluing per Pcs (Softbox)', Number(v('lemPerPcs', 0)), '=C34', '=C34', '=C34', 'Rp / pcs'],
+              ['HB_VGROOVE_PCS', 'Potong Board & V-Groove / pcs (Hardbox)', Number(v('hbVGroovePcs', isHb ? 600 : 0)), '=C35', '=C35', '=C35', 'Rp / pcs'],
+              ['HB_WRAPPING_PCS', 'Upah Wrapping & Rakit / pcs (Hardbox)', Number(v('hbWrappingPcs', isHb ? 3500 : 0)), '=C36', '=C36', '=C36', 'Rp / pcs'],
+              ['HB_AKSESORIS_PCS', 'Magnet / Pita / Inner / pcs (Hardbox)', Number(v('hbAksesorisPcs', isHb ? 1500 : 0)), '=C37', '=C37', '=C37', 'Rp / pcs'],
+              ['KAL_JILID_PCS', 'Jilid Spiral / Klem Seng / set (Kalender)', Number(v('kalJilidPcs', isKal ? 1800 : 0)), '=C38', '=C38', '=C38', 'Rp / set'],
+              ['KAL_DUDUKAN_PCS', 'Dudukan Hardboard / set (Kalender)', Number(v('kalDudukanPcs', isKal ? 2500 : 0)), '=C39', '=C39', '=C39', 'Rp / set'],
+              ['KAL_BOX_PCS', 'Box Kartu Nama / Packaging / set', Number(v('kalBoxPcs', 0)), '=C40', '=C40', '=C40', 'Rp / set'],
+              ['ISI_PER_IKAT', 'Isi per Ikat / Kardus Packing', Number(v('isiPerIkat', isHb ? 20 : isKal ? 50 : 100)), '=C41', '=C41', '=C41', 'pcs / ikat'],
+              ['BIAYA_PACKING_IKAT', 'Biaya Packing per Ikat / Kardus', Number(v('biayaPackingPerIkat', isHb ? 5000 : isKal ? 4000 : 0)), '=C42', '=C42', '=C42', 'Rp / ikat'],
+              ['FINISHING_PER_PCS', 'Total Finishing Tambahan per Pcs', Number(v('finishingPerPcs', isSb ? 50 : 0)), '=C43', '=C43', '=C43', 'Rp / pcs'],
+              ['PISAU_POND', 'Biaya Pisau Pond (Tetap)', Number(v('pisauPond', isSb ? 300000 : 0)), '=C44', '=C44', '=C44', 'Rp'],
+              ['PLATE', 'Biaya Plate Cetak (Tetap per Montase)', Number(v('plate', isHb ? 250000 : 300000)), '=C45', '=C45', '=C45', 'Rp'],
+              ['DESIGN', 'Biaya Design / Setting (Tetap)', Number(v('design', isHb || isKal ? 250000 : 300000)), '=C46', '=C46', '=C46', 'Rp'],
+              ['MARGIN_PERSEN', 'Margin Keuntungan (%)', Number(v('marginPersen', isHb ? 45 : 40)), '=C47', '=C47', '=C47', '%'],
+              ['DISKON_PERSEN', 'Diskon Pelanggan (%)', Number(v('diskonPersen', 0)), '=C48', '=C48', '=C48', '%'],
+              ['PEMBULATAN_PCS', 'Pembulatan Harga / Pcs ke Atas', Number(v('pembulatanPcs', 0)), '=C49', '=C49', '=C49', 'Rp kelipatan'],
+              ['PAKAI_PPN', 'Pakai PPN 11% (1=Ya, 0=Tidak)', Number(v('pakaiPPN', 0)), '=C50', '=C50', '=C50', '0 atau 1'],
+              ['', '--- RUMUS IMPOSISI & KEBUTUHAN BAHAN ---', '', '', '', '', ''],
+              ['OPSI_NORMAL', 'Isi / Plano (Arah Normal)', '=IFERROR(INT(C9/C5)*INT(C10/C4),0)', '', '', '', 'pcs / plano'],
+              ['OPSI_PUTAR', 'Isi / Plano (Putar 90°)', '=IFERROR(INT(C9/C4)*INT(C10/C5),0)', '', '', '', 'pcs / plano'],
+              ['ISI_PER_LEMBAR', 'Isi per Lembar Plano Aktif', '=IF(C11="normal",C52,IF(C11="putar",C53,MAX(C52,C53)))', '', '', '', 'pcs / plano'],
+              ['ARAH_POTONG', 'Arah Potong Terpilih', '=IF(C11="normal","Arah Normal",IF(C11="putar","Putar 90°",IF(C52>=C53,"Arah Normal","Putar 90°")))', '', '', '', 'teks'],
+              ['EFISIENSI_PERSEN', 'Efisiensi Kertas (%)', '=IFERROR(MIN(100,((C54*C4*C5)/(C9*C10))*100),0)', '', '', '', '%'],
+              ['WASTE_PERSEN', 'Waste / Terbuang (%)', '=MAX(0,100-C56)', '', '', '', '%'],
+              ['LEMBAR_PER_KG', 'Jumlah Lembar per 1 Kg', '=IFERROR(10000000/(C9*C10*C12),0)', '', '', '', 'lembar / kg'],
+              ['TOTAL_UNIT_CETAK', 'Total Unit Cetak (Qty x Lembar/Set)', '=C6*MAX(1,C7)', '', '', '', 'unit'],
+              ['JUMLAH_KERTAS', 'Total Kebutuhan Kertas (+Insheet)', '=IF(C54>0,ROUNDUP(C59/C54,0)+C14,0)', '', '', '', 'lembar plano'],
+              ['TOTAL_BERAT_KG', 'Total Berat Kertas (Kg)', '=IF(C58>0,C60/C58,0)', '', '', '', 'kg'],
+              ['GB_ISI_PER_PLANO', 'Isi Potongan Board / Plano (Hardbox)', '=MAX(IFERROR(INT(C15/C18)*INT(C16/C17),0),IFERROR(INT(C15/C17)*INT(C16/C18),0))', '', '', '', 'pcs / board'],
+              ['GB_JUMLAH_PLANO', 'Kebutuhan Greyboard (+Insheet)', '=IF(C62>0,ROUNDUP((C6*MAX(1,C19))/C62,0)+C21,0)', '', '', '', 'lembar board'],
+              ['GB_EFISIENSI_PERSEN', 'Efisiensi Greyboard (%)', '=IFERROR(MIN(100,((C62*C17*C18)/(C15*C16))*100),0)', '', '', '', '%'],
+              ['', '--- RUMUS RINCIAN MODAL & HARGA JUAL ---', '', '', '', '', ''],
+              ['BIAYA_KERTAS', 'Biaya Kertas (+Insheet)', '=C61*C13', '', '', '', 'Rp'],
+              ['BIAYA_GREYBOARD', 'Biaya Greyboard (Khusus Hardbox)', isHb ? '=C63*C20' : '=0', '', '', '', 'Rp'],
+              ['BIAYA_PRINT', 'Biaya Print / Cetak', '=IF(C60<=0,0,IF(C22=1,C60*C24*C25,IF((C60/MAX(1,C8))>=2000,((C60/MAX(1,C8))/2000)*C23,C23)*MAX(1,C8)*C25))', '', '', '', 'Rp'],
+              ['LAMINATING_PER_UNIT', 'Biaya Laminating / Unit Cetak', '=(C4+1)*(C5+1)*C26*C27', '', '', '', 'Rp / unit'],
+              ['TOTAL_LAMINATING', 'Total Biaya Laminating', '=C69*C59', '', '', '', 'Rp'],
+              ['TOTAL_POND', 'Biaya Pond (Khusus Softbox)', isSb ? '=C28*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_LEM', 'Biaya Lem / Gluing (Khusus Softbox)', isSb ? '=C34*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_VGROOVE', 'Potong Board & V-Groove (Hardbox)', isHb ? '=C35*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_WRAPPING', 'Upah Wrapping & Perakitan (Hardbox)', isHb ? '=C36*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_AKSESORIS', 'Magnet / Pita / Inner (Hardbox)', isHb ? '=C37*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_JILID', 'Jilid Spiral / Klem Seng (Kalender)', isKal ? '=C38*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_DUDUKAN', 'Dudukan Hardboard Kalender', isKal ? '=C39*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_BOX_KAL', 'Box Kartu Nama / Packaging', isKal ? '=C40*C6' : '=0', '', '', '', 'Rp'],
+              ['TOTAL_UPAH_POTONG', 'Upah Potong Kertas', '=C60*C32', '', '', '', 'Rp'],
+              ['TOTAL_ONGKIR', 'Biaya Ongkir', '=(C33/1000)*C6', '', '', '', 'Rp'],
+              ['JUMLAH_IKAT', 'Jumlah Ikat / Kardus Packing', '=IF(C41>0,ROUNDUP(C6/C41,0),0)', '', '', '', 'ikat'],
+              ['TOTAL_PACKING', 'Biaya Packing & Kardus', '=C81*C42', '', '', '', 'Rp'],
+              ['TOTAL_FINISHING', 'Biaya Finishing Tambahan', '=C43*C6', '', '', '', 'Rp'],
+              ['EXTRA_BIAYA_1', 'Biaya Tambahan 1 (Opsional)', '=0', '', '', '', 'Ubah nama & rumus jika perlu'],
+              ['EXTRA_BIAYA_2', 'Biaya Tambahan 2 (Opsional)', '=0', '', '', '', 'Ubah nama & rumus jika perlu'],
+              ['TOTAL_MODAL_VARIABEL', 'SUBTOTAL MODAL VARIABEL', '=SUM(C66:C68,C70:C80,C82:C85)', '', '', '', 'Rp'],
+              ['ACTIVE_PISAU_POND', 'Pisau Pond (Tetap)', isSb ? '=C44' : '=0', '', '', '', 'Rp'],
+              ['ACTIVE_PLATE', 'Plate Cetak (Tetap)', '=IF(C22=1,0,C45*MAX(1,C8))', '', '', '', 'Rp'],
+              ['ACTIVE_DESIGN', 'Design / Setting (Tetap)', '=C46', '', '', '', 'Rp'],
+              ['TOTAL_BIAYA_TETAP', 'SUBTOTAL BIAYA TETAP', '=SUM(C87:C89)', '', '', '', 'Rp'],
+              ['TOTAL_MODAL', 'TOTAL MODAL PRODUKSI', '=C86+C90', '', '', '', 'Rp'],
+              ['MODAL_PER_PCS', 'Modal per Pcs', '=IF(C6>0,C91/C6,0)', '', '', '', 'Rp / pcs'],
+              ['TOTAL_UNTUNG', 'TOTAL UNTUNG / MARGIN', '=C91*(C47/100)', '', '', '', 'Rp'],
+              ['SUBTOTAL_HARGA_JUAL', 'Subtotal Harga Jual (Sebelum PPN)', '=C91+C93', '', '', '', 'Rp'],
+              ['NILAI_PPN', 'PPN 11%', '=IF(C50=1,C94*0.11,0)', '', '', '', 'Rp'],
+              ['HARGA_SEBELUM_DISKON', 'Harga Sebelum Diskon', '=C94+C95', '', '', '', 'Rp'],
+              ['NILAI_DISKON', 'Potongan Diskon', '=C96*(MIN(100,MAX(0,C48))/100)', '', '', '', 'Rp'],
+              ['HARGA_JUAL_RAW', 'Harga Jual Total (Sebelum Pembulatan)', '=C96-C97', '', '', '', 'Rp'],
+              ['HARGA_JUAL_PCS_RAW', 'Harga Jual / Pcs (Sebelum Pembulatan)', '=IF(C6>0,C98/C6,0)', '', '', '', 'Rp / pcs'],
+              ['HARGA_JUAL_PCS', 'HARGA JUAL / PCS (FINAL)', '=IF(AND(C49>0,C6>0),ROUNDUP(C99/C49,0)*C49,C99)', '', '', '', 'Rp / pcs'],
+              ['HARGA_JUAL_TOTAL', 'HARGA JUAL TOTAL (FINAL)', '=IF(AND(C49>0,C6>0),C100*C6,C98)', '', '', '', 'Rp']
+            ];
+            return rawRows.map((r, idx) => {
+              if (idx >= 51 && typeof r[2] === 'string' && r[2].startsWith('=')) {
+                r[3] = r[2].replace(/\bC(\d+)\b/g, 'D$1');
+                r[4] = r[2].replace(/\bC(\d+)\b/g, 'E$1');
+                r[5] = r[2].replace(/\bC(\d+)\b/g, 'F$1');
+              }
+              return r;
+            });
+          };
+          return {
+            Panduan: [
+              ['PANDUAN EDIT RUMUS EXCEL KALKULATOR HPP — DUTA CETAK NUSANTARA'],
+              ['1. Jangan menghapus atau mengubah isi kolom A (Kode_Web), karena aplikasi web mengenali sel input dan hasil dari kode tersebut.'],
+              ['2. Kolom C adalah perhitungan Order Utama. Kolom D, E, F adalah simulasi Tier 1, Tier 2, Tier 3.'],
+              ['3. Anda bebas mengubah rumus Excel di baris rumus (misalnya BIAYA_PRINT, TOTAL_UNTUNG, PPN, PEMBULATAN, atau mengaktifkan EXTRA_BIAYA_1 / EXTRA_BIAYA_2).'],
+              ['4. Jika mengubah rumus di Kolom C, tarik/copy ke Kolom D-F (jika lupa, aplikasi web juga otomatis menyelaraskan rumus Kolom C ke Tier D-F).'],
+              ['5. Setelah selesai edit di Excel, simpan file (.xlsx) lalu klik tombol "Upload Rumus Excel" di halaman Kalkulator HPP.']
+            ],
+            Softbox: makeSheetRows('softbox'),
+            Hardbox: makeSheetRows('hardbox'),
+            Kalender_KartuNama: makeSheetRows('kalender_kartunama')
+          };
+        };
+
+        window.updateHppFormulaStatusBadge = function() {
+          const badge = document.getElementById('hppFormulaModeBadge');
+          const desc = document.getElementById('hppFormulaModeDesc');
+          const resetBtn = document.getElementById('btnResetHppFormula');
+          const model = window.dcnHppExcelModelMeta;
+          if (model && window.dcnHppExcelEngine) {
+            if (badge) {
+              badge.textContent = `Rumus Excel Aktif: ${model.fileName || 'Custom.xlsx'}`;
+              badge.className = 'inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800';
+            }
+            if (desc) {
+              desc.textContent = `Diunggah ${model.uploadedAt || '-'} • Mesin HyperFormula aktif menghitung ulang live saat angka diubah.`;
+            }
+            if (resetBtn) resetBtn.classList.remove('hidden');
+          } else {
+            if (badge) {
+              badge.textContent = 'Rumus Bawaan Aplikasi';
+              badge.className = 'inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700';
+            }
+            if (desc) {
+              desc.textContent = 'Export rumus ke Excel untuk diedit bebas, lalu unggah kembali agar web menghitung otomatis sesuai Excel.';
+            }
+            if (resetBtn) resetBtn.classList.add('hidden');
+          }
+        };
+
+        window.compileHppExcelFormulaModel = async function(payload, persistLocal = true) {
+          if (!payload || !payload.sheets) return false;
+          const HF = await ensureHyperFormulaLibrary();
+          const defaultSheets = window.buildDefaultHppExcelSheets();
+          const cleanSheets = {};
+          const keyMaps = {};
+          const extraRowsMap = {};
+
+          Object.values(HPP_CATEGORY_SHEET_NAMES).forEach(sheetName => {
+            const srcRows = Array.isArray(payload.sheets[sheetName]) ? payload.sheets[sheetName] : defaultSheets[sheetName];
+            const defRows = defaultSheets[sheetName] || [];
+            const defByCode = {};
+            defRows.forEach((r, idx) => {
+              const code = String(r?.[0] || '').trim().toUpperCase();
+              if (code) defByCode[code] = { rowIdx: idx, formulaC: String(r[2] || ''), formulaD: String(r[3] || '') };
+            });
+
+            const matrix = srcRows.map(row => {
+              const arr = Array.isArray(row) ? row.slice(0, 7) : [];
+              while (arr.length < 7) arr.push('');
+              return arr;
+            });
+
+            const map = {};
+            const extras = [];
+            matrix.forEach((r, rIdx) => {
+              const code = String(r[0] || '').trim().toUpperCase();
+              if (!code || code === 'KODE_WEB') return;
+              map[code] = { row: rIdx, label: String(r[1] || code).trim() };
+
+              // Jika user mengubah rumus di Kolom C tetapi lupa tarik ke D-F, otomatis selaraskan ke D-F
+              const cVal = String(r[2] || '');
+              const dVal = String(r[3] || '');
+              const defInfo = defByCode[code];
+              if (cVal.startsWith('=') && defInfo && cVal !== defInfo.formulaC && (!dVal || dVal === defInfo.formulaD)) {
+                r[3] = cVal.replace(/\bC(\d+)\b/g, 'D$1');
+                r[4] = cVal.replace(/\bC(\d+)\b/g, 'E$1');
+                r[5] = cVal.replace(/\bC(\d+)\b/g, 'F$1');
+              }
+
+              if (code.startsWith('EXTRA_')) {
+                extras.push({ code, row: rIdx, label: String(r[1] || code).trim() });
+              }
+            });
+
+            cleanSheets[sheetName] = matrix;
+            keyMaps[sheetName] = map;
+            extraRowsMap[sheetName] = extras;
+          });
+
+          const hf = HF.buildFromSheets(cleanSheets, { licenseKey: 'gpl-v3' });
+          window.dcnHppExcelEngine = { hf, keyMaps, extraRowsMap };
+          window.dcnHppExcelModelMeta = {
+            fileName: payload.fileName || 'DCN_Rumus_HPP.xlsx',
+            uploadedAt: payload.uploadedAt || new Date().toLocaleString('id-ID'),
+            updatedAtIso: payload.updatedAtIso || new Date().toISOString()
+          };
+          if (persistLocal) {
+            localStorage.setItem(HPP_EXCEL_MODEL_KEY, JSON.stringify({
+              ...window.dcnHppExcelModelMeta,
+              sheets: cleanSheets
+            }));
+          }
+          window.updateHppFormulaStatusBadge();
+          return true;
+        };
+
+        window.loadSavedHppExcelModel = async function() {
+          try {
+            const raw = localStorage.getItem(HPP_EXCEL_MODEL_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.sheets) {
+                await window.compileHppExcelFormulaModel(parsed, false);
+                if (typeof window.hitungHPP === 'function') window.hitungHPP();
+              }
+            }
+          } catch (e) {
+            console.warn('Gagal memuat model Excel HPP lokal:', e);
+          }
+          window.updateHppFormulaStatusBadge();
+        };
+
+        window.exportHppFormulaExcel = async function() {
+          try {
+            const XLSXLib = await ensureSheetJsLibrary();
+            const currentSeed = {
+              boxP: getVal('boxP'), boxL: getVal('boxL'), qty: getVal('qty'),
+              lembarPerSet: getVal('lembarPerSet') || 1, kalJumlahMontase: getVal('kalJumlahMontase') || 1,
+              planoP: getVal('planoP'), planoL: getVal('planoL'),
+              modeArah: document.getElementById('modeArahPotong')?.value || 'auto',
+              gsm: getVal('gsm'), hargaPerKg: getVal('hargaPerKg'), insheet: getVal('insheet'),
+              gbPlanoP: getVal('gbPlanoP'), gbPlanoL: getVal('gbPlanoL'),
+              gbCutP: getVal('gbCutP'), gbCutL: getVal('gbCutL'),
+              gbPotongPerBox: getVal('gbPotongPerBox') || 1, gbHargaPlano: getVal('gbHargaPlano'), gbInsheet: getVal('gbInsheet'),
+              isDigitalPrint: document.getElementById('mesinPrint')?.value === 'digital' ? 1 : 0,
+              tarifMesin: document.getElementById('mesinPrint')?.value === 'digital' ? 375000 : (parseFloat(document.getElementById('mesinPrint')?.value) || 0),
+              tarifDigitalPerLembar: getVal('tarifDigitalPerLembar'),
+              sisiPrint: Math.max(1, getVal('sisiPrint')),
+              faktorLaminating: getVal('faktorLaminating'), sisiLaminating: Math.max(1, getVal('sisiLaminating')),
+              hargaPond: getVal('hargaPond'),
+              tier1: getVal('tier1'), tier2: getVal('tier2'), tier3: getVal('tier3'),
+              upahPotong: getVal('upahPotong'), tarifOngkir: getVal('tarifOngkir'),
+              lemPerPcs: getVal('lemPerPcs'),
+              hbVGroovePcs: getVal('hbVGroovePcs'), hbWrappingPcs: getVal('hbWrappingPcs'), hbAksesorisPcs: getVal('hbAksesorisPcs'),
+              kalJilidPcs: getVal('kalJilidPcs'), kalDudukanPcs: getVal('kalDudukanPcs'), kalBoxPcs: getVal('kalBoxPcs'),
+              isiPerIkat: Math.max(1, getVal('isiPerIkat')), biayaPackingPerIkat: getVal('biayaPackingPerIkat'),
+              finishingPerPcs: getFinishingList().reduce((s, i) => s + i.hargaPerPcs, 0),
+              pisauPond: getVal('pisauPond'), plate: getVal('plate'), design: getVal('design'),
+              marginPersen: getVal('marginPersen'), diskonPersen: getVal('diskonPersen'),
+              pembulatanPcs: getVal('pembulatanPcs'),
+              pakaiPPN: document.getElementById('pakaiPPN')?.checked ? 1 : 0
+            };
+
+            let sheetsData = window.buildDefaultHppExcelSheets(currentSeed);
+            const savedRaw = localStorage.getItem(HPP_EXCEL_MODEL_KEY);
+            if (savedRaw) {
+              try {
+                const savedParsed = JSON.parse(savedRaw);
+                if (savedParsed?.sheets) sheetsData = savedParsed.sheets;
+              } catch (e) {}
+            }
+
+            const wb = XLSXLib.utils.book_new();
+            Object.entries(sheetsData).forEach(([sheetName, rows]) => {
+              const ws = {};
+              let maxR = rows.length - 1;
+              let maxC = 0;
+              rows.forEach((r, rIdx) => {
+                r.forEach((val, cIdx) => {
+                  if (cIdx > maxC) maxC = cIdx;
+                  if (val === '' || val === null || val === undefined) return;
+                  const addr = XLSXLib.utils.encode_cell({ r: rIdx, c: cIdx });
+                  if (typeof val === 'string' && val.startsWith('=')) {
+                    ws[addr] = { t: 'n', f: val.slice(1) };
+                  } else if (typeof val === 'number') {
+                    ws[addr] = { t: 'n', v: val };
+                  } else {
+                    ws[addr] = { t: 's', v: String(val) };
+                  }
+                });
+              });
+              ws['!ref'] = XLSXLib.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+              ws['!cols'] = sheetName === 'Panduan'
+                ? [{ wch: 115 }]
+                : [{ wch: 22 }, { wch: 42 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 34 }];
+              XLSXLib.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+            });
+
+            XLSXLib.writeFile(wb, `DCN_Rumus_HPP_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showHppToast('File Excel berumus aktif berhasil diunduh!');
+          } catch (err) {
+            showHppToast('Gagal export rumus Excel: ' + (err?.message || err));
+          }
+        };
+
+        window.importHppFormulaExcel = async function(event) {
+          const file = event?.target?.files?.[0];
+          if (event?.target) event.target.value = '';
+          if (!file) return;
+          if (!IS_ADMIN) return showHppToast('Akses dibatasi: Hanya Admin yang dapat mengganti rumus Excel.');
+
+          try {
+            showHppToast('Memvalidasi rumus Excel dengan HyperFormula...');
+            const XLSXLib = await ensureSheetJsLibrary();
+            const buf = await file.arrayBuffer();
+            const wb = XLSXLib.read(buf, { type: 'array', cellFormula: true, cellNF: true });
+
+            const sheets = {};
+            const requiredSheets = Object.values(HPP_CATEGORY_SHEET_NAMES);
+            const missingSheets = requiredSheets.filter(name => !wb.SheetNames.includes(name));
+            if (missingSheets.length) {
+              throw new Error(`Sheet tidak lengkap (${missingSheets.join(', ')}). Gunakan template dari Export Rumus Excel.`);
+            }
+
+            wb.SheetNames.forEach(name => {
+              const ws = wb.Sheets[name];
+              if (!ws || !ws['!ref']) return;
+              const range = XLSXLib.utils.decode_range(ws['!ref']);
+              const matrix = [];
+              for (let r = range.s.r; r <= range.e.r; r++) {
+                const rowArr = [];
+                for (let c = range.s.c; c <= Math.max(range.e.c, 6); c++) {
+                  const addr = XLSXLib.utils.encode_cell({ r, c });
+                  const cell = ws[addr];
+                  if (!cell) rowArr.push('');
+                  else if (cell.f) rowArr.push('=' + cell.f);
+                  else rowArr.push(cell.v !== undefined ? cell.v : '');
+                }
+                matrix.push(rowArr);
+              }
+              sheets[name] = matrix;
+            });
+
+            const payload = {
+              fileName: file.name,
+              uploadedAt: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+              updatedAtIso: new Date().toISOString(),
+              sheets
+            };
+
+            await window.compileHppExcelFormulaModel(payload, true);
+
+            // Cek apakah ada error formula Excel (#REF!, #NAME?, #VALUE!, dll.)
+            const { hf } = window.dcnHppExcelEngine;
+            const formulaErrors = [];
+            requiredSheets.forEach(sName => {
+              const sId = hf.getSheetId(sName);
+              const rows = sheets[sName] || [];
+              rows.forEach((r, rIdx) => {
+                for (let cIdx = 2; cIdx <= 5; cIdx++) {
+                  const val = hf.getCellValue({ sheet: sId, row: rIdx, col: cIdx });
+                  if (val && typeof val === 'object' && 'type' in val) {
+                    const colLetter = ['A', 'B', 'C', 'D', 'E', 'F', 'G'][cIdx] || 'C';
+                    formulaErrors.push(`${sName}!${colLetter}${rIdx + 1} (${val.value || val.type})`);
+                  }
+                }
+              });
+            });
+
+            if (formulaErrors.length) {
+              throw new Error(`Ditemukan error rumus Excel pada: ${formulaErrors.slice(0, 3).join(', ')}. Perbaiki di Excel lalu unggah ulang.`);
+            }
+
+            if (sb) {
+              await sb.from(SUPABASE_TABLE).upsert({ nama: HPP_EXCEL_CLOUD_NAME, data: payload }, { onConflict: 'nama' });
+            }
+
+            if (typeof window.hitungHPP === 'function') window.hitungHPP();
+            showHppToast(`Rumus Excel "${file.name}" aktif! Semua perhitungan mengikuti rumus baru.`);
+          } catch (err) {
+            showHppToast('Gagal import rumus Excel: ' + (err?.message || err));
+          }
+        };
+
+        window.resetHppExcelFormulaModel = async function() {
+          if (!IS_ADMIN) return showHppToast('Akses dibatasi: Hanya Admin yang dapat mereset rumus.');
+          localStorage.removeItem(HPP_EXCEL_MODEL_KEY);
+          window.dcnHppExcelEngine = null;
+          window.dcnHppExcelModelMeta = null;
+          if (sb) {
+            await sb.from(SUPABASE_TABLE).delete().eq('nama', HPP_EXCEL_CLOUD_NAME);
+          }
+          window.updateHppFormulaStatusBadge();
+          if (typeof window.hitungHPP === 'function') window.hitungHPP();
+          showHppToast('Kembali menggunakan rumus bawaan aplikasi.');
+        };
+
+        window.evaluateHppWithExcelEngine = function(targetQty, params) {
+          const engine = window.dcnHppExcelEngine;
+          if (!engine || !engine.hf) return null;
+          const cat = params.category || 'softbox';
+          const sheetName = HPP_CATEGORY_SHEET_NAMES[cat] || 'Softbox';
+          const sheetId = engine.hf.getSheetId(sheetName);
+          const map = engine.keyMaps?.[sheetName];
+          if (sheetId === undefined || !map) return null;
+
+          const inputValues = {
+            BOX_P: params.boxP,
+            BOX_L: params.boxL,
+            QTY: targetQty,
+            LEMBAR_PER_SET: Math.max(1, Math.round(params.lembarPerSet || 1)),
+            JUMLAH_MONTASE: Math.max(1, Math.round(params.kalJumlahMontase || 1)),
+            PLANO_P: params.planoP,
+            PLANO_L: params.planoL,
+            MODE_ARAH: params.modeArah || 'auto',
+            GSM: params.gsm,
+            HARGA_PER_KG: params.hargaPerKg,
+            INSHEET: params.insheet,
+            GB_PLANO_P: params.gbPlanoP,
+            GB_PLANO_L: params.gbPlanoL,
+            GB_CUT_P: params.gbCutP,
+            GB_CUT_L: params.gbCutL,
+            GB_POTONG_PER_BOX: Math.max(1, Math.round(params.gbPotongPerBox || 1)),
+            GB_HARGA_PLANO: params.gbHargaPlano,
+            GB_INSHEET: params.gbInsheet,
+            IS_DIGITAL: params.isDigitalPrint ? 1 : 0,
+            TARIF_MESIN: params.tarifMesin,
+            TARIF_DIGITAL: params.tarifDigitalPerLembar,
+            SISI_PRINT: params.sisiPrint,
+            FAKTOR_LAMINATING: params.faktorLaminating,
+            SISI_LAMINATING: params.sisiLaminating,
+            HARGA_POND: params.hargaPond,
+            TIER_1: params.tier1 || 0,
+            TIER_2: params.tier2 || 0,
+            TIER_3: params.tier3 || 0,
+            UPAH_POTONG: params.upahPotong,
+            TARIF_ONGKIR: params.tarifOngkir,
+            LEM_PER_PCS: params.lemPerPcs,
+            HB_VGROOVE_PCS: params.hbVGroovePcs,
+            HB_WRAPPING_PCS: params.hbWrappingPcs,
+            HB_AKSESORIS_PCS: params.hbAksesorisPcs,
+            KAL_JILID_PCS: params.kalJilidPcs,
+            KAL_DUDUKAN_PCS: params.kalDudukanPcs,
+            KAL_BOX_PCS: params.kalBoxPcs,
+            ISI_PER_IKAT: params.isiPerIkat,
+            BIAYA_PACKING_IKAT: params.biayaPackingPerIkat,
+            FINISHING_PER_PCS: params.finishingPerPcs,
+            PISAU_POND: params.pisauPond,
+            PLATE: params.plate,
+            DESIGN: params.design,
+            MARGIN_PERSEN: params.marginPersen,
+            DISKON_PERSEN: params.diskonPersen,
+            PEMBULATAN_PCS: params.pembulatanPcs,
+            PAKAI_PPN: params.pakaiPPN ? 1 : 0
+          };
+
+          engine.hf.batch(() => {
+            Object.entries(inputValues).forEach(([code, val]) => {
+              const info = map[code];
+              if (!info) return;
+              engine.hf.setCellContents({ sheet: sheetId, row: info.row, col: 2 }, [[val]]);
+            });
+          });
+
+          const getNum = (code, fallback = 0) => {
+            const info = map[code];
+            if (!info) return fallback;
+            const v = engine.hf.getCellValue({ sheet: sheetId, row: info.row, col: 2 });
+            return (typeof v === 'number' && isFinite(v)) ? v : fallback;
+          };
+          const getStr = (code, fallback = '') => {
+            const info = map[code];
+            if (!info) return fallback;
+            const v = engine.hf.getCellValue({ sheet: sheetId, row: info.row, col: 2 });
+            return (v !== null && v !== undefined && typeof v !== 'object') ? String(v) : fallback;
+          };
+
+          const extraRows = (engine.extraRowsMap?.[sheetName] || [])
+            .map(item => ({
+              nama: item.label,
+              total: getNum(item.code, 0),
+              pcs: targetQty > 0 ? getNum(item.code, 0) / targetQty : 0
+            }))
+            .filter(item => item.total !== 0);
+
+          return {
+            isiPerLembar: getNum('ISI_PER_LEMBAR', 0),
+            arahPotong: getStr('ARAH_POTONG', ''),
+            efisiensi: getNum('EFISIENSI_PERSEN', 0),
+            waste: getNum('WASTE_PERSEN', 0),
+            jumlahKertas: getNum('JUMLAH_KERTAS', 0),
+            totalBeratKg: getNum('TOTAL_BERAT_KG', 0),
+            biayaKertas: getNum('BIAYA_KERTAS', 0),
+            biayaGreyboard: getNum('BIAYA_GREYBOARD', 0),
+            gbIsiPerPlano: getNum('GB_ISI_PER_PLANO', 0),
+            gbJumlahPlano: getNum('GB_JUMLAH_PLANO', 0),
+            biayaPrint: getNum('BIAYA_PRINT', 0),
+            laminatingPerPcs: getNum('LAMINATING_PER_UNIT', 0),
+            totalLaminating: getNum('TOTAL_LAMINATING', 0),
+            totalPond: getNum('TOTAL_POND', 0),
+            totalUpahPotong: getNum('TOTAL_UPAH_POTONG', 0),
+            totalOngkir: getNum('TOTAL_ONGKIR', 0),
+            totalLem: getNum('TOTAL_LEM', 0),
+            totalVGroove: getNum('TOTAL_VGROOVE', 0),
+            totalWrapping: getNum('TOTAL_WRAPPING', 0),
+            totalAksesoris: getNum('TOTAL_AKSESORIS', 0),
+            totalJilid: getNum('TOTAL_JILID', 0),
+            totalDudukan: getNum('TOTAL_DUDUKAN', 0),
+            totalBoxKal: getNum('TOTAL_BOX_KAL', 0),
+            totalFinishing: getNum('TOTAL_FINISHING', 0),
+            jumlahIkat: getNum('JUMLAH_IKAT', 0),
+            totalPacking: getNum('TOTAL_PACKING', 0),
+            activePisauPond: getNum('ACTIVE_PISAU_POND', 0),
+            activePlate: getNum('ACTIVE_PLATE', 0),
+            jumlahMontase: Math.max(1, Math.round(params.kalJumlahMontase || 1)),
+            totalModalVariabel: getNum('TOTAL_MODAL_VARIABEL', 0),
+            totalBiayaTetap: getNum('TOTAL_BIAYA_TETAP', 0),
+            totalModal: getNum('TOTAL_MODAL', 0),
+            totalUntung: getNum('TOTAL_UNTUNG', 0),
+            nilaiPPN: getNum('NILAI_PPN', 0),
+            diskonPersen: Math.min(100, Math.max(0, params.diskonPersen)),
+            nilaiDiskon: getNum('NILAI_DISKON', 0),
+            hargaJualTotal: getNum('HARGA_JUAL_TOTAL', 0),
+            hargaJualPcs: getNum('HARGA_JUAL_PCS', 0),
+            extraRows
+          };
+        };
+
         window.hitungUntukQty = function(targetQty, params) {
+          const excelResult = window.evaluateHppWithExcelEngine?.(targetQty, params);
+          if (excelResult) return excelResult;
+
           const cat = params.category || 'softbox';
           const pengaliUnitCetak = cat === 'kalender_kartunama'
             ? Math.max(1, Math.round(params.lembarPerSet || 1))
@@ -10834,7 +11414,6 @@
           const totalBeratKg = params.lembarPerKg > 0 ? (jumlahKertas / params.lembarPerKg) : 0;
           const biayaKertas = totalBeratKg * params.hargaPerKg;
 
-          // Cetak: dukung Offset (per 2.000 helai per montase) & Digital A3+ (per lembar)
           const jumlahMontase = cat === 'kalender_kartunama' ? Math.max(1, Math.round(params.kalJumlahMontase || 1)) : 1;
           let biayaPrint = 0;
           if (jumlahKertas > 0) {
@@ -10857,11 +11436,9 @@
           const jumlahIkat = params.isiPerIkat > 0 ? Math.ceil(targetQty / params.isiPerIkat) : 0;
           const totalPacking = jumlahIkat * params.biayaPackingPerIkat;
 
-          // Khusus Softbox
           const totalPond = cat === 'softbox' ? (params.hargaPond * targetQty) : 0;
           const totalLem = cat === 'softbox' ? (params.lemPerPcs * targetQty) : 0;
 
-          // Khusus Hardbox (Greyboard + V-Groove + Wrapping + Aksesoris)
           let gbIsiPerPlano = 0;
           let gbJumlahPlano = 0;
           let biayaGreyboard = 0;
@@ -10880,7 +11457,6 @@
             totalAksesoris = params.hbAksesorisPcs * targetQty;
           }
 
-          // Khusus Kalender / Kartu Nama
           const totalJilid = cat === 'kalender_kartunama' ? (params.kalJilidPcs * targetQty) : 0;
           const totalDudukan = cat === 'kalender_kartunama' ? (params.kalDudukanPcs * targetQty) : 0;
           const totalBoxKal = cat === 'kalender_kartunama' ? (params.kalBoxPcs * targetQty) : 0;
@@ -10916,7 +11492,7 @@
             totalOngkir, totalLem, totalVGroove, totalWrapping, totalAksesoris,
             totalJilid, totalDudukan, totalBoxKal, totalFinishing, jumlahIkat, totalPacking,
             activePisauPond, activePlate, jumlahMontase, totalModalVariabel, totalBiayaTetap, totalModal, totalUntung,
-            nilaiPPN, diskonPersen, nilaiDiskon, hargaJualTotal, hargaJualPcs
+            nilaiPPN, diskonPersen, nilaiDiskon, hargaJualTotal, hargaJualPcs, extraRows: []
           };
         };
 
@@ -11319,7 +11895,12 @@
         window.renderPresets = function() {
           const container = document.getElementById('listPreset');
           if (!container) return;
-          if (cachedPresets.length === 0) {
+          const cloudFormulaItem = cachedPresets.find(item => item.nama === HPP_EXCEL_CLOUD_NAME);
+          if (cloudFormulaItem?.data?.sheets && cloudFormulaItem.data.updatedAtIso !== window.dcnHppExcelModelMeta?.updatedAtIso) {
+            window.compileHppExcelFormulaModel?.(cloudFormulaItem.data, true).then(() => window.hitungHPP?.());
+          }
+          const visiblePresets = cachedPresets.filter(item => !String(item.nama || '').startsWith('__DCN_'));
+          if (visiblePresets.length === 0) {
             container.innerHTML = `<p class="text-xs text-neutral-400 italic">Belum ada preset tersimpan.${IS_ADMIN ? ' Klik <strong>"Simpan Preset"</strong> untuk menyimpan spesifikasi produk ini.' : ''}</p>`;
             return;
           }
@@ -11432,6 +12013,7 @@
       if (typeof window.switchHppSubTab === 'function') {
         window.switchHppSubTab(window.hppActiveCategory || 'softbox', { silent: true });
       }
+      if (typeof window.loadSavedHppExcelModel === 'function') window.loadSavedHppExcelModel();
       if (typeof window.renderPresets === 'function') window.renderPresets();
       if (typeof window.hitungHPP === 'function') window.hitungHPP();
     }
