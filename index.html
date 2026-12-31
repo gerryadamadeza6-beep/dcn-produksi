@@ -11446,7 +11446,10 @@
       return [];
     }
 
-    function exportExcelWorkbook(dataset, customFrom = null, customTo = null) {
+    async function exportExcelWorkbook(dataset, customFrom = null, customTo = null) {
+      if (typeof XLSX === 'undefined' && typeof ensureSheetJsLibrary === 'function') {
+        try { await ensureSheetJsLibrary(); } catch (e) {}
+      }
       if (typeof XLSX === 'undefined') {
         alert('Library Excel belum termuat. Cek koneksi internet lalu refresh halaman.');
         return;
@@ -11484,16 +11487,19 @@
       const suffix = dataset === 'all' ? 'Semua_Data' : targets[0][1].replace(/[^a-zA-Z0-9]+/g, '_');
       XLSX.writeFile(wb, `DCN_${suffix}_${stamp}.xlsx`);
     }
-    function exportCashflowCurrentPeriod() {
+    async function exportCashflowCurrentPeriod() {
       const month = String(document.getElementById('cashflowMonth')?.value || '').padStart(2, '0');
       const year = String(document.getElementById('cashflowYear')?.value || '');
       if (!month || !year) {
-        exportExcelWorkbook('cashflow', '', '');
+        await exportExcelWorkbook('cashflow', '', '');
         return;
       }
       const lastDay = new Date(Number(year), Number(month), 0).getDate();
       const from = `${year}-${month}-01`;
       const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+      if (typeof XLSX === 'undefined' && typeof ensureSheetJsLibrary === 'function') {
+        try { await ensureSheetJsLibrary(); } catch (e) {}
+      }
       if (typeof XLSX === 'undefined') {
         alert('Library Excel belum termuat. Cek koneksi internet lalu refresh halaman.');
         return;
@@ -13649,6 +13655,9 @@
     }
 
     async function extractPdfText(file) {
+      if (!window.pdfjsLib && typeof ensurePdfOcrLibraries === 'function') {
+        await ensurePdfOcrLibraries();
+      }
       if (!window.pdfjsLib) throw new Error('Pembaca PDF belum siap. Coba muat ulang halaman.');
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
