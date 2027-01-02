@@ -177,8 +177,10 @@
       overflow-wrap: anywhere;
     }
     #appShell.hpp-mode #orderListContainer #ringkasanCardsGrid [id^="out"]:not(#outMarginLabel) {
-      font-size: clamp(1.375rem, 1.8vw, 1.5rem);
-      line-height: 1.2;
+      font-size: clamp(1rem, 1.35vw, 1.25rem);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow-wrap: normal;
     }
     #appShell.hpp-mode #orderListContainer #ringkasanCardsGrid #outMarginLabel {
       font-size: inherit;
@@ -283,20 +285,20 @@
       background: #b51219;
       border-color: #b51219;
     }
-    /* Aksi reset / hapus: ghost button halus */
+    /* Aksi reset / hapus: outline button jelas */
     #appShell.hpp-mode #orderListContainer > div:first-child > div:first-child button[onclick="resetKeNol()"] {
-      background: transparent;
+      background: #fef2f2;
       color: #dc2626;
-      border: 1px solid transparent;
+      border: 1px solid #fecaca;
     }
     #appShell.hpp-mode #orderListContainer > div:first-child > div:first-child button[onclick="resetKeNol()"]:hover {
-      background: #fef2f2;
-      border-color: #fecaca;
+      background: #fee2e2;
+      border-color: #fca5a5;
     }
     #appShell.hpp-mode #orderListContainer > div:first-child > div:first-child button[onclick="resetDefault()"] {
-      background: transparent;
-      color: #64748b;
-      border: 1px solid transparent;
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #cbd5e1;
     }
     #appShell.hpp-mode #orderListContainer > div:first-child > div:first-child button[onclick="resetDefault()"]:hover {
       background: #f1f5f9;
@@ -1126,9 +1128,6 @@
       #orderListContainer textarea {
         font-size: 13px !important;
       }
-      #appShell #picTaskFilter {
-        font-size: 11px !important;
-      }
       #appShell #searchInput {
         font-size: 13px !important;
       }
@@ -1425,7 +1424,8 @@
       }
       #orderListContainer.template-workspace,
       #orderListContainer.finance-workspace,
-      #orderListContainer.pic-management-workspace {
+      #orderListContainer.pic-management-workspace,
+      #orderListContainer.desain-workspace {
         display: block !important;
         padding: 1.25rem 1.5rem 3rem !important;
       }
@@ -1709,14 +1709,14 @@
       --tw-ring-color: rgba(215,25,32,.12) !important;
     }
     #filterBar {
+      position: sticky;
       z-index: 20;
-      top: var(--app-header-height, 0px);
-      background: rgba(255,255,255,.96) !important;
+      top: 0;
+      background: #ffffff !important;
       border-color: var(--dcn-border) !important;
-      box-shadow: 0 2px 5px rgba(15,23,42,.025);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 2px 8px rgba(15,23,42,.06);
     }
-    #picTaskFilter, #stageChips button {
+    #productCategoryFilter, #stageChips button {
       border-color: #e5e8ed !important;
       border-radius: 9px !important;
       color: #5c6678 !important;
@@ -1863,7 +1863,8 @@
       #orderListContainer { padding: .85rem 2rem 3rem !important; }
       #orderListContainer.template-workspace,
       #orderListContainer.finance-workspace,
-      #orderListContainer.pic-management-workspace { padding: 1.25rem 2rem 3rem !important; }
+      #orderListContainer.pic-management-workspace,
+      #orderListContainer.desain-workspace { padding: 1.25rem 2rem 3rem !important; }
       #appShell > nav {
         width: 252px !important;
         padding: 1.25rem .85rem 2rem !important;
@@ -2408,7 +2409,7 @@
   <div id="appShell" class="hidden min-h-screen max-w-md mx-auto bg-slate-50 shadow-xl flex flex-col relative pb-24 border-x border-slate-200/80">
 
     <!-- ================= HEADER APLIKASI ================= -->
-    <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 pt-4 pb-3.5 rounded-b-2xl shadow-md">
+    <header class="relative z-30 bg-slate-900 text-white px-4 pt-4 pb-3.5 rounded-b-2xl shadow-md">
       <div class="flex flex-nowrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <img src="./logo.png" alt="Logo Duta Cetak Nusantara" class="w-11 h-11 rounded-xl bg-white p-1 object-contain" />
@@ -2470,12 +2471,8 @@
     </header>
 
     <!-- ================= FILTER TAHAP PRODUKSI (Hanya di Tab Antrean) ================= -->
-    <section id="filterBar" class="sticky top-0 z-20 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200 px-3.5 py-2.5">
+    <section id="filterBar" class="sticky top-0 z-20 bg-white border-b border-slate-200 px-3.5 py-2.5">
       <div class="flex items-center gap-2.5">
-        <select id="picTaskFilter" onchange="renderOrderList()" class="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600">
-          <option value="">Semua Tugas</option>
-          <option value="mine">Tugas Saya</option>
-        </select>
         <select id="productCategoryFilter" onchange="selectCategoryFilter(this.value)" aria-label="Filter kategori produk" class="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600">
           <option value="ALL">Semua Kategori</option>
           <option value="softbox">Softbox</option>
@@ -2563,6 +2560,9 @@
         </button>
         <button id="navDokumen" onclick="switchTab('keuangan')" class="flex items-center gap-2.5 py-2 px-3 rounded-xl text-xs font-bold text-slate-600 transition">
           <span class="bottom-nav-icon"><img src="./documents.png" alt="" aria-hidden="true"></span><span>Arsip Dokumen</span>
+        </button>
+        <button id="navDesain" onclick="switchTab('desain')" class="flex items-center gap-2.5 py-2 px-3 rounded-xl text-xs font-bold text-slate-600 transition">
+          <span class="bottom-nav-icon"><img src="./template.png" alt="" aria-hidden="true"></span><span>Desain</span>
         </button>
 
         <div class="nav-group-label">Tools</div>
@@ -2657,7 +2657,7 @@
     <div id="templatePreviewModal" class="hidden fixed inset-0 z-[85] bg-slate-800/70 flex flex-col items-center overflow-auto">
       <div class="sticky top-0 z-10 w-full bg-white border-b border-slate-200 px-3 py-2 flex justify-center gap-2 no-print">
         <button type="button" onclick="closeTemplatePreview()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>
-        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Cetak / Simpan PDF</button>
+        <button type="button" onclick="printTemplateSheetWithImages()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Cetak / Simpan PDF</button>
       </div>
       <div id="templatePrintSheet" class="box-border bg-white w-[210mm] min-h-[297mm] my-4 p-0 text-slate-900 shadow-xl"></div>
     </div>
@@ -2671,13 +2671,27 @@
         </div>
         <form id="designUploadForm" onsubmit="saveDesignUpload(event)" class="p-5 overflow-y-auto space-y-3">
           <input id="designUploadType" type="hidden" value="2D" />
-          <div>
-            <label class="block text-xs font-bold mb-1">Nomor Surat Perintah Kerja (SPK) (opsional)</label>
-            <input id="designSpk" type="text" placeholder="SPK/DCN/2026/..." class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="designItemName" class="block text-xs font-bold mb-1">Nama Barang</label>
+              <input id="designItemName" type="text" list="designItemNameList" placeholder="Contoh: Box Mika 20x20" class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
+              <datalist id="designItemNameList"></datalist>
+            </div>
+            <div>
+              <label for="designSpk" class="block text-xs font-bold mb-1">Nomor SPK (opsional)</label>
+              <input id="designSpk" type="text" placeholder="SPK/DCN/2026/..." class="w-full p-3 rounded-xl border border-slate-300 text-sm" />
+            </div>
           </div>
           <div>
-            <label for="designFileInput" class="block text-xs font-bold mb-1">Pilih berkas desain (Gambar maks. 15 MB, dikompres &lt;100 KB; PDF/Vektor format asli)</label>
-            <input id="designFileInput" type="file" multiple accept=".pdf,.ai,.cdr,.eps,.svg,.png,.jpg,.jpeg,.webp,.dwg,.dxf,.step,.stp,.iges,.igs,.obj,.fbx,.glb,.gltf" onchange="if (typeof previewDesignFiles === 'function') previewDesignFiles(this)" class="w-full text-sm" required />
+            <label for="designLibrarySelect" class="block text-xs font-bold mb-1">Pilih dari Menu Desain (opsional)</label>
+            <select id="designLibrarySelect" onchange="handleDesignLibrarySelectChange(this)" class="w-full p-3 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="">-- Unggah berkas baru atau pilih dari menu Desain --</option>
+            </select>
+            <div id="designLibraryPreview" class="hidden mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-700"></div>
+          </div>
+          <div>
+            <label for="designFileInput" class="block text-xs font-bold mb-1">Atau unggah berkas baru (Gambar maks. 15 MB, dikompres &lt;100 KB; PDF/Vektor format asli)</label>
+            <input id="designFileInput" type="file" multiple accept=".pdf,.ai,.cdr,.eps,.svg,.png,.jpg,.jpeg,.webp,.dwg,.dxf,.step,.stp,.iges,.igs,.obj,.fbx,.glb,.gltf" onchange="handleDesignFileInputChange(this)" class="w-full text-sm" />
             <div id="designFilePreview" class="mt-2 grid grid-cols-3 gap-2"></div>
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2731,11 +2745,11 @@
       <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
         <!-- Header Modal Detail -->
         <div class="px-5 pt-4 pb-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
+          <div class="flex min-w-0 flex-col items-start">
             <span id="detailSpkId" class="text-xs font-extrabold text-slate-500 tracking-wide">SPK/DCN/2026/000</span>
-            <button type="button" onclick="openClientProfile(document.getElementById('detailClientName').textContent)" class="text-left group">
-              <h3 id="detailClientName" class="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-red-700 group-hover:underline">Nama Pelanggan</h3>
-              <span class="text-[11px] font-semibold text-slate-500 group-hover:text-red-700">Lihat riwayat pelanggan →</span>
+            <button type="button" onclick="openClientProfile(document.getElementById('detailClientName').textContent)" class="mt-0.5 flex flex-col items-start text-left group">
+              <h3 id="detailClientName" class="text-lg font-extrabold text-slate-900 leading-tight group-hover:text-red-700 group-hover:underline">Nama Pelanggan</h3>
+              <span class="mt-0.5 text-[11px] font-semibold text-slate-500 group-hover:text-red-700">Lihat riwayat pelanggan →</span>
             </button>
           </div>
           <button
@@ -4724,6 +4738,11 @@
       }
       const container = document.getElementById('orderListContainer');
       document.getElementById('sectionHeading').textContent = 'Template Dokumen';
+      const templateCounter = document.getElementById('orderCounter');
+      if (templateCounter) {
+        const totalTemplates = TEMPLATE_PHASES.reduce((sum, phase) => sum + (phase.keys?.length || 0), 0);
+        templateCounter.textContent = `${totalTemplates} template`;
+      }
       container.className = 'px-4 py-4 flex-1 template-workspace';
       container.innerHTML = `
         <section class="space-y-6">
@@ -5319,19 +5338,46 @@
       return '';
     }
 
+    function isDesignFolderRecord(record) {
+      return record?.RecordKind === 'folder';
+    }
+
+    function getDesignItemDisplayName(record) {
+      const explicit = String(record?.ItemName || record?.Nama_Barang || '').trim();
+      if (explicit) return explicit;
+      if (record?.SPK) {
+        const order = orders.find(o => String(o.ID_SPK || '').toLowerCase() === String(record.SPK || '').toLowerCase());
+        if (order?.Jenis_Box) return String(order.Jenis_Box).trim();
+      }
+      return 'Tanpa Nama Barang';
+    }
+
     function canAccessDesignRecord(record) {
-      if (getCurrentAppRole() === 'admin') return true;
+      if (!record || isDesignFolderRecord(record)) return false;
+      const role = getCurrentAppRole();
+      if (['admin', 'owner', 'pic_design', 'pic_documents', 'pic_mixed'].includes(role)) return true;
+      if (hasPicPermission('design') || hasPicPermission('document')) return true;
       const currentPic = localStorage.getItem('dcn_produksi_current_pic_v1');
       return !!currentPic && record.Owner_PIC === currentPic;
     }
 
     function getSharedTemplateFiles(key, data, number = '') {
       const spk = getTemplateSpkReference(key, data, number);
-      if (!spk) return [];
-      return designRecords.filter(record =>
-        canAccessDesignRecord(record) &&
-        String(record.SPK || '').toLowerCase() === spk.toLowerCase()
-      );
+      const spkLower = String(spk || '').toLowerCase();
+      const productHint = String(
+        data?.['Nama Produk'] || data?.['Jenis Box'] || data?.['Produk'] || data?.['Nama Barang'] || ''
+      ).trim().toLowerCase();
+      return designRecords
+        .filter(record => canAccessDesignRecord(record))
+        .slice()
+        .sort((a, b) => {
+          const aSpk = spkLower && String(a.SPK || '').toLowerCase() === spkLower ? 2 : 0;
+          const bSpk = spkLower && String(b.SPK || '').toLowerCase() === spkLower ? 2 : 0;
+          const aName = productHint && getDesignItemDisplayName(a).toLowerCase().includes(productHint) ? 1 : 0;
+          const bName = productHint && getDesignItemDisplayName(b).toLowerCase().includes(productHint) ? 1 : 0;
+          if ((bSpk + bName) !== (aSpk + aName)) return (bSpk + bName) - (aSpk + aName);
+          return String(b.CreatedAt || '').localeCompare(String(a.CreatedAt || ''));
+        });
     }
 
     function getTemplateAttachmentCategory(inputId) {
@@ -5348,17 +5394,21 @@
     function templateAttachmentFieldMarkup(label, inputId, accept, files, current = null) {
       const matchingFiles = getMatchingTemplateAttachmentFiles(inputId, files);
       const selectedId = matchingFiles.some(file => file.ID === current?.ID) ? current.ID : '';
-      const options = matchingFiles.map(file => `
+      const options = matchingFiles.map(file => {
+        const itemLabel = getDesignItemDisplayName(file);
+        const spkTag = file.SPK ? ` [${file.SPK}]` : '';
+        return `
         <option value="${escapeHtml(file.ID)}" ${selectedId === file.ID ? 'selected' : ''}>
-          ${escapeHtml(file.Name || 'Lampiran')} · ${escapeHtml(file.Type || 'File')}
+          ${escapeHtml(itemLabel)} · ${escapeHtml(file.Name || 'Lampiran')}${escapeHtml(spkTag)}
         </option>
-      `).join('');
+      `;
+      }).join('');
       return `
         <div class="space-y-1.5">
           <label class="block text-xs font-bold">${label}
             <select id="${inputId}Shared" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-xs"
               onchange="handleTemplateSharedAttachmentChange(this, '${inputId}')">
-              <option value="">Pilih berkas tersimpan (opsional)</option>${options}
+              <option value="">Pilih dari menu Desain (opsional)</option>${options}
             </select>
             <input id="${inputId}" type="file" accept="${accept}" class="mt-1 w-full text-xs"
               onchange="handleTemplateAttachmentSelection(this, '${inputId}Shared')" />
@@ -7059,7 +7109,8 @@
     function printField(label, value, numeric = false) {
       const cleaned = String(value ?? '').trim();
       if (!cleaned || cleaned === '-' || cleaned === '—') return '';
-      return `<div class="print-field${numeric ? ' numeric' : ''}"><span class="print-label">${escapeHtml(templateDisplayLabel(label))}</span><span class="print-value">${escapeHtml(printCurrencyValue(label, value))}</span></div>`;
+      const fullWidthStyle = label === 'Spesifikasi Ukuran/Bleed' ? ' style="grid-column:1 / -1;"' : '';
+      return `<div class="print-field${numeric ? ' numeric' : ''}"${fullWidthStyle}><span class="print-label">${escapeHtml(templateDisplayLabel(label))}</span><span class="print-value">${escapeHtml(printCurrencyValue(label, value))}</span></div>`;
     }
 
     function printSignatures(labels, columns = labels.length) {
@@ -7071,10 +7122,12 @@
     function printAttachmentContent(attachment, label, maxHeight = '42mm') {
       if (!attachment) return escapeHtml('-');
       const fileType = String(attachment.Type || attachment.FileType || '').toLowerCase();
+      const rawName = String(attachment.Name || '');
       const signedUrl = getCachedStorageUrl(attachment.StoragePath);
-      const imageUrl = /^image\//.test(fileType) ? signedUrl : '';
+      const isImage = /^image\//.test(fileType) || isPreviewableImageName(rawName) || /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(String(attachment.StoragePath || ''));
+      const imageUrl = isImage ? signedUrl : '';
       const name = templatePrintValue(attachment.Name);
-      if (imageUrl) return `<img src="${escapeHtml(safeUrl(imageUrl))}" alt="${escapeHtml(label)}" style="max-width:100%;max-height:${maxHeight};object-fit:contain">`;
+      if (imageUrl) return `<img src="${escapeHtml(safeUrl(imageUrl))}" alt="${escapeHtml(label)}" crossorigin="anonymous" style="max-width:100%;max-height:${maxHeight};object-fit:contain;display:block;margin:0 auto">`;
       return signedUrl
         ? `<a href="${escapeHtml(safeUrl(signedUrl))}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)} — buka berkas</a>`
         : escapeHtml(name);
@@ -7084,9 +7137,14 @@
       const printableRows = (rows || []).filter(row =>
         Object.values(row).some(value => String(value || '').trim())
       );
+      const orderedColumns = templateTableColumns(type) || [];
+      const rowKeys = printableRows.length ? Object.keys(printableRows[0]) : [];
       const candidateColumns = printableRows.length
-        ? Object.keys(printableRows[0])
-        : templateTableColumns(type);
+        ? [
+            ...orderedColumns.filter(column => rowKeys.includes(column)),
+            ...rowKeys.filter(column => !orderedColumns.includes(column))
+          ]
+        : orderedColumns;
       const columns = candidateColumns.filter(column =>
         printableRows.length
           ? printableRows.some(row => String(row[column] || '').trim())
@@ -7142,6 +7200,92 @@
       return '';
     }
 
+    function getSpkAttachmentImageUrl(attachment) {
+      if (!attachment) return '';
+      const signedUrl = getCachedStorageUrl(attachment.StoragePath);
+      if (!signedUrl) return '';
+      const fileType = String(attachment.Type || attachment.FileType || attachment.MimeType || '').toLowerCase();
+      const fileName = String(attachment.Name || attachment.StoragePath || '').toLowerCase();
+      const isImage = /^image\//.test(fileType)
+        || ['dieline', '2d', '3d', 'design2d', 'design3d'].includes(fileType)
+        || /\.(png|jpe?g|webp|gif|svg|bmp)(\?|$)/i.test(fileName);
+      return isImage ? signedUrl : '';
+    }
+
+    function calculateSpkImposition(data) {
+      const paper = parseSpkDimensionParts(data['Ukuran Kertas Cetak'] || '');
+      const item = parseSpkDimensionParts(data['Ukuran Cetak / Dieline'] || '');
+      const rawPaperW = Number(paper.values[0]);
+      const rawPaperH = Number(paper.values[1]);
+      const paperW = Math.max(rawPaperW, rawPaperH);
+      const paperH = Math.min(rawPaperW, rawPaperH);
+      const itemW = Number(item.values[0]);
+      const itemH = Number(item.values[1]);
+      if (!(paperW > 0 && paperH > 0 && itemW > 0 && itemH > 0)) return null;
+
+      const normalCols = Math.floor(paperW / itemW);
+      const normalRows = Math.floor(paperH / itemH);
+      const normalTotal = normalCols * normalRows;
+
+      const rotCols = Math.floor(paperW / itemH);
+      const rotRows = Math.floor(paperH / itemW);
+      const rotTotal = rotCols * rotRows;
+
+      const best = rotTotal > normalTotal
+        ? { cols: rotCols, rows: rotRows, total: rotTotal, tileW: itemH, tileH: itemW, rotated: true }
+        : { cols: normalCols, rows: normalRows, total: normalTotal, tileW: itemW, tileH: itemH, rotated: false };
+
+      if (best.total < 1) return null;
+      return { paperW, paperH, itemW, itemH, ...best };
+    }
+
+    function buildSpkImpositionArtwork(attachment, label, data) {
+      const layout = calculateSpkImposition(data);
+      if (!layout) {
+        return `<div class="print-artwork" style="height:90mm">${printAttachmentContent(attachment, label, '85mm')}</div>`;
+      }
+      const imageUrl = getSpkAttachmentImageUrl(attachment);
+      const boxMaxW = 180; // mm
+      const boxMaxH = 100; // mm
+      const scale = Math.min(boxMaxW / layout.paperW, boxMaxH / layout.paperH);
+      const sheetWmm = (layout.paperW * scale).toFixed(2);
+      const sheetHmm = (layout.paperH * scale).toFixed(2);
+      const tileWpct = (layout.tileW / layout.paperW) * 100;
+      const tileHpct = (layout.tileH / layout.paperH) * 100;
+      const offsetLeftPct = (((layout.paperW - layout.cols * layout.tileW) / 2) / layout.paperW) * 100;
+      const offsetTopPct = (((layout.paperH - layout.rows * layout.tileH) / 2) / layout.paperH) * 100;
+      const tileWmm = layout.tileW * scale;
+      const tileHmm = layout.tileH * scale;
+      const imgStyle = layout.rotated
+        ? `position:absolute;left:50%;top:50%;width:${tileHmm.toFixed(2)}mm;height:${tileWmm.toFixed(2)}mm;max-width:none;max-height:none;object-fit:contain;transform:translate(-50%,-50%) rotate(90deg);display:block;`
+        : `position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;display:block;`;
+
+      const nomorPisau = String(data['Nomor Pisau'] || '').trim();
+      const fileName = nomorPisau || '-';
+      const ukuranJadi = String(data['Ukuran Jadi'] || '').trim();
+      const summary = `Kertas ${layout.paperW}×${layout.paperH} cm · Dieline ${layout.itemW}×${layout.itemH} cm · Muat ${layout.total} pcs (${layout.cols}×${layout.rows})`;
+      const fallbackContent = fileName ? escapeHtml(fileName) : '-';
+      const cells = [];
+      for (let r = 0; r < layout.rows; r++) {
+        for (let c = 0; c < layout.cols; c++) {
+          const leftPct = (offsetLeftPct + c * tileWpct).toFixed(4);
+          const topPct = (offsetTopPct + r * tileHpct).toFixed(4);
+          const inner = imageUrl
+            ? `<img src="${escapeHtml(safeUrl(imageUrl))}" alt="${escapeHtml(label)}" style="${imgStyle}">`
+            : `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:6pt;color:#64748b;">${fallbackContent}</span>`;
+          cells.push(`<div style="position:absolute;left:${leftPct}%;top:${topPct}%;width:${tileWpct.toFixed(4)}%;height:${tileHpct.toFixed(4)}%;box-sizing:border-box;overflow:hidden;">${inner}</div>`);
+        }
+      }
+      return `<div style="padding:1mm 0 1mm;display:flex;flex-direction:column;align-items:center;background:#fff;">
+        <div style="width:${sheetWmm}mm;text-align:right;margin-bottom:0.8mm;font-size:6pt;color:#334155;font-weight:600;">${escapeHtml(`${layout.paperW}×${layout.paperH} cm`)}</div>
+        <div style="position:relative;width:${sheetWmm}mm;height:${sheetHmm}mm;border:1pt solid #0f172a;background:#fff;overflow:hidden;box-sizing:border-box;">${cells.join('')}</div>
+        <div style="width:${sheetWmm}mm;display:flex;justify-content:space-between;align-items:center;gap:2mm;margin-top:1mm;font-size:6pt;color:#334155;">
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%;">${escapeHtml(fileName || '-')}</span>
+          <span style="white-space:nowrap;">${escapeHtml(ukuranJadi)}</span>
+        </div>
+      </div>`;
+      }
+
     function buildSpkTemplatePreview(doc, printedAt) {
       const data = doc.Data || {};
       const customer = data['Nama Pelanggan'] || data.Klien || data['Nama Klien'] || '';
@@ -7189,9 +7333,9 @@
         </section>`,
         `<section class="print-page">${printPageHeader(doc, 'Lampiran Dieline dan Desain 2D', data)}
           <div class="print-section-title">Dieline 2D</div>
-          <div class="print-artwork" style="height:90mm">${printAttachmentContent(dieline, 'Dieline 2D', '85mm')}</div>
+          ${buildSpkImpositionArtwork(dieline, 'Dieline 2D', data)}
           <div class="print-section-title">Desain 2D</div>
-          <div class="print-artwork" style="height:90mm">${printAttachmentContent(design, 'Desain 2D', '85mm')}</div>
+          ${buildSpkImpositionArtwork(design, 'Desain 2D', data)}
           ${printPageFooter(2, 2, printedAt)}
         </section>`
       ];
@@ -7500,6 +7644,20 @@
       document.getElementById('templatePreviewModal').classList.add('hidden');
     }
 
+    async function printTemplateSheetWithImages() {
+      const sheet = document.getElementById('templatePrintSheet');
+      const imgs = sheet ? Array.from(sheet.querySelectorAll('img')) : [];
+      await Promise.all(imgs.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(resolve => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+          setTimeout(resolve, 4000);
+        });
+      }));
+      window.print();
+    }
+
     function savePics() {
       picAccounts = picAccounts.filter(account => pics.includes(account.Name));
       renderPicOptions();
@@ -7566,6 +7724,7 @@
                   <option value="all">Semua Role</option>
                   <option value="admin">Admin</option>
                   <option value="owner">Owner</option>
+                  <option value="desain_grafis">Desain Grafis</option>
                   <option value="pic">PIC</option>
                 </select>
               </div>
@@ -7587,9 +7746,13 @@
       const roleFilter = document.getElementById('accountRoleFilter')?.value || 'all';
       const permissions = allowedTypes => {
         const labels = {
-          image: 'Foto & produksi',
+          stage: 'Update Tahap',
+          image: 'Foto & Produksi',
+          issue: 'Kendala',
           document: 'Dokumen',
           design: 'Desain',
+          design2d: 'Desain 2D',
+          design3d: 'Desain 3D',
           sph: 'SPH',
           invoice: 'Invoice',
           po: 'PO',
@@ -7600,10 +7763,19 @@
         const selected = normalizePicPermissions(allowedTypes).map(type => labels[type] || type);
         return selected.length ? selected.join(', ') : 'Lihat saja';
       };
+      const isDesainGrafisAccount = account => {
+        if (!account || ['admin', 'owner'].includes(account.Role)) return false;
+        const r = normalizePicRole(account.Access || account.Role);
+        if (r === 'viewer' || r === 'guest') return false;
+        const perms = normalizePicPermissions(account.AllowedTypes || []);
+        return perms.includes('design') && !perms.includes('image') && !perms.includes('document') && !perms.includes('stage');
+      };
       const visibleAccounts = centralAccounts.filter(account => {
         const role = account.Role || account.Access || '';
+        const isDesign = isDesainGrafisAccount(account);
         const matchesRole = roleFilter === 'all'
-          || (roleFilter === 'pic' && !['admin', 'owner'].includes(role))
+          || (roleFilter === 'desain_grafis' && isDesign)
+          || (roleFilter === 'pic' && !['admin', 'owner'].includes(role) && !isDesign)
           || role === roleFilter;
         const haystack = `${account.Name || ''} ${account.Username || ''}`.toLowerCase();
         return matchesRole && (!search || haystack.includes(search));
@@ -7622,7 +7794,9 @@
             ? 'Admin · akses penuh'
             : account.Role === 'owner'
               ? 'Owner · lihat saja'
-              : `${roleValue === 'guest' ? 'Tamu' : 'PIC'} · ${permissions(account.AllowedTypes)}`;
+              : isDesainGrafisAccount(account)
+                ? 'Desain Grafis · Dieline, 2D, 3D'
+                : `${roleValue === 'guest' ? 'Tamu' : 'PIC'} · ${permissions(account.AllowedTypes)}`;
           const isActive = account.IsActive !== false;
           const isSelf = normalizeLoginUsername(account.Username) === normalizeLoginUsername(activeLoginAccount?.Username);
           const activeAdminCount = centralAccounts.filter(item => item.Role === 'admin' && item.IsActive !== false).length;
@@ -7689,15 +7863,18 @@
       if (!root) return;
       const isEdit = mode === 'edit';
       const role = account?.Role || 'pic';
-      const picRole = normalizePicRole(account?.Access || account?.Role || 'editor');
+      const perms = normalizePicPermissions(account?.AllowedTypes || []);
+      const isDesainGrafis = isEdit && role !== 'admin' && role !== 'owner'
+        && perms.includes('design') && !perms.includes('image') && !perms.includes('document') && !perms.includes('stage');
+      const picRole = isDesainGrafis ? 'desain_grafis' : normalizePicRole(account?.Access || account?.Role || 'editor');
       const roleOptions = role === 'admin'
         ? '<option value="admin">Admin</option>'
         : role === 'owner'
           ? '<option value="owner">Owner</option>'
-          : '<option value="editor">PIC - Editor</option><option value="viewer">PIC - Lihat saja</option><option value="guest">Tamu - Lihat saja</option>';
+          : '<option value="editor">PIC - Editor</option><option value="desain_grafis">Desain Grafis - Upload Dieline, 2D, 3D</option><option value="viewer">PIC - Lihat saja</option><option value="guest">Tamu - Lihat saja</option>';
       const permissionBox = role === 'admin' || role === 'owner'
         ? ''
-        : `<div id="accountPermissionBox" class="${picRole === 'editor' ? '' : 'hidden'}"><p class="mb-2 text-xs font-bold text-slate-700">Hak akses fitur</p><div id="accountPermissions" class="grid grid-cols-1 gap-2 sm:grid-cols-2">${PIC_PERMISSIONS.map(([permission, label]) => `<label class="flex items-start gap-2 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700"><input type="checkbox" class="newPicPermission mt-0.5" value="${permission}" ${normalizePicPermissions(account?.AllowedTypes).includes(permission) ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div>`;
+        : `<div id="accountPermissionBox" class="${picRole === 'editor' ? '' : 'hidden'}"><p class="mb-2 text-xs font-bold text-slate-700">Hak akses fitur</p><div id="accountPermissions" class="grid grid-cols-1 gap-2 sm:grid-cols-2">${PIC_PERMISSIONS.map(([permission, label]) => `<label class="flex items-start gap-2 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700"><input type="checkbox" class="newPicPermission mt-0.5" value="${permission}" ${perms.includes(permission) ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div>`;
       const picIndex = isEdit ? picAccounts.findIndex(item => item.Username === account?.Username) : -1;
       const nameId = !isEdit
         ? 'picNameInput'
@@ -7775,11 +7952,17 @@
     function toggleAccountPermissionInputs() {
       const role = document.getElementById('picRoleNew')?.value || document.querySelector('[id^="picRole-"]')?.value;
       const readOnly = role === 'viewer' || role === 'guest';
+      const hideBox = readOnly || role === 'desain_grafis';
       document.querySelectorAll('#accountPermissions .newPicPermission').forEach(input => {
-        input.disabled = readOnly;
-        input.checked = readOnly ? false : input.checked;
+        if (role === 'desain_grafis') {
+          input.disabled = true;
+          input.checked = input.value === 'design';
+        } else {
+          input.disabled = readOnly;
+          input.checked = readOnly ? false : input.checked;
+        }
       });
-      document.getElementById('accountPermissionBox')?.classList.toggle('hidden', readOnly);
+      document.getElementById('accountPermissionBox')?.classList.toggle('hidden', hideBox);
     }
 
     async function submitAccountEdit(event) {
@@ -7913,22 +8096,26 @@
         showToast('Username sudah digunakan akun lain.', 'error');
         return;
       }
-      const role = normalizePicRole(document.getElementById(`picRole-${index}`).value);
+      const rawRoleValue = String(document.getElementById(`picRole-${index}`).value || '').toLowerCase();
+      const isDesainGrafisSelected = rawRoleValue === 'desain_grafis';
+      const role = isDesainGrafisSelected ? 'editor' : normalizePicRole(rawRoleValue);
       const currentAccount = picAccounts.find(account => account.Name === oldName);
       const oldRole = normalizePicRole(currentAccount?.Role);
       const modalPermissions = Array.from(document.querySelectorAll('#accountPermissions .newPicPermission:checked')).map(input => input.value);
       const hasModalPermissions = !!document.getElementById('accountPermissions');
-      if (role === 'editor' && hasModalPermissions && !modalPermissions.length) {
+      if (!isDesainGrafisSelected && role === 'editor' && hasModalPermissions && !modalPermissions.length) {
         showToast('Pilih minimal satu izin untuk akun Editor.', 'error');
         return;
       }
-      const allowedTypes = role === 'viewer' || role === 'guest'
-        ? []
-        : modalPermissions.length
-          ? modalPermissions
-          : oldRole === 'viewer'
-            ? ['image', 'document', 'design']
-            : normalizePicPermissions(currentAccount?.AllowedTypes);
+      const allowedTypes = isDesainGrafisSelected
+        ? ['design']
+        : role === 'viewer' || role === 'guest'
+          ? []
+          : modalPermissions.length
+            ? modalPermissions
+            : oldRole === 'viewer'
+              ? ['image', 'document', 'design']
+              : normalizePicPermissions(currentAccount?.AllowedTypes);
       const nextPics = [...pics];
       nextPics[index] = name;
       const nextPicAccounts = [...picAccounts];
@@ -7969,7 +8156,9 @@
       const name = document.getElementById('picNameInput').value.trim();
       const username = document.getElementById('picUsernameInputNew').value.trim();
       const password = document.getElementById('picPasswordInputNew').value;
-      const role = normalizePicRole(document.getElementById('picRoleNew').value);
+      const rawRoleValueNew = String(document.getElementById('picRoleNew').value || '').toLowerCase();
+      const isDesainGrafisNew = rawRoleValueNew === 'desain_grafis';
+      const role = isDesainGrafisNew ? 'editor' : normalizePicRole(rawRoleValueNew);
       if (!name || !username || !password) {
         showToast('Nama, username, dan password wajib diisi.', 'error');
         return;
@@ -7986,10 +8175,12 @@
         showToast('Username sudah digunakan akun lain.', 'error');
         return;
       }
-      const allowedTypes = role === 'editor'
-        ? Array.from(document.querySelectorAll('.newPicPermission:checked')).map(input => input.value)
-        : [];
-      if (role === 'editor' && !allowedTypes.length) {
+      const allowedTypes = isDesainGrafisNew
+        ? ['design']
+        : role === 'editor'
+          ? Array.from(document.querySelectorAll('.newPicPermission:checked')).map(input => input.value)
+          : [];
+      if (!isDesainGrafisNew && role === 'editor' && !allowedTypes.length) {
         showToast('Pilih minimal satu izin untuk akun Editor.', 'error');
         return;
       }
@@ -8416,10 +8607,13 @@
       const role = getCurrentAppRole();
       if (role === 'admin') return true;
       if (role === 'owner') return permissionKey === 'document';
-      if (!['pic_production', 'pic_mixed', 'pic_documents', 'pic_view'].includes(role)) return false;
+      if (!['pic_production', 'pic_mixed', 'pic_documents', 'pic_design', 'pic_view'].includes(role)) return false;
       const permissions = normalizePicPermissions(getCurrentPicAccount()?.AllowedTypes || []);
       if (permissionKey === 'image') return PHOTO_WRITES_ENABLED && permissions.includes('image');
       if (permissionKey === 'production') return permissions.includes('stage');
+      if (permissionKey === 'design2d' || permissionKey === 'design3d') {
+        return permissions.includes('design') || permissions.includes(permissionKey);
+      }
       return permissions.includes(permissionKey);
     }
 
@@ -8441,17 +8635,19 @@
       if (permissions.includes('image') && permissions.includes('document')) return 'pic_mixed';
       if (permissions.includes('image')) return 'pic_production';
       if (permissions.includes('document')) return 'pic_documents';
+      if (permissions.includes('design')) return 'pic_design';
       return 'guest_view';
     }
 
     function canAccessTab(tab, role = getCurrentAppRole()) {
-      if (role === 'admin') return ['dashboard', 'antrean', 'selesai', 'keuangan', 'cashflow', 'template', 'picSettings', 'activityArchive', 'hpp', 'exportExcel'].includes(tab);
-      if (role === 'owner') return ['dashboard', 'antrean', 'selesai', 'keuangan', 'cashflow', 'template', 'hpp', 'exportExcel'].includes(tab);
-      if (role === 'pic_documents') return tab === 'keuangan' ||
+      if (role === 'admin') return ['dashboard', 'antrean', 'selesai', 'keuangan', 'desain', 'cashflow', 'template', 'picSettings', 'activityArchive', 'hpp', 'exportExcel'].includes(tab);
+      if (role === 'owner') return ['dashboard', 'antrean', 'selesai', 'keuangan', 'desain', 'cashflow', 'template', 'hpp', 'exportExcel'].includes(tab);
+      if (role === 'pic_design') return ['desain', 'antrean', 'selesai'].includes(tab);
+      if (role === 'pic_documents') return tab === 'keuangan' || tab === 'desain' ||
         (tab === 'template' && hasPicPermission('document'));
       if (role === 'guest_view') return ['antrean', 'selesai'].includes(tab);
       if (role === 'pic_production' || role === 'pic_view') return ['antrean', 'selesai'].includes(tab);
-      if (role === 'pic_mixed') return ['antrean', 'selesai', 'keuangan'].includes(tab) ||
+      if (role === 'pic_mixed') return ['antrean', 'selesai', 'keuangan', 'desain'].includes(tab) ||
         (tab === 'template' && hasPicPermission('document'));
       return false;
     }
@@ -8462,6 +8658,7 @@
 
     function getHomeTabForRole(role = getCurrentAppRole()) {
       if (role === 'admin' || role === 'owner') return 'dashboard';
+      if (role === 'pic_design') return 'desain';
       return role === 'pic_documents' ? 'keuangan' : 'antrean';
     }
 
@@ -8479,6 +8676,7 @@
         navAntrean: 'antrean',
         navSelesai: 'selesai',
         navDokumen: 'keuangan',
+        navDesain: 'desain',
         navHpp: 'hpp',
         navActivityArchive: 'activityArchive',
         navExportExcel: 'exportExcel',
@@ -8733,11 +8931,6 @@
         const isDone = order.Status_Akhir === 'Selesai' || order.Tahap_Saat_Ini === 'Selesai';
         return activeTab === 'selesai' ? isDone : !isDone;
       });
-      const taskFilter = document.getElementById('picTaskFilter')?.value;
-      if (taskFilter === 'mine') {
-        const currentPic = localStorage.getItem('dcn_produksi_current_pic_v1');
-        filtered = filtered.filter(order => order.PIC_Terakhir === currentPic);
-      }
 
       if (activeTab === 'antrean' && activeCategoryFilter !== 'ALL') {
         filtered = filtered.filter(order => detectProductCategory(order) === activeCategoryFilter);
@@ -8782,7 +8975,7 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="mx-auto my-auto flex min-h-[50vh] w-full max-w-xl flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <div class="col-span-full mx-auto my-auto flex min-h-[50vh] w-full max-w-xl flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
             
             <h3 class="text-base font-extrabold text-slate-800">
               ${isCompletedTab ? 'Belum ada pesanan selesai' : 'Tidak ada antrean yang cocok'}
@@ -8847,7 +9040,7 @@
                 ${box3dUrl
                   ? `<img src="${escapeHtml(box3dUrl)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')" class="h-full w-full object-cover bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`
                   : box3dStoragePath && PHOTO_STORAGE_READ_ENABLED
-                    ? `<img data-storage-path="${escapeHtml(box3dStoragePath)}" class="h-full w-full object-cover bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`
+                    ? `<img data-storage-path="${escapeHtml(box3dStoragePath)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')" class="h-full w-full object-cover bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`
                   : `<img ${box3dAttachmentId ? `data-attachment-id="${escapeHtml(box3dAttachmentId)}"` : ''} class="hidden h-full w-full object-cover bg-white" alt="Thumbnail ${escapeHtml(order.ID_SPK)}" />`}
                 <div class="${box3dUrl || (box3dStoragePath && PHOTO_STORAGE_READ_ENABLED) ? 'hidden' : ''} flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400">
                   <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">3D</span>
@@ -9557,7 +9750,7 @@
             ${renderCashflowExpenseTable(rows)}
           </section>
         `}
-        ${financeTransactionLoading ? '<p class="text-center text-[11px] text-slate-500">Memuat transaksi dari Supabase...</p>' : ''}
+        ${financeTransactionLoading ? '<p class="text-center text-[11px] text-slate-500">Memuat transaksi...</p>' : ''}
         <div id="cashflowModalRoot"></div>`;
     }
 
@@ -10045,13 +10238,18 @@
     }
 
     function dashboardExactTime(value) {
-      const raw = String(value || '');
-      const dateMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
-      if (!dateMatch) return '';
-      const [, , month, day, hour, minute] = dateMatch;
-      const dateLabel = `${day}/${month}`;
-      if (hour === undefined || minute === undefined) return dateLabel;
-      return `${dateLabel}, ${hour}:${minute}`;
+      const raw = String(value || '').trim();
+      if (!raw) return '';
+      const parsed = new Date(raw);
+      if (!Number.isNaN(parsed.getTime()) && /[T ]\d{2}:\d{2}/.test(raw)) {
+        const day = String(parsed.getDate()).padStart(2, '0');
+        const month = String(parsed.getMonth() + 1).padStart(2, '0');
+        const hour = String(parsed.getHours()).padStart(2, '0');
+        const minute = String(parsed.getMinutes()).padStart(2, '0');
+        return `${day}/${month}, ${hour}:${minute}`;
+      }
+      const dateMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return dateMatch ? `${dateMatch[3]}/${dateMatch[2]}` : '';
     }
 
     function dashboardOrderDate(order) {
@@ -10134,6 +10332,7 @@
         return `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" class="dashboard-chart-grid"/><text x="${left - 8}" y="${y + 3}" text-anchor="end" class="dashboard-chart-label">${value}</text>`;
       }).join('');
       const labels = series.labels.map((label, index) => {
+        if (index > 0 && index < series.labels.length - 1 && label === series.labels[index - 1]) return '';
         const x = left + (plotW * index / Math.max(1, series.labels.length - 1));
         return `<text x="${x}" y="${height - 8}" text-anchor="${index === 0 ? 'start' : index === series.labels.length - 1 ? 'end' : 'middle'}" class="dashboard-chart-label">${escapeHtml(label)}</text>`;
       }).join('');
@@ -10791,7 +10990,7 @@
 
       if (lemCell && !document.getElementById('hbProcessFields')) {
         lemCell.insertAdjacentHTML('afterend', `
-          <div id="hbProcessFields" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
+          <div id="hbProcessFields" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
             <div>
               <label class="block text-xs font-semibold text-amber-950 mb-1">Potong Board &amp; V-Groove / pcs (Rp.)</label>
               <input id="hbVGroovePcs" type="number" step="50" value="500" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
@@ -10805,7 +11004,7 @@
               <input id="hbAksesorisPcs" type="number" step="100" value="0" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
             </div>
           </div>
-          <div id="kalProcessFields" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-sky-50/70 p-3.5 rounded-xl border border-sky-200">
+          <div id="kalProcessFields" class="hidden sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end bg-sky-50/70 p-3.5 rounded-xl border border-sky-200">
             <div>
               <label class="block text-xs font-semibold text-sky-950 mb-1">Jilid Spiral / Klem Seng / set (Rp.)</label>
               <input id="kalJilidPcs" type="number" step="100" value="0" class="w-full border border-sky-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
@@ -11006,7 +11205,7 @@
               ['', `KALKULATOR HPP — KATEGORI: ${titleLabel} (DCN PRODUKSI)`, '', '', '', '', ''],
               ['', 'Edit rumus pada kolom C (Order Utama) & tarik ke kolom D-F (Tier), lalu simpan (.xlsx) dan upload kembali ke web.', '', '', '', '', ''],
               ['Kode_Web', 'Parameter / Komponen Biaya', 'Order Utama', 'Tier 1', 'Tier 2', 'Tier 3', 'Satuan / Keterangan'],
-              ['BOX_P', 'Panjang 2D / Cover (P)', Number(v('boxP', isHb ? 42 : isKal ? 21 : 67.5)), '=C4', '=C4', '=C4', 'cm'],
+              ['BOX_P', 'Panjang 2D / Cover (P)', Number(v('boxP', isHb ? 42 : isKal ? 21 : 33.3)), '=C4', '=C4', '=C4', 'cm'],
               ['BOX_L', 'Lebar 2D / Cover (L)', Number(v('boxL', isHb ? 32 : isKal ? 15 : 37.5)), '=C5', '=C5', '=C5', 'cm'],
               ['QTY', 'Jumlah Order (Qty)', Number(v('qty', isHb || isKal ? 500 : 10000)), '=C29', '=C30', '=C31', 'pcs / set'],
               ['LEMBAR_PER_SET', 'Jumlah Lembar per Set / Cover per Box', Number(v('lembarPerSet', isKal ? 13 : 1)), '=C7', '=C7', '=C7', 'lembar'],
@@ -12114,6 +12313,7 @@
             setVal('plate', 300000); setVal('design', 250000); setVal('marginPersen', 40);
             setVal('tier1', 300); setVal('tier2', 500); setVal('tier3', 1000);
           } else {
+            setVal('boxP', 33.3); setVal('boxL', 37.5);
             setVal('lembarPerSet', 1); setVal('kalJumlahMontase', 1); setVal('tarifDigitalPerLembar', 2500);
             setVal('hbCoverPerBox', 1); setVal('gbPotongPerBox', 1);
             setVal('gbPlanoP', 100); setVal('gbPlanoL', 75); setVal('gbKetebalan', 'No. 30 (2mm)');
@@ -12144,6 +12344,11 @@
             showToast('Data HPP & kategori produk otomatis dimasukkan ke form SPH.', 'success');
           }
         };
+
+        const boxPEl = document.getElementById('boxP');
+        const boxLEl = document.getElementById('boxL');
+        if (boxPEl) boxPEl.value = 33.3;
+        if (boxLEl) boxLEl.value = 37.5;
 
         window.dcnHppSubTabReady = true;
       }
@@ -12191,6 +12396,7 @@
         antrean: 'Antrean Produksi Aktif',
         selesai: 'Riwayat Order Selesai',
         keuangan: 'Dokumen',
+        desain: 'Desain',
         picSettings: 'Manajemen',
         hpp: 'Kalkulator HPP',
         activityArchive: 'Rekap Arsip Aktivitas',
@@ -12215,6 +12421,7 @@
         navAntrean: 'antrean',
         navSelesai: 'selesai',
         navDokumen: 'keuangan',
+        navDesain: 'desain',
         navHpp: 'hpp',
         navPicManagement: 'picSettings',
         navActivityArchive: 'activityArchive',
@@ -12241,6 +12448,7 @@
         exportExcel: 'navExportExcel',
         cashflow: 'navCashflow',
         keuangan: 'navDokumen',
+        desain: 'navDesain',
         hpp: 'navHpp'
       }[tab];
       const activeButton = document.getElementById(activeNav);
@@ -12249,18 +12457,18 @@
       const mobileGroup = {
         dashboard: 'dashboard',
         antrean: 'produksi', selesai: 'produksi',
-        template: 'dokumen', keuangan: 'dokumen'
+        template: 'dokumen', keuangan: 'dokumen', desain: 'dokumen'
       }[tab] || 'lainnya';
       document.querySelectorAll('#mobileBottomNav button').forEach(button => {
         const action = button.getAttribute('onclick') || '';
         button.classList.toggle('bottom-nav-active', action.includes(`'${mobileGroup}'`));
       });
       if (tab === 'antrean') {
-        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace', 'desain-workspace');
         filterBar.classList.remove('hidden');
         statsBar?.classList.remove('hidden');
       } else if (tab === 'dashboard') {
-        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace', 'desain-workspace');
         container.classList.add('dashboard-workspace');
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
@@ -12268,7 +12476,7 @@
         if (refreshData) syncFromSupabase(false, true);
         return;
       } else if (tab === 'selesai') {
-        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace', 'desain-workspace');
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
       } else if (tab === 'template') {
@@ -12292,7 +12500,7 @@
         if (refreshData) syncFromSupabase(false, true);
         return;
       } else if (tab === 'hpp') {
-        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace', 'desain-workspace');
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
         renderHppTab();
@@ -12302,8 +12510,15 @@
         statsBar?.classList.add('hidden');
         renderActivityArchive();
         return;
+      } else if (tab === 'desain') {
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace', 'desain-workspace');
+        filterBar.classList.add('hidden');
+        statsBar?.classList.add('hidden');
+        renderDesainTab();
+        if (refreshData) syncFromSupabase(false, true);
+        return;
       } else if (tab === 'exportExcel') {
-        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace');
+        container.classList.remove('template-workspace', 'finance-workspace', 'pic-management-workspace', 'dashboard-workspace', 'desain-workspace');
         filterBar.classList.add('hidden');
         statsBar?.classList.add('hidden');
         renderExportExcelTab();
@@ -12506,7 +12721,8 @@
         ],
         dokumen: [
           ['Template', 'template', canAccessTab('template'), './template.png'],
-          ['Arsip Dok', 'keuangan', canAccessTab('keuangan'), './documents.png']
+          ['Arsip Dok', 'keuangan', canAccessTab('keuangan'), './documents.png'],
+          ['Desain', 'desain', canAccessTab('desain'), './template.png']
         ],
         lainnya: [
           ['HPP', 'hpp', canAccessTab('hpp'), './calculator.png'],
@@ -13109,7 +13325,7 @@
       document.getElementById('sectionHeading').textContent = 'Rekap Arsip Aktivitas';
       document.getElementById('orderCounter').textContent = 'Memuat...';
       container.className = 'px-4 py-4 flex-1 finance-workspace';
-      container.innerHTML = '<p class="text-sm text-slate-500">Memuat aktivitas dari Supabase...</p>';
+      container.innerHTML = '<p class="text-sm text-slate-500">Memuat aktivitas...</p>';
       try {
         const result = await getSupabaseClient()
           .from('activity_logs')
@@ -15214,7 +15430,10 @@
     }
 
     function openDesignForOrder(type) {
+      const order = orders.find(item => item.ID_SPK === selectedOrderId);
       document.getElementById('designSpk').value = selectedOrderId || '';
+      const itemInput = document.getElementById('designItemName');
+      if (itemInput) itemInput.value = order?.Jenis_Box || '';
       openDesignModal(type);
     }
 
@@ -15258,6 +15477,64 @@
     function previewDesignFiles(input) { renderFilePreviews(input, 'designFilePreview'); }
     function previewIssuePhotos(input) { renderFilePreviews(input, 'issuePhotoPreview'); }
 
+    function populateDesignLibraryPicker(type) {
+      const select = document.getElementById('designLibrarySelect');
+      const preview = document.getElementById('designLibraryPreview');
+      const datalist = document.getElementById('designItemNameList');
+      if (datalist) {
+        const names = Array.from(new Set(designRecords.map(r => String(r.ItemName || '').trim()).filter(Boolean))).sort();
+        datalist.innerHTML = names.map(name => `<option value="${escapeHtml(name)}"></option>`).join('');
+      }
+      if (!select) return;
+      const matches = designRecords
+        .filter(r => canAccessDesignRecord(r) && (r.Categories || [r.Type]).includes(type))
+        .sort((a, b) => String(b.CreatedAt || '').localeCompare(String(a.CreatedAt || '')));
+      select.innerHTML = '<option value="">-- Unggah berkas baru atau pilih dari menu Desain --</option>' +
+        matches.map(r => {
+          const itemLabel = getDesignItemDisplayName(r);
+          const spkTag = r.SPK ? ` [${r.SPK}]` : '';
+          return `<option value="${escapeHtml(r.ID)}">${escapeHtml(itemLabel)} · ${escapeHtml(r.Name || 'File')}${escapeHtml(spkTag)}</option>`;
+        }).join('');
+      if (preview) {
+        preview.classList.add('hidden');
+        preview.innerHTML = '';
+      }
+    }
+
+    function handleDesignLibrarySelectChange(select) {
+      const preview = document.getElementById('designLibraryPreview');
+      const fileInput = document.getElementById('designFileInput');
+      if (!select?.value) {
+        if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
+        return;
+      }
+      if (fileInput) {
+        fileInput.value = '';
+        document.getElementById('designFilePreview')?.replaceChildren();
+      }
+      const picked = designRecords.find(r => r.ID === select.value);
+      if (picked) {
+        const itemInput = document.getElementById('designItemName');
+        if (itemInput && !itemInput.value.trim() && picked.ItemName) {
+          itemInput.value = picked.ItemName;
+        }
+        if (preview) {
+          preview.classList.remove('hidden');
+          preview.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="truncate font-bold text-slate-900">${escapeHtml(picked.Name || 'File')}</p><p class="text-[11px] text-slate-500">${escapeHtml(getDesignItemDisplayName(picked))} · ${escapeHtml(picked.Type || '')} · v${escapeHtml(picked.Version || 1)}</p></div><span class="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#D71920]">Dari Menu Desain</span></div>`;
+        }
+      }
+    }
+
+    function handleDesignFileInputChange(input) {
+      const select = document.getElementById('designLibrarySelect');
+      const preview = document.getElementById('designLibraryPreview');
+      if (input?.files?.length && select) {
+        select.value = '';
+        if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
+      }
+      if (typeof previewDesignFiles === 'function') previewDesignFiles(input);
+    }
+
     function openDesignModal(type) {
       const permission = type === '3D' ? 'design3d' : 'design2d';
       if (!hasPicPermission(permission)) {
@@ -15265,9 +15542,10 @@
         return;
       }
       document.getElementById('designUploadType').value = type;
-      document.getElementById('designModalTitle').textContent = type === 'Dieline' ? 'Unggah Dieline' : `Unggah Desain ${type}`;
+      document.getElementById('designModalTitle').textContent = type === 'Dieline' ? 'Unggah / Pilih Dieline' : `Unggah / Pilih Desain ${type}`;
       document.getElementById('designFileInput').value = '';
       document.getElementById('designFilePreview').replaceChildren();
+      populateDesignLibraryPicker(type);
       document.getElementById('designUploadModal').classList.remove('hidden');
       renderVisibleDesignFiles();
     }
@@ -15278,16 +15556,67 @@
 
     async function saveDesignUpload(event) {
       event.preventDefault();
-      const files = document.getElementById('designFileInput').files;
-      if (!files.length) {
-        showToast('Pilih minimal satu file design.', 'error');
-        return;
-      }
-
       const type = document.getElementById('designUploadType').value;
       const permission = type === '3D' ? 'design3d' : 'design2d';
       if (!hasPicPermission(permission)) {
         showToast(`PIC ini tidak diizinkan mengunggah desain ${type}.`, 'error');
+        return;
+      }
+      const pickedLibraryId = document.getElementById('designLibrarySelect')?.value || '';
+      const files = document.getElementById('designFileInput').files;
+      const spkVal = document.getElementById('designSpk').value.trim();
+      const itemNameVal = (document.getElementById('designItemName')?.value || '').trim();
+      if (pickedLibraryId && !files.length) {
+        const picked = designRecords.find(r => r.ID === pickedLibraryId);
+        if (!picked) {
+          showToast('Berkas dari menu Desain tidak ditemukan.', 'error');
+          return;
+        }
+        try {
+          const updatedRecord = {
+            ...picked,
+            SPK: spkVal || picked.SPK || '',
+            ItemName: itemNameVal || picked.ItemName || '',
+            Categories: Array.from(new Set([...(picked.Categories || [picked.Type]), type]))
+          };
+          await upsertSupabaseDocument(documentToSupabaseRow(
+            'design_file',
+            updatedRecord.ID,
+            'design_file',
+            updatedRecord,
+            { ref: updatedRecord.SPK, client: updatedRecord.ItemName }
+          ));
+          let updatedOrder = null;
+          if (type === '3D' && spkVal && picked.FileType?.startsWith('image/') && picked.StoragePath) {
+            const matchingOrder = orders.find(order => order.ID_SPK === spkVal);
+            if (matchingOrder) {
+              updatedOrder = cloneOrder(matchingOrder);
+              updatedOrder.Box_3D_Photo = `storage:${picked.StoragePath}`;
+              updatedOrder.Waktu_Update = getCurrentTimeLabel();
+              await upsertSupabaseOrder(updatedOrder);
+            }
+          }
+          const idx = designRecords.findIndex(r => r.ID === updatedRecord.ID);
+          if (idx >= 0) designRecords[idx] = updatedRecord;
+          localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(designRecords));
+          if (updatedOrder) {
+            const orderIndex = orders.findIndex(order => order.ID_SPK === updatedOrder.ID_SPK);
+            if (orderIndex >= 0) Object.assign(orders[orderIndex], updatedOrder);
+            saveOrdersToStorage();
+            renderOrderList();
+          }
+          renderVisibleDesignFiles();
+          if (activeTab === 'desain') renderDesainTab();
+          showToast(`Berkas "${picked.Name}" dari menu Desain berhasil ditautkan.`, 'success');
+          closeDesignModal();
+        } catch (err) {
+          console.error('Gagal menautkan desain:', err);
+          showToast(err.message || 'Gagal menautkan berkas dari menu Desain.', 'error');
+        }
+        return;
+      }
+      if (!files.length) {
+        showToast('Pilih berkas dari menu Desain atau unggah file baru.', 'error');
         return;
       }
       const form = document.getElementById('designUploadForm');
@@ -15345,6 +15674,7 @@
           ID: id,
           Type: type,
           SPK: spk,
+          ItemName: itemNameVal || (spk ? (orders.find(o => o.ID_SPK === spk)?.Jenis_Box || '') : ''),
           Name: uploaded.name,
           Fingerprint: fingerprint,
           FileType: uploaded.type,
@@ -15461,6 +15791,523 @@
           : '<p class="text-xs text-slate-500">Belum ada file.</p>'
       );
     }
+
+    // ================= MENU DESAIN (PER NAMA BARANG: DIELINE / 2D / 3D) =================
+    let desainSearchQuery = '';
+    let desainActiveSubTabByItem = {};
+    let desainModalItemKey = null;
+
+    function canManageDesainMenu() {
+      const role = getCurrentAppRole();
+      return role === 'admin' || role === 'pic_design' || hasPicPermission('design');
+    }
+
+    function getDesainGroups() {
+      const groups = new Map();
+      designRecords.forEach(record => {
+        if (!record) return;
+        const name = String(record.ItemName || '').trim() || (
+          record.SPK
+            ? String(orders.find(o => String(o.ID_SPK || '').toLowerCase() === String(record.SPK || '').toLowerCase())?.Jenis_Box || '').trim()
+            : ''
+        ) || 'Tanpa Nama Barang';
+        const key = name.toLowerCase();
+        if (!groups.has(key)) {
+          groups.set(key, {
+            key,
+            name,
+            files: { Dieline: [], '2D': [], '3D': [] },
+            folderId: null,
+            updatedAt: record.CreatedAt || ''
+          });
+        }
+        const g = groups.get(key);
+        if (isDesignFolderRecord(record)) {
+          g.folderId = record.ID;
+          return;
+        }
+        if (String(record.CreatedAt || '') > String(g.updatedAt || '')) {
+          g.updatedAt = record.CreatedAt || '';
+        }
+        const cats = Array.isArray(record.Categories) && record.Categories.length
+          ? record.Categories
+          : [record.Type || '2D'];
+        cats.forEach(cat => {
+          const normCat = cat === 'Dieline' ? 'Dieline' : cat === '3D' ? '3D' : '2D';
+          if (!g.files[normCat].some(f => f.ID === record.ID)) {
+            g.files[normCat].push(record);
+          }
+        });
+      });
+      return Array.from(groups.values()).sort((a, b) => a.name.localeCompare(b.name, 'id'));
+    }
+
+    function getDesainCardCoverFile(group) {
+      const isImageFile = f => String(f?.FileType || '').startsWith('image/') && f?.StoragePath;
+      const latest = list => list.slice().sort((a, b) => String(b.CreatedAt || '').localeCompare(String(a.CreatedAt || '')));
+      return latest(group.files['3D']).find(isImageFile)
+        || latest(group.files['2D']).find(isImageFile)
+        || latest(group.files.Dieline).find(isImageFile)
+        || null;
+    }
+
+    function setDesainItemSubTab(itemKey, subTab) {
+      desainActiveSubTabByItem[itemKey] = subTab;
+      if (desainModalItemKey === itemKey) {
+        renderDesainDetailModal();
+      } else {
+        renderDesainTab();
+      }
+    }
+
+    function openDesainItemModal(itemKey) {
+      desainModalItemKey = itemKey;
+      if (!desainActiveSubTabByItem[itemKey]) {
+        desainActiveSubTabByItem[itemKey] = 'Dieline';
+      }
+      renderDesainDetailModal();
+    }
+
+    function closeDesainItemModal() {
+      desainModalItemKey = null;
+      document.getElementById('desainDetailModal')?.remove();
+    }
+
+    function handleDesainSearchInput(val) {
+      desainSearchQuery = String(val || '');
+      renderDesainTab();
+    }
+
+    function openDesainAddItemModal() {
+      if (!canManageDesainMenu()) {
+        showToast('Hanya Admin atau Desain Grafis yang dapat menambah barang.', 'error');
+        return;
+      }
+      let modal = document.getElementById('desainAddItemModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'desainAddItemModal';
+        modal.className = 'fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4';
+        modal.onclick = e => { if (e.target === modal) modal.remove(); };
+        modal.innerHTML = `
+          <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl overflow-hidden animate-slide-up">
+            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div>
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#D71920]">Menu Desain</p>
+                <h3 class="text-lg font-extrabold text-slate-900">Tambah Nama Barang</h3>
+              </div>
+              <button type="button" onclick="document.getElementById('desainAddItemModal')?.remove()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold hover:bg-slate-200">✕</button>
+            </div>
+            <form onsubmit="submitDesainAddItem(event)" class="p-5 space-y-4">
+              <label class="block text-xs font-bold text-slate-700">Nama Barang
+                <input id="desainNewItemName" type="text" required maxlength="120" placeholder="Contoh: Hardbox Batik 25x25" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#D71920]" />
+              </label>
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <button type="button" onclick="document.getElementById('desainAddItemModal')?.remove()" class="rounded-xl border border-slate-300 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">Batal</button>
+                <button type="submit" class="rounded-xl bg-[#D71920] py-2.5 text-sm font-bold text-white hover:bg-[#B51219]">Buat Folder Barang</button>
+              </div>
+            </form>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+      setTimeout(() => document.getElementById('desainNewItemName')?.focus(), 50);
+    }
+
+    async function submitDesainAddItem(event) {
+      event.preventDefault();
+      const name = String(document.getElementById('desainNewItemName')?.value || '').trim();
+      if (!name) return;
+      const existing = designRecords.find(r => isDesignFolderRecord(r) && String(r.ItemName || '').trim().toLowerCase() === name.toLowerCase());
+      if (existing) {
+        document.getElementById('desainAddItemModal')?.remove();
+        showToast(`Nama barang "${name}" sudah ada di menu Desain.`, 'info');
+        openDesainItemModal(name.toLowerCase());
+        return;
+      }
+      const record = {
+        ID: `design-folder-${Date.now()}`,
+        RecordKind: 'folder',
+        Type: 'Folder',
+        ItemName: name,
+        SPK: '',
+        Name: name,
+        Owner_PIC: getCurrentAppRole() === 'admin' ? 'Admin' : (activeLoginAccount?.Name || activeLoginAccount?.Username || 'Desain Grafis'),
+        CreatedAt: new Date().toISOString()
+      };
+      try {
+        await upsertSupabaseDocument(documentToSupabaseRow(
+          'design_file',
+          record.ID,
+          'design_file',
+          record,
+          { ref: '', client: name }
+        ));
+        designRecords = [record, ...designRecords];
+        localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(designRecords));
+        document.getElementById('desainAddItemModal')?.remove();
+        desainActiveSubTabByItem[name.toLowerCase()] = 'Dieline';
+        renderDesainTab();
+        openDesainItemModal(name.toLowerCase());
+        showToast(`Folder desain "${name}" ditambahkan.`, 'success');
+      } catch (err) {
+        console.error('Gagal menambah nama barang:', err);
+        showToast(err.message || 'Gagal menyimpan folder barang.', 'error');
+      }
+    }
+
+    async function uploadDesainFromTab(itemName, category, inputEl) {
+      if (!canManageDesainMenu()) {
+        showToast('Akun ini tidak diizinkan mengunggah berkas desain.', 'error');
+        return;
+      }
+      const files = Array.from(inputEl?.files || []);
+      if (!files.length) return;
+      const owner = getCurrentAppRole() === 'admin'
+        ? 'Admin'
+        : (activeLoginAccount?.Name || activeLoginAccount?.Username || 'Desain Grafis');
+      const timestamp = Date.now();
+      const uploadedRecords = [];
+      inputEl.disabled = true;
+      try {
+        showToast(`Mengunggah ${files.length} file ${category} untuk ${itemName}...`, 'info');
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const uploaded = await uploadFileToSupabaseStorage(file, itemName || 'DESIGN', `Design ${category}`, 'design');
+          const id = `design-${category}-${timestamp}-${i}`;
+          try { await saveAttachmentBlob(id, uploaded.file); } catch (_) {}
+          const record = {
+            ID: id,
+            Type: category,
+            SPK: '',
+            ItemName: itemName,
+            Name: uploaded.name,
+            Fingerprint: sharedFileFingerprint(file),
+            FileType: uploaded.type,
+            Size: uploaded.size,
+            StoragePath: uploaded.path,
+            Categories: [category],
+            Owner_PIC: owner,
+            CreatedAt: new Date().toISOString(),
+            Phase: 'Awal',
+            RevisionNote: '',
+            Version: 1,
+            Locked: false
+          };
+          await upsertSupabaseDocument(documentToSupabaseRow(
+            'design_file',
+            record.ID,
+            'design_file',
+            record,
+            { ref: '', client: itemName }
+          ));
+          uploadedRecords.push(record);
+        }
+        designRecords = [...uploadedRecords, ...designRecords];
+        localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(designRecords));
+        desainActiveSubTabByItem[itemName.toLowerCase()] = category;
+        renderDesainTab();
+        if (desainModalItemKey === itemName.toLowerCase()) {
+          renderDesainDetailModal();
+        }
+        showToast(`${uploadedRecords.length} berkas ${category} tersimpan di "${itemName}".`, 'success');
+      } catch (err) {
+        console.error('Gagal mengunggah berkas desain:', err);
+        showToast(err.message || 'Gagal mengunggah berkas desain.', 'error');
+      } finally {
+        inputEl.value = '';
+        inputEl.disabled = false;
+      }
+    }
+
+    async function deleteDesainFile(recordId, fileName) {
+      if (!canManageDesainMenu()) {
+        showToast('Hanya Admin atau Desain Grafis yang dapat menghapus berkas desain.', 'error');
+        return;
+      }
+      if (!window.confirm(`Hapus berkas "${fileName || 'ini'}" dari menu Desain?`)) return;
+      try {
+        const res = await getSupabaseClient()
+          .from('dokumen')
+          .delete()
+          .eq('nomor_dokumen', normalizeDocumentNumber(recordId))
+          .eq('jenis_dokumen', 'DESIGN_FILE');
+        if (res.error) throw res.error;
+        designRecords = designRecords.filter(r => r.ID !== recordId);
+        localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(designRecords));
+        renderDesainTab();
+        if (desainModalItemKey) renderDesainDetailModal();
+        showToast('Berkas desain dihapus.', 'success');
+      } catch (err) {
+        console.error('Gagal menghapus berkas desain:', err);
+        showToast(err.message || 'Gagal menghapus berkas desain.', 'error');
+      }
+    }
+
+    async function deleteDesainGroup(itemKey, itemName) {
+      if (!canManageDesainMenu()) {
+        showToast('Hanya Admin atau Desain Grafis yang dapat menghapus barang desain.', 'error');
+        return;
+      }
+      const group = getDesainGroups().find(g => g.key === itemKey);
+      if (!group) return;
+      const allIds = new Set();
+      if (group.folderId) allIds.add(group.folderId);
+      ['Dieline', '2D', '3D'].forEach(cat => group.files[cat].forEach(f => allIds.add(f.ID)));
+      if (!window.confirm(`Hapus "${itemName}" beserta semua berkas di dalamnya (${allIds.size} item)?`)) return;
+      try {
+        for (const id of allIds) {
+          const res = await getSupabaseClient()
+            .from('dokumen')
+            .delete()
+            .eq('nomor_dokumen', normalizeDocumentNumber(id))
+            .eq('jenis_dokumen', 'DESIGN_FILE');
+          if (res.error) throw res.error;
+        }
+        designRecords = designRecords.filter(r => !allIds.has(r.ID));
+        localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(designRecords));
+        if (desainModalItemKey === itemKey) closeDesainItemModal();
+        renderDesainTab();
+        showToast(`"${itemName}" berhasil dihapus.`, 'success');
+      } catch (err) {
+        console.error('Gagal menghapus barang desain:', err);
+        showToast(err.message || 'Gagal menghapus barang desain.', 'error');
+      }
+    }
+
+    async function renameDesainGroup(itemKey, oldName) {
+      if (!canManageDesainMenu()) {
+        showToast('Hanya Admin atau Desain Grafis yang dapat mengubah nama barang.', 'error');
+        return;
+      }
+      const nextName = String(window.prompt('Ubah nama barang:', oldName === 'Tanpa Nama Barang' ? '' : oldName) || '').trim();
+      if (!nextName || nextName.toLowerCase() === String(oldName || '').toLowerCase()) return;
+      const group = getDesainGroups().find(g => g.key === itemKey);
+      if (!group) return;
+      const allIds = new Set();
+      if (group.folderId) allIds.add(group.folderId);
+      ['Dieline', '2D', '3D'].forEach(cat => group.files[cat].forEach(f => allIds.add(f.ID)));
+      try {
+        const updatedList = designRecords.map(r => allIds.has(r.ID)
+          ? { ...r, ItemName: nextName, Name: isDesignFolderRecord(r) ? nextName : r.Name }
+          : r);
+        for (const rec of updatedList) {
+          if (!allIds.has(rec.ID)) continue;
+          await upsertSupabaseDocument(documentToSupabaseRow(
+            'design_file',
+            rec.ID,
+            'design_file',
+            rec,
+            { ref: rec.SPK || '', client: nextName }
+          ));
+        }
+        designRecords = updatedList;
+        localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(designRecords));
+        const nextKey = nextName.toLowerCase();
+        if (desainActiveSubTabByItem[itemKey]) {
+          desainActiveSubTabByItem[nextKey] = desainActiveSubTabByItem[itemKey];
+        }
+        desainModalItemKey = nextKey;
+        renderDesainTab();
+        renderDesainDetailModal();
+        showToast(`Nama barang diubah menjadi "${nextName}".`, 'success');
+      } catch (err) {
+        console.error('Gagal mengubah nama barang:', err);
+        showToast(err.message || 'Gagal mengubah nama barang.', 'error');
+      }
+    }
+
+    function hydrateDesainThumbnails() {
+      document.querySelectorAll('img[data-desain-thumb]').forEach(async img => {
+        const path = img.getAttribute('data-desain-thumb');
+        if (!path || img.dataset.loaded === '1') return;
+        img.dataset.loaded = '1';
+        try {
+          const url = await getSupabaseStorageSignedUrl(path);
+          if (url) {
+            img.onload = () => {
+              img.classList.remove('hidden');
+              img.nextElementSibling?.classList.add('hidden');
+            };
+            img.src = url;
+          }
+        } catch (_) {}
+      });
+    }
+
+    function renderDesainDetailModal() {
+      const group = getDesainGroups().find(g => g.key === desainModalItemKey);
+      if (!group) {
+        closeDesainItemModal();
+        return;
+      }
+      const canManage = canManageDesainMenu();
+      const activeSub = desainActiveSubTabByItem[group.key] || 'Dieline';
+      const files = group.files[activeSub] || [];
+      const subTabsMeta = [
+        { key: 'Dieline', label: 'Dieline' },
+        { key: '2D', label: 'Design 2D' },
+        { key: '3D', label: 'Mockup 3D' }
+      ];
+      const inputId = `desainModalUpload-${escapeHtml(group.key.replace(/[^a-z0-9]/gi, '_'))}-${activeSub}`;
+      const itemTotal = group.files.Dieline.length + group.files['2D'].length + group.files['3D'].length;
+
+      let modal = document.getElementById('desainDetailModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'desainDetailModal';
+        modal.className = 'fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4';
+        modal.onclick = e => { if (e.target === modal) closeDesainItemModal(); };
+        document.body.appendChild(modal);
+      }
+
+      modal.innerHTML = `
+        <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl animate-slide-up">
+          <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
+            <div class="min-w-0">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#D71920]">Aset Desain · ${itemTotal} berkas</p>
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="truncate text-lg font-extrabold text-slate-900">${escapeHtml(group.name)}</h3>
+                ${canManage ? `<button type="button" onclick="renameDesainGroup('${escapeHtml(group.key).replace(/'/g, "\\'")}', '${escapeHtml(group.name).replace(/'/g, "\\'")}')" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600 hover:border-[#D71920] hover:text-[#D71920]">Edit</button>` : ''}
+              </div>
+            </div>
+            <button type="button" onclick="closeDesainItemModal()" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200/80 text-slate-700 font-bold hover:bg-slate-300">✕</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 border-b border-slate-100 bg-white px-4 py-3">
+            ${subTabsMeta.map(tab => {
+              const isAct = activeSub === tab.key;
+              const cnt = group.files[tab.key].length;
+              return `<button type="button" onclick="setDesainItemSubTab('${escapeHtml(group.key).replace(/'/g, "\'")}', '${tab.key}')" class="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-extrabold transition ${isAct ? 'bg-[#D71920] text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                <span>${tab.label}</span>
+                <span class="rounded-full px-1.5 py-0.5 text-[11px] leading-none ${isAct ? 'bg-white/20 text-white' : 'bg-white text-slate-600'}">${cnt}</span>
+              </button>`;
+            }).join('')}
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 space-y-2.5">
+            ${files.length
+              ? files.map(file => {
+                  const isImg = String(file.FileType || '').startsWith('image/');
+                  return `
+                    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300">
+                      ${isImg && file.StoragePath
+                        ? `<button type="button" onclick="openSupabaseStorageFile('${escapeHtml(file.StoragePath)}', '${escapeHtml(file.Name || 'file').replace(/'/g, "\\'")}')" class="block w-full bg-slate-50 p-2">
+                            <img data-desain-thumb="${escapeHtml(file.StoragePath)}" alt="${escapeHtml(file.Name)}" class="hidden max-h-72 w-full rounded-xl object-contain mx-auto" />
+                            <div class="flex h-40 w-full items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-400">Memuat pratinjau ${escapeHtml(activeSub)}...</div>
+                          </button>`
+                        : `<div class="flex h-24 w-full items-center justify-center bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-400">${escapeHtml(activeSub)}</div>`}
+                      <div class="flex items-center gap-3 border-t border-slate-100 px-3.5 py-2.5">
+                        <div class="min-w-0 flex-1">
+                          <p class="truncate text-xs font-bold text-slate-900">${escapeHtml(file.Name || 'Berkas')}</p>
+                          <p class="mt-0.5 truncate text-[11px] text-slate-500">${escapeHtml(file.Owner_PIC || '-')} · ${escapeHtml(file.Phase || 'Awal')} v${escapeHtml(file.Version || 1)}</p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-1.5">
+                          ${file.StoragePath
+                            ? `<button type="button" onclick="openSupabaseStorageFile('${escapeHtml(file.StoragePath)}', '${escapeHtml(file.Name || 'file').replace(/'/g, "\\'")}')" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-700">Buka</button>`
+                            : `<button type="button" onclick="openProgressAttachment('${escapeHtml(file.ID)}', '${escapeHtml(file.Name || 'file').replace(/'/g, "\\'")}')" class="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-700">Buka</button>`}
+                          ${canManage
+                            ? `<button type="button" onclick="deleteDesainFile('${escapeHtml(file.ID)}', '${escapeHtml(file.Name || 'file').replace(/'/g, "\\'")}')" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-[#D71920]" title="Hapus">✕</button>`
+                            : ''}
+                        </div>
+                      </div>
+                    </div>`;
+                }).join('')
+              : `<div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">Belum ada berkas <strong>${subTabsMeta.find(t => t.key === activeSub)?.label || activeSub}</strong> untuk barang ini.</div>`}
+          </div>
+
+          ${canManage ? `
+            <div class="border-t border-slate-200 bg-slate-50 px-4 py-3">
+              <label for="${inputId}" class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#D71920]/40 bg-white px-3 py-2.5 text-xs font-extrabold text-[#D71920] hover:bg-red-50 transition">
+                <span>＋ Unggah ${subTabsMeta.find(t => t.key === activeSub)?.label || activeSub}</span>
+                <input id="${inputId}" type="file" multiple class="hidden" accept=".pdf,.ai,.cdr,.eps,.svg,.png,.jpg,.jpeg,.webp,.dwg,.dxf,.step,.stp,.iges,.igs,.obj,.fbx,.glb,.gltf" onchange="uploadDesainFromTab('${escapeHtml(group.name).replace(/'/g, "\'")}', '${activeSub}', this)" />
+              </label>
+            </div>` : ''}
+        </div>
+      `;
+      hydrateDesainThumbnails();
+    }
+
+    function renderDesainTab() {
+      const container = document.getElementById('orderListContainer');
+      if (!container) return;
+      const canManage = canManageDesainMenu();
+      const allGroups = getDesainGroups();
+      const q = desainSearchQuery.trim().toLowerCase();
+      const groups = q
+        ? allGroups.filter(g => {
+            if (g.name.toLowerCase().includes(q)) return true;
+            return ['Dieline', '2D', '3D'].some(cat => g.files[cat].some(f => String(f.Name || '').toLowerCase().includes(q)));
+          })
+        : allGroups;
+
+      const totalFiles = allGroups.reduce((acc, g) => acc + g.files.Dieline.length + g.files['2D'].length + g.files['3D'].length, 0);
+
+      const counterEl = document.getElementById('orderCounter');
+      if (counterEl) counterEl.textContent = `${allGroups.length} barang · ${totalFiles} berkas`;
+
+      const cardsHtml = groups.length
+        ? groups.map(group => {
+            const cover = getDesainCardCoverFile(group);
+            const coverTag = group.files['3D'].length ? '3D' : group.files['2D'].length ? '2D' : 'Dieline';
+            const dCnt = group.files.Dieline.length;
+            const c2Cnt = group.files['2D'].length;
+            const c3Cnt = group.files['3D'].length;
+            const safeKey = escapeHtml(group.key).replace(/'/g, "\\'");
+            const safeName = escapeHtml(group.name).replace(/'/g, "\\'");
+            return `
+              <div class="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:border-[#D71920]/60 hover:shadow-md">
+                ${canManage ? `<button type="button" onclick="event.stopPropagation(); deleteDesainGroup('${safeKey}', '${safeName}')" title="Hapus ${escapeHtml(group.name)}" class="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/75 text-[11px] font-bold text-white transition hover:bg-[#D71920]">✕</button>` : ''}
+                <button type="button" onclick="openDesainItemModal('${safeKey}')" class="flex flex-1 flex-col text-left focus:outline-none">
+                  <div class="relative h-28 w-full overflow-hidden bg-slate-100">
+                    ${cover
+                      ? `<img data-desain-thumb="${escapeHtml(cover.StoragePath)}" alt="${escapeHtml(group.name)}" class="hidden h-full w-full object-cover transition duration-300 group-hover:scale-105" /><div class="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-slate-100 text-slate-400"><span class="text-[11px] font-extrabold uppercase">${coverTag}</span></div>`
+                      : `<div class="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-slate-50 text-slate-400"><span class="text-[11px] font-extrabold uppercase">3D</span></div>`}
+                    ${c3Cnt ? `<span class="absolute right-1.5 top-1.5 rounded-full bg-slate-900/80 px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-white">3D</span>` : ''}
+                  </div>
+                  <div class="p-2">
+                    <h3 class="truncate text-xs font-extrabold text-slate-900 group-hover:text-[#D71920]">${escapeHtml(group.name)}</h3>
+                    <div class="mt-1.5 flex items-center gap-1 text-[11px] font-bold">
+                      <span class="rounded px-1 py-0.5 leading-none ${dCnt ? 'bg-red-50 text-[#D71920]' : 'bg-slate-100 text-slate-400'}">D ${dCnt}</span>
+                      <span class="rounded px-1 py-0.5 leading-none ${c2Cnt ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400'}">2D ${c2Cnt}</span>
+                      <span class="rounded px-1 py-0.5 leading-none ${c3Cnt ? 'bg-slate-200 text-slate-900' : 'bg-slate-100 text-slate-400'}">3D ${c3Cnt}</span>
+                    </div>
+                  </div>
+                </button>
+              </div>`;
+          }).join('')
+        : `<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+            <p class="text-sm font-extrabold text-slate-800">Belum ada data desain</p>
+            <p class="mt-1 text-xs text-slate-500">Klik tombol <strong>Tambah Nama Barang</strong> untuk mulai menyimpan Dieline, Design 2D, dan Mockup 3D secara rapi.</p>
+          </div>`;
+
+      container.className = 'px-4 py-4 flex-1 desain-workspace min-w-0';
+      container.innerHTML = `
+        <div class="mx-auto max-w-7xl space-y-4 pb-8">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-[.16em] text-[#D71920]">Pustaka Aset</p>
+              <h2 class="mt-0.5 text-xl font-extrabold text-slate-900">Desain Per Nama Barang</h2>
+              <p class="mt-0.5 text-xs text-slate-500">Klik kartu barang untuk melihat atau mengunggah Dieline, Design 2D, dan Mockup 3D.</p>
+            </div>
+            ${canManage ? `
+              <button type="button" onclick="openDesainAddItemModal()" class="inline-flex min-h-11 shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-xl bg-[#D71920] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs hover:bg-[#B51219] transition">
+                <span>＋</span><span>Tambah Nama Barang</span>
+              </button>` : ''}
+          </div>
+
+          <div class="relative">
+            <input type="search" value="${escapeHtml(desainSearchQuery)}" oninput="handleDesainSearchInput(this.value)" placeholder="Cari nama barang atau nama file..." class="h-11 w-full rounded-xl border border-slate-300 bg-white pl-4 pr-4 text-sm outline-none focus:border-[#D71920]" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
+            ${cardsHtml}
+          </div>
+        </div>
+      `;
+      hydrateDesainThumbnails();
+    }
+
 
     function calculateSphTotal() {
       const qty = Number(document.getElementById('sphQty').value || 0);
